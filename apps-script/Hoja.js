@@ -47,6 +47,8 @@ function agregarFilas_(nombre, filas) {
   if (!filas.length) return 0;
   const h = hoja_(nombre);
   const primera = h.getLastRow() + 1;
+  const faltan = primera + filas.length - 1 - h.getMaxRows();
+  if (faltan > 0) h.insertRowsAfter(h.getMaxRows(), faltan + 500);
   h.getRange(primera, 1, filas.length, filas[0].length).setValues(filas.map((f) => f.map(celdaSegura_)));
   return primera;
 }

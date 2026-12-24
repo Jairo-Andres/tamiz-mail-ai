@@ -110,6 +110,13 @@ test('un asunto con fórmula se guarda como texto', () => {
   assert.equal(e.filas('Simulacion')[0][2], '=IMPORTXML("https://malo.example")');
 });
 
+test('una pestaña llena gana filas en vez de fallar', () => {
+  const e = crearEntorno([]);
+  e.g.agregarFilas_('Protegidos', Array.from({ length: 1200 }, (_, i) => ['x' + i + '@y.example', '']));
+  e.g.agregarFilas_('Protegidos', [['ultimo@y.example', '']]);
+  assert.equal(e.filas('Protegidos').at(-1)[0], 'ultimo@y.example');
+});
+
 test('la petición va firmada y nunca lleva correos sensibles', () => {
   const e = conApi((ruta, d) => ruta === '/v1/classify' && {
     codigo: 200, datos: { results: d.items.map((i) => ({ thread_hash: i.thread_hash, status: 'classified', category: 'alertas_empleo', priority: 'media', source: 'llm', reason: 'Vacantes' })) },

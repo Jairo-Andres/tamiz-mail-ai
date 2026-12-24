@@ -40,11 +40,14 @@ function crearEntorno(correos, opciones = {}) {
   const libro = {};
   const hoja = () => {
     const d = [];
+    let filasMax = 1000;
     return {
       _d: d, getLastRow: () => d.length, setFrozenRows() {},
+      getMaxRows: () => filasMax, insertRowsAfter: (_, n) => { filasMax += n; },
       getRange: (f, c, nf, nc) => ({
         getValues: () => Array.from({ length: nf }, (_, i) => Array.from({ length: nc }, (_, j) => (d[f - 1 + i] || [])[c - 1 + j] ?? '')),
         setValues: (v) => {
+          if (f - 1 + nf > filasMax) throw new Error('Fuera de las dimensiones de la hoja');
           if (v.length !== nf || v.some((x) => x.length !== nc)) throw new Error('Tamaño de rango incorrecto');
           v.forEach((fila, i) => {
             const r = (d[f - 1 + i] = d[f - 1 + i] || []);
