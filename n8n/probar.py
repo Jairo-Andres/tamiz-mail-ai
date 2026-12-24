@@ -58,7 +58,11 @@ with tempfile.TemporaryDirectory() as tmp:
                 break
             except OSError:
                 time.sleep(1)
-        time.sleep(3)
+        for _ in range(30):  # El servidor responde antes de registrar los webhooks.
+            r = subprocess.run(["docker", "logs", "tamiz-n8n"], check=False, capture_output=True, text=True)
+            if "Activated workflow" in r.stdout + r.stderr:
+                break
+            time.sleep(0.5)
         from app.alertas import avisar
         avisar("errores", {"account": "personal", "count": 3})
         avisar("importantes", {"account": "trabajo", "count": 2})

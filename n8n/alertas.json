@@ -3,7 +3,7 @@
   "nodes": [
     {
       "parameters": { "httpMethod": "POST", "path": "tamiz-alertas", "responseMode": "onReceived", "options": {} },
-      "id": "a1f0c7a2-0001-4a10-9c10-000000000001", "name": "Recibir alerta", "type": "n8n-nodes-base.webhook", "typeVersion": 2, "position": [0, 0]
+      "id": "a1f0c7a2-0001-4a10-9c10-000000000001", "webhookId": "a1f0c7a2-0001-4a10-9c10-0000000000aa", "name": "Recibir alerta", "type": "n8n-nodes-base.webhook", "typeVersion": 2, "position": [0, 0]
     },
     {
       "parameters": {
