@@ -1,0 +1,8 @@
+-r requirements-ml.txt
+pytest==9.2.0
+pytest-bdd==9.0.1
+ruff==0.17.8
+mangum
+boto3
+moto[sqs]
+cfn-lint

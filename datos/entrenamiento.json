@@ -1,0 +1,2162 @@
+[
+{
+"domain": "moda.example",
+"subject": "Tu cupón vence hoy",
+"snippet": "Estrena con el código de descuento [CODIGO]. Compra ya.",
+"category": "promociones_redes"
+},
+{
+"domain": "academia.example",
+"subject": "Bienvenida al diplomado",
+"snippet": "Tu cupo gratuito quedó confirmado. Primera clase y materiales del programa.",
+"category": "estudio_becas"
+},
+{
+"domain": "tienda.example",
+"subject": "Tu pedido fue despachado",
+"snippet": "La transportadora entregará tu compra. Número de guía [CODIGO].",
+"category": "pagos_compras"
+},
+{
+"domain": "portal.example",
+"subject": "Recibimos tu aplicación a desarrollador junior",
+"snippet": "Tu solicitud fue registrada. Pixel Sur la revisará. Mensaje automático, no respondas.",
+"category": "postulaciones_enviadas"
+},
+{
+"domain": "linkedin.com",
+"subject": "Tu solicitud se envió a Cóndor Tech",
+"snippet": "Enviamos tu solicitud para QA automatizador.",
+"category": "postulaciones_enviadas"
+},
+{
+"domain": "empresa.example",
+"subject": "Respuesta a tu candidatura",
+"snippet": "Revisamos tu hoja de vida para analista de datos y queremos continuar contigo en Alfa Digital.",
+"category": "proceso_activo"
+},
+{
+"domain": "empresa.example",
+"subject": "Gracias por postularte",
+"snippet": "Hemos recibido tu hoja de vida para desarrollador junior. Si tu perfil se ajusta, te contactaremos.",
+"category": "postulaciones_enviadas"
+},
+{
+"domain": "empresa.example",
+"subject": "Gracias por postularte",
+"snippet": "Hemos recibido tu hoja de vida para backend Python. Si tu perfil se ajusta, te contactaremos.",
+"category": "postulaciones_enviadas"
+},
+{
+"domain": "fundacion.example",
+"subject": "Becas abiertas",
+"snippet": "Convocatoria de becas para maestría. Cierra en marzo. Requisitos e inscripción.",
+"category": "estudio_becas"
+},
+{
+"domain": "tienda.example",
+"subject": "Estamos preparando tu compra",
+"snippet": "Te avisaremos cuando el paquete salga. Total [MONTO].",
+"category": "pagos_compras"
+},
+{
+"domain": "talento.example",
+"subject": "Conversemos sobre la vacante",
+"snippet": "Soy del equipo de selección de Alfa Digital. ¿Tienes disponibilidad para una llamada sobre el cargo de QA automatizador?",
+"category": "proceso_activo"
+},
+{
+"domain": "boletin.example",
+"subject": "Empleos remotos de la semana",
+"snippet": "Lista de vacantes: ingeniero de soporte, diseñador, administrador. Remoto. Ver todas las ofertas.",
+"category": "alertas_empleo"
+},
+{
+"domain": "tienda.example",
+"subject": "Estamos preparando tu compra",
+"snippet": "Te avisaremos cuando el paquete salga. Total [MONTO].",
+"category": "pagos_compras"
+},
+{
+"domain": "empresa.example",
+"subject": "Siguiente paso para QA automatizador",
+"snippet": "Hola [PERSONA], nos gustó tu perfil. ¿Qué día puedes reunirte con el equipo de Nexo Datos?",
+"category": "proceso_activo"
+},
+{
+"domain": "tienda.example",
+"subject": "Hasta 60 % de descuento",
+"snippet": "Usa el cupón y compra hoy. Envío gratis en toda la tienda. Oferta limitada.",
+"category": "promociones_redes"
+},
+{
+"domain": "cursos.example",
+"subject": "Aprende para tu entrevista",
+"snippet": "Curso con descuento. Suscríbete hoy y cancela cuando quieras. Oferta.",
+"category": "promociones_redes"
+},
+{
+"domain": "talento.example",
+"subject": "Conversemos sobre la vacante",
+"snippet": "Soy del equipo de selección de Marea Software. ¿Tienes disponibilidad para una llamada sobre el cargo de QA automatizador?",
+"category": "proceso_activo"
+},
+{
+"domain": "boletin.example",
+"subject": "Empleos remotos de la semana",
+"snippet": "Lista de vacantes: analista de datos, diseñador, administrador. Remoto. Ver todas las ofertas.",
+"category": "alertas_empleo"
+},
+{
+"domain": "empresa.example",
+"subject": "Siguiente paso para analista de datos",
+"snippet": "Hola [PERSONA], nos gustó tu perfil. ¿Qué día puedes reunirte con el equipo de Nexo Datos?",
+"category": "proceso_activo"
+},
+{
+"domain": "empresa.example",
+"subject": "Gracias por postularte",
+"snippet": "Hemos recibido tu hoja de vida para backend Python. Si tu perfil se ajusta, te contactaremos.",
+"category": "postulaciones_enviadas"
+},
+{
+"domain": "empresa.example",
+"subject": "Gracias por postularte",
+"snippet": "Hemos recibido tu hoja de vida para desarrollador junior. Si tu perfil se ajusta, te contactaremos.",
+"category": "postulaciones_enviadas"
+},
+{
+"domain": "boletin.example",
+"subject": "Empleos remotos de la semana",
+"snippet": "Lista de vacantes: backend Python, diseñador, administrador. Remoto. Ver todas las ofertas.",
+"category": "alertas_empleo"
+},
+{
+"domain": "servicios.example",
+"subject": "Factura disponible",
+"snippet": "Valor a pagar [MONTO]. Fecha límite de pago el viernes.",
+"category": "pagos_compras"
+},
+{
+"domain": "empresa.example",
+"subject": "Gracias por postularte",
+"snippet": "Hemos recibido tu hoja de vida para analista de datos. Si tu perfil se ajusta, te contactaremos.",
+"category": "postulaciones_enviadas"
+},
+{
+"domain": "empresa.example",
+"subject": "Respuesta a tu candidatura",
+"snippet": "Revisamos tu hoja de vida para QA automatizador y queremos continuar contigo en Alfa Digital.",
+"category": "proceso_activo"
+},
+{
+"domain": "talento.example",
+"subject": "Conversemos sobre la vacante",
+"snippet": "Soy del equipo de selección de Pixel Sur. ¿Tienes disponibilidad para una llamada sobre el cargo de ingeniero de soporte?",
+"category": "proceso_activo"
+},
+{
+"domain": "empresa.example",
+"subject": "Siguiente paso para desarrollador junior",
+"snippet": "Hola [PERSONA], nos gustó tu perfil. ¿Qué día puedes reunirte con el equipo de Cóndor Tech?",
+"category": "proceso_activo"
+},
+{
+"domain": "empresa.example",
+"subject": "Respuesta a tu candidatura",
+"snippet": "Revisamos tu hoja de vida para QA automatizador y queremos continuar contigo en Cóndor Tech.",
+"category": "proceso_activo"
+},
+{
+"domain": "pagos.example",
+"subject": "Recibo de pago",
+"snippet": "Recibimos tu pago de [MONTO] por la suscripción.",
+"category": "pagos_compras"
+},
+{
+"domain": "academia.example",
+"subject": "Bienvenida al diplomado",
+"snippet": "Tu cupo gratuito quedó confirmado. Primera clase y materiales del programa.",
+"category": "estudio_becas"
+},
+{
+"domain": "tienda.example",
+"subject": "Estamos preparando tu compra",
+"snippet": "Te avisaremos cuando el paquete salga. Total [MONTO].",
+"category": "pagos_compras"
+},
+{
+"domain": "talento.example",
+"subject": "Conversemos sobre la vacante",
+"snippet": "Soy del equipo de selección de Marea Software. ¿Tienes disponibilidad para una llamada sobre el cargo de desarrollador junior?",
+"category": "proceso_activo"
+},
+{
+"domain": "portal.example",
+"subject": "Nuevas vacantes de ingeniero de soporte",
+"snippet": "Marea Software busca ingeniero de soporte. Mira 20 empleos más. Cancelar alerta.",
+"category": "alertas_empleo"
+},
+{
+"domain": "universidad.edu.co",
+"subject": "Entrega del trabajo final",
+"snippet": "El profesor publicó las notas del curso y la guía del proyecto.",
+"category": "estudio_becas"
+},
+{
+"domain": "cursos.example",
+"subject": "Aprende para tu entrevista",
+"snippet": "Curso con descuento. Suscríbete hoy y cancela cuando quieras. Oferta.",
+"category": "promociones_redes"
+},
+{
+"domain": "linkedin.com",
+"subject": "Alfa Digital está contratando",
+"snippet": "Empleos recomendados: backend Python. Ver más empleos.",
+"category": "alertas_empleo"
+},
+{
+"domain": "universidad.edu.co",
+"subject": "Horario de clases",
+"snippet": "Consulta el calendario académico, las materias y los exámenes del semestre.",
+"category": "estudio_becas"
+},
+{
+"domain": "linkedin.com",
+"subject": "[PERSONA] comentó tu publicación",
+"snippet": "Mira los comentarios y reacciones de tu red.",
+"category": "promociones_redes"
+},
+{
+"domain": "tienda.example",
+"subject": "Tu paquete llega mañana",
+"snippet": "El pedido está en reparto con la transportadora.",
+"category": "pagos_compras"
+},
+{
+"domain": "tienda.example",
+"subject": "Hasta 60 % de descuento",
+"snippet": "Usa el cupón y compra hoy. Envío gratis en toda la tienda. Oferta limitada.",
+"category": "promociones_redes"
+},
+{
+"domain": "redes.example",
+"subject": "Tienes nuevas notificaciones",
+"snippet": "Tus amigos publicaron fotos e historias nuevas.",
+"category": "promociones_redes"
+},
+{
+"domain": "linkedin.com",
+"subject": "[PERSONA] comentó tu publicación",
+"snippet": "Mira los comentarios y reacciones de tu red.",
+"category": "promociones_redes"
+},
+{
+"domain": "moda.example",
+"subject": "Tu cupón vence hoy",
+"snippet": "Estrena con el código de descuento [CODIGO]. Compra ya.",
+"category": "promociones_redes"
+},
+{
+"domain": "universidad.edu.co",
+"subject": "Entrega del trabajo final",
+"snippet": "El profesor publicó las notas del curso y la guía del proyecto.",
+"category": "estudio_becas"
+},
+{
+"domain": "linkedin.com",
+"subject": "Cóndor Tech está contratando",
+"snippet": "Empleos recomendados: backend Python. Ver más empleos.",
+"category": "alertas_empleo"
+},
+{
+"domain": "academia.example",
+"subject": "Bienvenida al diplomado",
+"snippet": "Tu cupo gratuito quedó confirmado. Primera clase y materiales del programa.",
+"category": "estudio_becas"
+},
+{
+"domain": "universidad.edu.co",
+"subject": "Entrega del trabajo final",
+"snippet": "El profesor publicó las notas del curso y la guía del proyecto.",
+"category": "estudio_becas"
+},
+{
+"domain": "moda.example",
+"subject": "Tu cupón vence hoy",
+"snippet": "Estrena con el código de descuento [CODIGO]. Compra ya.",
+"category": "promociones_redes"
+},
+{
+"domain": "talento.example",
+"subject": "Conversemos sobre la vacante",
+"snippet": "Soy del equipo de selección de Nexo Datos. ¿Tienes disponibilidad para una llamada sobre el cargo de analista de datos?",
+"category": "proceso_activo"
+},
+{
+"domain": "talento.example",
+"subject": "Conversemos sobre la vacante",
+"snippet": "Soy del equipo de selección de Marea Software. ¿Tienes disponibilidad para una llamada sobre el cargo de ingeniero de soporte?",
+"category": "proceso_activo"
+},
+{
+"domain": "talento.example",
+"subject": "Conversemos sobre la vacante",
+"snippet": "Soy del equipo de selección de Alfa Digital. ¿Tienes disponibilidad para una llamada sobre el cargo de backend Python?",
+"category": "proceso_activo"
+},
+{
+"domain": "tienda.example",
+"subject": "Estamos preparando tu compra",
+"snippet": "Te avisaremos cuando el paquete salga. Total [MONTO].",
+"category": "pagos_compras"
+},
+{
+"domain": "portal.example",
+"subject": "Nuevas vacantes de QA automatizador",
+"snippet": "Pixel Sur busca QA automatizador. Mira 20 empleos más. Cancelar alerta.",
+"category": "alertas_empleo"
+},
+{
+"domain": "fundacion.example",
+"subject": "Becas abiertas",
+"snippet": "Convocatoria de becas para maestría. Cierra en marzo. Requisitos e inscripción.",
+"category": "estudio_becas"
+},
+{
+"domain": "portal.example",
+"subject": "Recibimos tu aplicación a analista de datos",
+"snippet": "Tu solicitud fue registrada. Pixel Sur la revisará. Mensaje automático, no respondas.",
+"category": "postulaciones_enviadas"
+},
+{
+"domain": "programa.example",
+"subject": "Fuiste admitido al programa",
+"snippet": "Tu cupo en el programa de formación está listo. Las clases empiezan pronto con el tutor.",
+"category": "estudio_becas"
+},
+{
+"domain": "pagos.example",
+"subject": "Recibo de pago",
+"snippet": "Recibimos tu pago de [MONTO] por la suscripción.",
+"category": "pagos_compras"
+},
+{
+"domain": "portal.example",
+"subject": "Recibimos tu aplicación a backend Python",
+"snippet": "Tu solicitud fue registrada. Marea Software la revisará. Mensaje automático, no respondas.",
+"category": "postulaciones_enviadas"
+},
+{
+"domain": "tienda.example",
+"subject": "Estamos preparando tu compra",
+"snippet": "Te avisaremos cuando el paquete salga. Total [MONTO].",
+"category": "pagos_compras"
+},
+{
+"domain": "pagos.example",
+"subject": "Recibo de pago",
+"snippet": "Recibimos tu pago de [MONTO] por la suscripción.",
+"category": "pagos_compras"
+},
+{
+"domain": "tienda.example",
+"subject": "Tu pedido fue despachado",
+"snippet": "La transportadora entregará tu compra. Número de guía [CODIGO].",
+"category": "pagos_compras"
+},
+{
+"domain": "tienda.example",
+"subject": "Tu pedido fue despachado",
+"snippet": "La transportadora entregará tu compra. Número de guía [CODIGO].",
+"category": "pagos_compras"
+},
+{
+"domain": "pagos.example",
+"subject": "Recibo de pago",
+"snippet": "Recibimos tu pago de [MONTO] por la suscripción.",
+"category": "pagos_compras"
+},
+{
+"domain": "empresa.example",
+"subject": "Siguiente paso para QA automatizador",
+"snippet": "Hola [PERSONA], nos gustó tu perfil. ¿Qué día puedes reunirte con el equipo de Pixel Sur?",
+"category": "proceso_activo"
+},
+{
+"domain": "linkedin.com",
+"subject": "[PERSONA] comentó tu publicación",
+"snippet": "Mira los comentarios y reacciones de tu red.",
+"category": "promociones_redes"
+},
+{
+"domain": "linkedin.com",
+"subject": "[PERSONA] comentó tu publicación",
+"snippet": "Mira los comentarios y reacciones de tu red.",
+"category": "promociones_redes"
+},
+{
+"domain": "linkedin.com",
+"subject": "Cóndor Tech está contratando",
+"snippet": "Empleos recomendados: desarrollador junior. Ver más empleos.",
+"category": "alertas_empleo"
+},
+{
+"domain": "linkedin.com",
+"subject": "[PERSONA] comentó tu publicación",
+"snippet": "Mira los comentarios y reacciones de tu red.",
+"category": "promociones_redes"
+},
+{
+"domain": "portal.example",
+"subject": "Nuevas vacantes de backend Python",
+"snippet": "Nexo Datos busca backend Python. Mira 20 empleos más. Cancelar alerta.",
+"category": "alertas_empleo"
+},
+{
+"domain": "tienda.example",
+"subject": "Hasta 60 % de descuento",
+"snippet": "Usa el cupón y compra hoy. Envío gratis en toda la tienda. Oferta limitada.",
+"category": "promociones_redes"
+},
+{
+"domain": "portal.example",
+"subject": "Nuevas vacantes de desarrollador junior",
+"snippet": "Alfa Digital busca desarrollador junior. Mira 20 empleos más. Cancelar alerta.",
+"category": "alertas_empleo"
+},
+{
+"domain": "redes.example",
+"subject": "Tienes nuevas notificaciones",
+"snippet": "Tus amigos publicaron fotos e historias nuevas.",
+"category": "promociones_redes"
+},
+{
+"domain": "moda.example",
+"subject": "Tu cupón vence hoy",
+"snippet": "Estrena con el código de descuento [CODIGO]. Compra ya.",
+"category": "promociones_redes"
+},
+{
+"domain": "portal.example",
+"subject": "Recibimos tu aplicación a analista de datos",
+"snippet": "Tu solicitud fue registrada. Marea Software la revisará. Mensaje automático, no respondas.",
+"category": "postulaciones_enviadas"
+},
+{
+"domain": "talento.example",
+"subject": "Conversemos sobre la vacante",
+"snippet": "Soy del equipo de selección de Pixel Sur. ¿Tienes disponibilidad para una llamada sobre el cargo de QA automatizador?",
+"category": "proceso_activo"
+},
+{
+"domain": "tienda.example",
+"subject": "Tu pedido fue despachado",
+"snippet": "La transportadora entregará tu compra. Número de guía [CODIGO].",
+"category": "pagos_compras"
+},
+{
+"domain": "talento.example",
+"subject": "Conversemos sobre la vacante",
+"snippet": "Soy del equipo de selección de Nexo Datos. ¿Tienes disponibilidad para una llamada sobre el cargo de ingeniero de soporte?",
+"category": "proceso_activo"
+},
+{
+"domain": "linkedin.com",
+"subject": "Cóndor Tech está contratando",
+"snippet": "Empleos recomendados: QA automatizador. Ver más empleos.",
+"category": "alertas_empleo"
+},
+{
+"domain": "tienda.example",
+"subject": "Estamos preparando tu compra",
+"snippet": "Te avisaremos cuando el paquete salga. Total [MONTO].",
+"category": "pagos_compras"
+},
+{
+"domain": "portal.example",
+"subject": "Recibimos tu aplicación a backend Python",
+"snippet": "Tu solicitud fue registrada. Pixel Sur la revisará. Mensaje automático, no respondas.",
+"category": "postulaciones_enviadas"
+},
+{
+"domain": "tienda.example",
+"subject": "Tu paquete llega mañana",
+"snippet": "El pedido está en reparto con la transportadora.",
+"category": "pagos_compras"
+},
+{
+"domain": "tienda.example",
+"subject": "Hasta 60 % de descuento",
+"snippet": "Usa el cupón y compra hoy. Envío gratis en toda la tienda. Oferta limitada.",
+"category": "promociones_redes"
+},
+{
+"domain": "empresa.example",
+"subject": "Gracias por postularte",
+"snippet": "Hemos recibido tu hoja de vida para desarrollador junior. Si tu perfil se ajusta, te contactaremos.",
+"category": "postulaciones_enviadas"
+},
+{
+"domain": "linkedin.com",
+"subject": "[PERSONA] comentó tu publicación",
+"snippet": "Mira los comentarios y reacciones de tu red.",
+"category": "promociones_redes"
+},
+{
+"domain": "empresa.example",
+"subject": "Siguiente paso para QA automatizador",
+"snippet": "Hola [PERSONA], nos gustó tu perfil. ¿Qué día puedes reunirte con el equipo de Cóndor Tech?",
+"category": "proceso_activo"
+},
+{
+"domain": "tienda.example",
+"subject": "Tu pedido fue despachado",
+"snippet": "La transportadora entregará tu compra. Número de guía [CODIGO].",
+"category": "pagos_compras"
+},
+{
+"domain": "programa.example",
+"subject": "Fuiste admitido al programa",
+"snippet": "Tu cupo en el programa de formación está listo. Las clases empiezan pronto con el tutor.",
+"category": "estudio_becas"
+},
+{
+"domain": "talento.example",
+"subject": "Conversemos sobre la vacante",
+"snippet": "Soy del equipo de selección de Pixel Sur. ¿Tienes disponibilidad para una llamada sobre el cargo de analista de datos?",
+"category": "proceso_activo"
+},
+{
+"domain": "tienda.example",
+"subject": "Tu paquete llega mañana",
+"snippet": "El pedido está en reparto con la transportadora.",
+"category": "pagos_compras"
+},
+{
+"domain": "portal.example",
+"subject": "Nuevas vacantes de QA automatizador",
+"snippet": "Nexo Datos busca QA automatizador. Mira 20 empleos más. Cancelar alerta.",
+"category": "alertas_empleo"
+},
+{
+"domain": "fundacion.example",
+"subject": "Becas abiertas",
+"snippet": "Convocatoria de becas para maestría. Cierra en marzo. Requisitos e inscripción.",
+"category": "estudio_becas"
+},
+{
+"domain": "linkedin.com",
+"subject": "[PERSONA] comentó tu publicación",
+"snippet": "Mira los comentarios y reacciones de tu red.",
+"category": "promociones_redes"
+},
+{
+"domain": "universidad.edu.co",
+"subject": "Entrega del trabajo final",
+"snippet": "El profesor publicó las notas del curso y la guía del proyecto.",
+"category": "estudio_becas"
+},
+{
+"domain": "redes.example",
+"subject": "Tienes nuevas notificaciones",
+"snippet": "Tus amigos publicaron fotos e historias nuevas.",
+"category": "promociones_redes"
+},
+{
+"domain": "tienda.example",
+"subject": "Tu pedido fue despachado",
+"snippet": "La transportadora entregará tu compra. Número de guía [CODIGO].",
+"category": "pagos_compras"
+},
+{
+"domain": "empresa.example",
+"subject": "Gracias por postularte",
+"snippet": "Hemos recibido tu hoja de vida para analista de datos. Si tu perfil se ajusta, te contactaremos.",
+"category": "postulaciones_enviadas"
+},
+{
+"domain": "portal.example",
+"subject": "Nuevas vacantes de analista de datos",
+"snippet": "Cóndor Tech busca analista de datos. Mira 20 empleos más. Cancelar alerta.",
+"category": "alertas_empleo"
+},
+{
+"domain": "portal.example",
+"subject": "Recibimos tu aplicación a desarrollador junior",
+"snippet": "Tu solicitud fue registrada. Cóndor Tech la revisará. Mensaje automático, no respondas.",
+"category": "postulaciones_enviadas"
+},
+{
+"domain": "universidad.edu.co",
+"subject": "Horario de clases",
+"snippet": "Consulta el calendario académico, las materias y los exámenes del semestre.",
+"category": "estudio_becas"
+},
+{
+"domain": "academia.example",
+"subject": "Bienvenida al diplomado",
+"snippet": "Tu cupo gratuito quedó confirmado. Primera clase y materiales del programa.",
+"category": "estudio_becas"
+},
+{
+"domain": "boletin.example",
+"subject": "Empleos remotos de la semana",
+"snippet": "Lista de vacantes: QA automatizador, diseñador, administrador. Remoto. Ver todas las ofertas.",
+"category": "alertas_empleo"
+},
+{
+"domain": "universidad.edu.co",
+"subject": "Entrega del trabajo final",
+"snippet": "El profesor publicó las notas del curso y la guía del proyecto.",
+"category": "estudio_becas"
+},
+{
+"domain": "universidad.edu.co",
+"subject": "Entrega del trabajo final",
+"snippet": "El profesor publicó las notas del curso y la guía del proyecto.",
+"category": "estudio_becas"
+},
+{
+"domain": "talento.example",
+"subject": "Conversemos sobre la vacante",
+"snippet": "Soy del equipo de selección de Marea Software. ¿Tienes disponibilidad para una llamada sobre el cargo de backend Python?",
+"category": "proceso_activo"
+},
+{
+"domain": "portal.example",
+"subject": "Recibimos tu aplicación a QA automatizador",
+"snippet": "Tu solicitud fue registrada. Marea Software la revisará. Mensaje automático, no respondas.",
+"category": "postulaciones_enviadas"
+},
+{
+"domain": "portal.example",
+"subject": "Nuevas vacantes de desarrollador junior",
+"snippet": "Marea Software busca desarrollador junior. Mira 20 empleos más. Cancelar alerta.",
+"category": "alertas_empleo"
+},
+{
+"domain": "universidad.edu.co",
+"subject": "Entrega del trabajo final",
+"snippet": "El profesor publicó las notas del curso y la guía del proyecto.",
+"category": "estudio_becas"
+},
+{
+"domain": "moda.example",
+"subject": "Tu cupón vence hoy",
+"snippet": "Estrena con el código de descuento [CODIGO]. Compra ya.",
+"category": "promociones_redes"
+},
+{
+"domain": "universidad.edu.co",
+"subject": "Entrega del trabajo final",
+"snippet": "El profesor publicó las notas del curso y la guía del proyecto.",
+"category": "estudio_becas"
+},
+{
+"domain": "linkedin.com",
+"subject": "[PERSONA] comentó tu publicación",
+"snippet": "Mira los comentarios y reacciones de tu red.",
+"category": "promociones_redes"
+},
+{
+"domain": "tienda.example",
+"subject": "Tu pedido fue despachado",
+"snippet": "La transportadora entregará tu compra. Número de guía [CODIGO].",
+"category": "pagos_compras"
+},
+{
+"domain": "pagos.example",
+"subject": "Recibo de pago",
+"snippet": "Recibimos tu pago de [MONTO] por la suscripción.",
+"category": "pagos_compras"
+},
+{
+"domain": "boletin.example",
+"subject": "Empleos remotos de la semana",
+"snippet": "Lista de vacantes: desarrollador junior, diseñador, administrador. Remoto. Ver todas las ofertas.",
+"category": "alertas_empleo"
+},
+{
+"domain": "tienda.example",
+"subject": "Tu paquete llega mañana",
+"snippet": "El pedido está en reparto con la transportadora.",
+"category": "pagos_compras"
+},
+{
+"domain": "universidad.edu.co",
+"subject": "Entrega del trabajo final",
+"snippet": "El profesor publicó las notas del curso y la guía del proyecto.",
+"category": "estudio_becas"
+},
+{
+"domain": "boletin.example",
+"subject": "Empleos remotos de la semana",
+"snippet": "Lista de vacantes: analista de datos, diseñador, administrador. Remoto. Ver todas las ofertas.",
+"category": "alertas_empleo"
+},
+{
+"domain": "academia.example",
+"subject": "Bienvenida al diplomado",
+"snippet": "Tu cupo gratuito quedó confirmado. Primera clase y materiales del programa.",
+"category": "estudio_becas"
+},
+{
+"domain": "empresa.example",
+"subject": "Siguiente paso para backend Python",
+"snippet": "Hola [PERSONA], nos gustó tu perfil. ¿Qué día puedes reunirte con el equipo de Alfa Digital?",
+"category": "proceso_activo"
+},
+{
+"domain": "empresa.example",
+"subject": "Gracias por postularte",
+"snippet": "Hemos recibido tu hoja de vida para QA automatizador. Si tu perfil se ajusta, te contactaremos.",
+"category": "postulaciones_enviadas"
+},
+{
+"domain": "fundacion.example",
+"subject": "Becas abiertas",
+"snippet": "Convocatoria de becas para maestría. Cierra en marzo. Requisitos e inscripción.",
+"category": "estudio_becas"
+},
+{
+"domain": "universidad.edu.co",
+"subject": "Entrega del trabajo final",
+"snippet": "El profesor publicó las notas del curso y la guía del proyecto.",
+"category": "estudio_becas"
+},
+{
+"domain": "linkedin.com",
+"subject": "Tu solicitud se envió a Alfa Digital",
+"snippet": "Enviamos tu solicitud para ingeniero de soporte.",
+"category": "postulaciones_enviadas"
+},
+{
+"domain": "tienda.example",
+"subject": "Tu paquete llega mañana",
+"snippet": "El pedido está en reparto con la transportadora.",
+"category": "pagos_compras"
+},
+{
+"domain": "universidad.edu.co",
+"subject": "Entrega del trabajo final",
+"snippet": "El profesor publicó las notas del curso y la guía del proyecto.",
+"category": "estudio_becas"
+},
+{
+"domain": "portal.example",
+"subject": "Recibimos tu aplicación a ingeniero de soporte",
+"snippet": "Tu solicitud fue registrada. Marea Software la revisará. Mensaje automático, no respondas.",
+"category": "postulaciones_enviadas"
+},
+{
+"domain": "linkedin.com",
+"subject": "[PERSONA] comentó tu publicación",
+"snippet": "Mira los comentarios y reacciones de tu red.",
+"category": "promociones_redes"
+},
+{
+"domain": "portal.example",
+"subject": "Nuevas vacantes de analista de datos",
+"snippet": "Nexo Datos busca analista de datos. Mira 20 empleos más. Cancelar alerta.",
+"category": "alertas_empleo"
+},
+{
+"domain": "linkedin.com",
+"subject": "[PERSONA] comentó tu publicación",
+"snippet": "Mira los comentarios y reacciones de tu red.",
+"category": "promociones_redes"
+},
+{
+"domain": "fundacion.example",
+"subject": "Becas abiertas",
+"snippet": "Convocatoria de becas para maestría. Cierra en marzo. Requisitos e inscripción.",
+"category": "estudio_becas"
+},
+{
+"domain": "portal.example",
+"subject": "Recibimos tu aplicación a desarrollador junior",
+"snippet": "Tu solicitud fue registrada. Alfa Digital la revisará. Mensaje automático, no respondas.",
+"category": "postulaciones_enviadas"
+},
+{
+"domain": "talento.example",
+"subject": "Conversemos sobre la vacante",
+"snippet": "Soy del equipo de selección de Marea Software. ¿Tienes disponibilidad para una llamada sobre el cargo de analista de datos?",
+"category": "proceso_activo"
+},
+{
+"domain": "servicios.example",
+"subject": "Factura disponible",
+"snippet": "Valor a pagar [MONTO]. Fecha límite de pago el viernes.",
+"category": "pagos_compras"
+},
+{
+"domain": "moda.example",
+"subject": "Tu cupón vence hoy",
+"snippet": "Estrena con el código de descuento [CODIGO]. Compra ya.",
+"category": "promociones_redes"
+},
+{
+"domain": "talento.example",
+"subject": "Conversemos sobre la vacante",
+"snippet": "Soy del equipo de selección de Alfa Digital. ¿Tienes disponibilidad para una llamada sobre el cargo de analista de datos?",
+"category": "proceso_activo"
+},
+{
+"domain": "portal.example",
+"subject": "Recibimos tu aplicación a analista de datos",
+"snippet": "Tu solicitud fue registrada. Nexo Datos la revisará. Mensaje automático, no respondas.",
+"category": "postulaciones_enviadas"
+},
+{
+"domain": "tienda.example",
+"subject": "Tu paquete llega mañana",
+"snippet": "El pedido está en reparto con la transportadora.",
+"category": "pagos_compras"
+},
+{
+"domain": "empresa.example",
+"subject": "Gracias por postularte",
+"snippet": "Hemos recibido tu hoja de vida para analista de datos. Si tu perfil se ajusta, te contactaremos.",
+"category": "postulaciones_enviadas"
+},
+{
+"domain": "tienda.example",
+"subject": "Hasta 60 % de descuento",
+"snippet": "Usa el cupón y compra hoy. Envío gratis en toda la tienda. Oferta limitada.",
+"category": "promociones_redes"
+},
+{
+"domain": "portal.example",
+"subject": "Nuevas vacantes de desarrollador junior",
+"snippet": "Nexo Datos busca desarrollador junior. Mira 20 empleos más. Cancelar alerta.",
+"category": "alertas_empleo"
+},
+{
+"domain": "linkedin.com",
+"subject": "Tu solicitud se envió a Cóndor Tech",
+"snippet": "Enviamos tu solicitud para backend Python.",
+"category": "postulaciones_enviadas"
+},
+{
+"domain": "universidad.edu.co",
+"subject": "Horario de clases",
+"snippet": "Consulta el calendario académico, las materias y los exámenes del semestre.",
+"category": "estudio_becas"
+},
+{
+"domain": "academia.example",
+"subject": "Bienvenida al diplomado",
+"snippet": "Tu cupo gratuito quedó confirmado. Primera clase y materiales del programa.",
+"category": "estudio_becas"
+},
+{
+"domain": "universidad.edu.co",
+"subject": "Horario de clases",
+"snippet": "Consulta el calendario académico, las materias y los exámenes del semestre.",
+"category": "estudio_becas"
+},
+{
+"domain": "portal.example",
+"subject": "Recibimos tu aplicación a backend Python",
+"snippet": "Tu solicitud fue registrada. Nexo Datos la revisará. Mensaje automático, no respondas.",
+"category": "postulaciones_enviadas"
+},
+{
+"domain": "empresa.example",
+"subject": "Siguiente paso para ingeniero de soporte",
+"snippet": "Hola [PERSONA], nos gustó tu perfil. ¿Qué día puedes reunirte con el equipo de Cóndor Tech?",
+"category": "proceso_activo"
+},
+{
+"domain": "talento.example",
+"subject": "Conversemos sobre la vacante",
+"snippet": "Soy del equipo de selección de Cóndor Tech. ¿Tienes disponibilidad para una llamada sobre el cargo de backend Python?",
+"category": "proceso_activo"
+},
+{
+"domain": "fundacion.example",
+"subject": "Becas abiertas",
+"snippet": "Convocatoria de becas para maestría. Cierra en marzo. Requisitos e inscripción.",
+"category": "estudio_becas"
+},
+{
+"domain": "empresa.example",
+"subject": "Respuesta a tu candidatura",
+"snippet": "Revisamos tu hoja de vida para ingeniero de soporte y queremos continuar contigo en Cóndor Tech.",
+"category": "proceso_activo"
+},
+{
+"domain": "programa.example",
+"subject": "Fuiste admitido al programa",
+"snippet": "Tu cupo en el programa de formación está listo. Las clases empiezan pronto con el tutor.",
+"category": "estudio_becas"
+},
+{
+"domain": "academia.example",
+"subject": "Bienvenida al diplomado",
+"snippet": "Tu cupo gratuito quedó confirmado. Primera clase y materiales del programa.",
+"category": "estudio_becas"
+},
+{
+"domain": "tienda.example",
+"subject": "Tu paquete llega mañana",
+"snippet": "El pedido está en reparto con la transportadora.",
+"category": "pagos_compras"
+},
+{
+"domain": "moda.example",
+"subject": "Tu cupón vence hoy",
+"snippet": "Estrena con el código de descuento [CODIGO]. Compra ya.",
+"category": "promociones_redes"
+},
+{
+"domain": "empresa.example",
+"subject": "Respuesta a tu candidatura",
+"snippet": "Revisamos tu hoja de vida para desarrollador junior y queremos continuar contigo en Cóndor Tech.",
+"category": "proceso_activo"
+},
+{
+"domain": "portal.example",
+"subject": "Recibimos tu aplicación a ingeniero de soporte",
+"snippet": "Tu solicitud fue registrada. Alfa Digital la revisará. Mensaje automático, no respondas.",
+"category": "postulaciones_enviadas"
+},
+{
+"domain": "empresa.example",
+"subject": "Siguiente paso para QA automatizador",
+"snippet": "Hola [PERSONA], nos gustó tu perfil. ¿Qué día puedes reunirte con el equipo de Alfa Digital?",
+"category": "proceso_activo"
+},
+{
+"domain": "moda.example",
+"subject": "Tu cupón vence hoy",
+"snippet": "Estrena con el código de descuento [CODIGO]. Compra ya.",
+"category": "promociones_redes"
+},
+{
+"domain": "boletin.example",
+"subject": "Empleos remotos de la semana",
+"snippet": "Lista de vacantes: ingeniero de soporte, diseñador, administrador. Remoto. Ver todas las ofertas.",
+"category": "alertas_empleo"
+},
+{
+"domain": "empresa.example",
+"subject": "Gracias por postularte",
+"snippet": "Hemos recibido tu hoja de vida para ingeniero de soporte. Si tu perfil se ajusta, te contactaremos.",
+"category": "postulaciones_enviadas"
+},
+{
+"domain": "universidad.edu.co",
+"subject": "Entrega del trabajo final",
+"snippet": "El profesor publicó las notas del curso y la guía del proyecto.",
+"category": "estudio_becas"
+},
+{
+"domain": "portal.example",
+"subject": "Nuevas vacantes de ingeniero de soporte",
+"snippet": "Cóndor Tech busca ingeniero de soporte. Mira 20 empleos más. Cancelar alerta.",
+"category": "alertas_empleo"
+},
+{
+"domain": "linkedin.com",
+"subject": "Alfa Digital está contratando",
+"snippet": "Empleos recomendados: analista de datos. Ver más empleos.",
+"category": "alertas_empleo"
+},
+{
+"domain": "moda.example",
+"subject": "Tu cupón vence hoy",
+"snippet": "Estrena con el código de descuento [CODIGO]. Compra ya.",
+"category": "promociones_redes"
+},
+{
+"domain": "linkedin.com",
+"subject": "Tu solicitud se envió a Alfa Digital",
+"snippet": "Enviamos tu solicitud para desarrollador junior.",
+"category": "postulaciones_enviadas"
+},
+{
+"domain": "boletin.example",
+"subject": "Empleos remotos de la semana",
+"snippet": "Lista de vacantes: QA automatizador, diseñador, administrador. Remoto. Ver todas las ofertas.",
+"category": "alertas_empleo"
+},
+{
+"domain": "tienda.example",
+"subject": "Tu paquete llega mañana",
+"snippet": "El pedido está en reparto con la transportadora.",
+"category": "pagos_compras"
+},
+{
+"domain": "boletin.example",
+"subject": "Empleos remotos de la semana",
+"snippet": "Lista de vacantes: ingeniero de soporte, diseñador, administrador. Remoto. Ver todas las ofertas.",
+"category": "alertas_empleo"
+},
+{
+"domain": "tienda.example",
+"subject": "Hasta 60 % de descuento",
+"snippet": "Usa el cupón y compra hoy. Envío gratis en toda la tienda. Oferta limitada.",
+"category": "promociones_redes"
+},
+{
+"domain": "tienda.example",
+"subject": "Tu pedido fue despachado",
+"snippet": "La transportadora entregará tu compra. Número de guía [CODIGO].",
+"category": "pagos_compras"
+},
+{
+"domain": "boletin.example",
+"subject": "Empleos remotos de la semana",
+"snippet": "Lista de vacantes: analista de datos, diseñador, administrador. Remoto. Ver todas las ofertas.",
+"category": "alertas_empleo"
+},
+{
+"domain": "boletin.example",
+"subject": "Empleos remotos de la semana",
+"snippet": "Lista de vacantes: QA automatizador, diseñador, administrador. Remoto. Ver todas las ofertas.",
+"category": "alertas_empleo"
+},
+{
+"domain": "linkedin.com",
+"subject": "Tu solicitud se envió a Cóndor Tech",
+"snippet": "Enviamos tu solicitud para ingeniero de soporte.",
+"category": "postulaciones_enviadas"
+},
+{
+"domain": "linkedin.com",
+"subject": "[PERSONA] comentó tu publicación",
+"snippet": "Mira los comentarios y reacciones de tu red.",
+"category": "promociones_redes"
+},
+{
+"domain": "servicios.example",
+"subject": "Factura disponible",
+"snippet": "Valor a pagar [MONTO]. Fecha límite de pago el viernes.",
+"category": "pagos_compras"
+},
+{
+"domain": "talento.example",
+"subject": "Conversemos sobre la vacante",
+"snippet": "Soy del equipo de selección de Nexo Datos. ¿Tienes disponibilidad para una llamada sobre el cargo de desarrollador junior?",
+"category": "proceso_activo"
+},
+{
+"domain": "boletin.example",
+"subject": "Empleos remotos de la semana",
+"snippet": "Lista de vacantes: desarrollador junior, diseñador, administrador. Remoto. Ver todas las ofertas.",
+"category": "alertas_empleo"
+},
+{
+"domain": "empresa.example",
+"subject": "Siguiente paso para desarrollador junior",
+"snippet": "Hola [PERSONA], nos gustó tu perfil. ¿Qué día puedes reunirte con el equipo de Nexo Datos?",
+"category": "proceso_activo"
+},
+{
+"domain": "redes.example",
+"subject": "Tienes nuevas notificaciones",
+"snippet": "Tus amigos publicaron fotos e historias nuevas.",
+"category": "promociones_redes"
+},
+{
+"domain": "universidad.edu.co",
+"subject": "Entrega del trabajo final",
+"snippet": "El profesor publicó las notas del curso y la guía del proyecto.",
+"category": "estudio_becas"
+},
+{
+"domain": "linkedin.com",
+"subject": "[PERSONA] comentó tu publicación",
+"snippet": "Mira los comentarios y reacciones de tu red.",
+"category": "promociones_redes"
+},
+{
+"domain": "servicios.example",
+"subject": "Factura disponible",
+"snippet": "Valor a pagar [MONTO]. Fecha límite de pago el viernes.",
+"category": "pagos_compras"
+},
+{
+"domain": "universidad.edu.co",
+"subject": "Entrega del trabajo final",
+"snippet": "El profesor publicó las notas del curso y la guía del proyecto.",
+"category": "estudio_becas"
+},
+{
+"domain": "empresa.example",
+"subject": "Gracias por postularte",
+"snippet": "Hemos recibido tu hoja de vida para QA automatizador. Si tu perfil se ajusta, te contactaremos.",
+"category": "postulaciones_enviadas"
+},
+{
+"domain": "portal.example",
+"subject": "Recibimos tu aplicación a QA automatizador",
+"snippet": "Tu solicitud fue registrada. Nexo Datos la revisará. Mensaje automático, no respondas.",
+"category": "postulaciones_enviadas"
+},
+{
+"domain": "talento.example",
+"subject": "Conversemos sobre la vacante",
+"snippet": "Soy del equipo de selección de Nexo Datos. ¿Tienes disponibilidad para una llamada sobre el cargo de backend Python?",
+"category": "proceso_activo"
+},
+{
+"domain": "redes.example",
+"subject": "Tienes nuevas notificaciones",
+"snippet": "Tus amigos publicaron fotos e historias nuevas.",
+"category": "promociones_redes"
+},
+{
+"domain": "empresa.example",
+"subject": "Gracias por postularte",
+"snippet": "Hemos recibido tu hoja de vida para ingeniero de soporte. Si tu perfil se ajusta, te contactaremos.",
+"category": "postulaciones_enviadas"
+},
+{
+"domain": "portal.example",
+"subject": "Recibimos tu aplicación a ingeniero de soporte",
+"snippet": "Tu solicitud fue registrada. Pixel Sur la revisará. Mensaje automático, no respondas.",
+"category": "postulaciones_enviadas"
+},
+{
+"domain": "boletin.example",
+"subject": "Empleos remotos de la semana",
+"snippet": "Lista de vacantes: desarrollador junior, diseñador, administrador. Remoto. Ver todas las ofertas.",
+"category": "alertas_empleo"
+},
+{
+"domain": "empresa.example",
+"subject": "Gracias por postularte",
+"snippet": "Hemos recibido tu hoja de vida para QA automatizador. Si tu perfil se ajusta, te contactaremos.",
+"category": "postulaciones_enviadas"
+},
+{
+"domain": "boletin.example",
+"subject": "Empleos remotos de la semana",
+"snippet": "Lista de vacantes: desarrollador junior, diseñador, administrador. Remoto. Ver todas las ofertas.",
+"category": "alertas_empleo"
+},
+{
+"domain": "empresa.example",
+"subject": "Gracias por postularte",
+"snippet": "Hemos recibido tu hoja de vida para backend Python. Si tu perfil se ajusta, te contactaremos.",
+"category": "postulaciones_enviadas"
+},
+{
+"domain": "empresa.example",
+"subject": "Gracias por postularte",
+"snippet": "Hemos recibido tu hoja de vida para QA automatizador. Si tu perfil se ajusta, te contactaremos.",
+"category": "postulaciones_enviadas"
+},
+{
+"domain": "tienda.example",
+"subject": "Tu paquete llega mañana",
+"snippet": "El pedido está en reparto con la transportadora.",
+"category": "pagos_compras"
+},
+{
+"domain": "universidad.edu.co",
+"subject": "Horario de clases",
+"snippet": "Consulta el calendario académico, las materias y los exámenes del semestre.",
+"category": "estudio_becas"
+},
+{
+"domain": "cursos.example",
+"subject": "Aprende para tu entrevista",
+"snippet": "Curso con descuento. Suscríbete hoy y cancela cuando quieras. Oferta.",
+"category": "promociones_redes"
+},
+{
+"domain": "portal.example",
+"subject": "Recibimos tu aplicación a desarrollador junior",
+"snippet": "Tu solicitud fue registrada. Nexo Datos la revisará. Mensaje automático, no respondas.",
+"category": "postulaciones_enviadas"
+},
+{
+"domain": "tienda.example",
+"subject": "Estamos preparando tu compra",
+"snippet": "Te avisaremos cuando el paquete salga. Total [MONTO].",
+"category": "pagos_compras"
+},
+{
+"domain": "portal.example",
+"subject": "Nuevas vacantes de backend Python",
+"snippet": "Cóndor Tech busca backend Python. Mira 20 empleos más. Cancelar alerta.",
+"category": "alertas_empleo"
+},
+{
+"domain": "portal.example",
+"subject": "Nuevas vacantes de analista de datos",
+"snippet": "Marea Software busca analista de datos. Mira 20 empleos más. Cancelar alerta.",
+"category": "alertas_empleo"
+},
+{
+"domain": "empresa.example",
+"subject": "Siguiente paso para ingeniero de soporte",
+"snippet": "Hola [PERSONA], nos gustó tu perfil. ¿Qué día puedes reunirte con el equipo de Nexo Datos?",
+"category": "proceso_activo"
+},
+{
+"domain": "programa.example",
+"subject": "Fuiste admitido al programa",
+"snippet": "Tu cupo en el programa de formación está listo. Las clases empiezan pronto con el tutor.",
+"category": "estudio_becas"
+},
+{
+"domain": "empresa.example",
+"subject": "Siguiente paso para backend Python",
+"snippet": "Hola [PERSONA], nos gustó tu perfil. ¿Qué día puedes reunirte con el equipo de Cóndor Tech?",
+"category": "proceso_activo"
+},
+{
+"domain": "portal.example",
+"subject": "Nuevas vacantes de backend Python",
+"snippet": "Alfa Digital busca backend Python. Mira 20 empleos más. Cancelar alerta.",
+"category": "alertas_empleo"
+},
+{
+"domain": "servicios.example",
+"subject": "Factura disponible",
+"snippet": "Valor a pagar [MONTO]. Fecha límite de pago el viernes.",
+"category": "pagos_compras"
+},
+{
+"domain": "redes.example",
+"subject": "Tienes nuevas notificaciones",
+"snippet": "Tus amigos publicaron fotos e historias nuevas.",
+"category": "promociones_redes"
+},
+{
+"domain": "tienda.example",
+"subject": "Tu pedido fue despachado",
+"snippet": "La transportadora entregará tu compra. Número de guía [CODIGO].",
+"category": "pagos_compras"
+},
+{
+"domain": "empresa.example",
+"subject": "Siguiente paso para analista de datos",
+"snippet": "Hola [PERSONA], nos gustó tu perfil. ¿Qué día puedes reunirte con el equipo de Marea Software?",
+"category": "proceso_activo"
+},
+{
+"domain": "fundacion.example",
+"subject": "Becas abiertas",
+"snippet": "Convocatoria de becas para maestría. Cierra en marzo. Requisitos e inscripción.",
+"category": "estudio_becas"
+},
+{
+"domain": "universidad.edu.co",
+"subject": "Horario de clases",
+"snippet": "Consulta el calendario académico, las materias y los exámenes del semestre.",
+"category": "estudio_becas"
+},
+{
+"domain": "empresa.example",
+"subject": "Siguiente paso para QA automatizador",
+"snippet": "Hola [PERSONA], nos gustó tu perfil. ¿Qué día puedes reunirte con el equipo de Marea Software?",
+"category": "proceso_activo"
+},
+{
+"domain": "empresa.example",
+"subject": "Siguiente paso para desarrollador junior",
+"snippet": "Hola [PERSONA], nos gustó tu perfil. ¿Qué día puedes reunirte con el equipo de Alfa Digital?",
+"category": "proceso_activo"
+},
+{
+"domain": "servicios.example",
+"subject": "Factura disponible",
+"snippet": "Valor a pagar [MONTO]. Fecha límite de pago el viernes.",
+"category": "pagos_compras"
+},
+{
+"domain": "academia.example",
+"subject": "Bienvenida al diplomado",
+"snippet": "Tu cupo gratuito quedó confirmado. Primera clase y materiales del programa.",
+"category": "estudio_becas"
+},
+{
+"domain": "portal.example",
+"subject": "Recibimos tu aplicación a ingeniero de soporte",
+"snippet": "Tu solicitud fue registrada. Nexo Datos la revisará. Mensaje automático, no respondas.",
+"category": "postulaciones_enviadas"
+},
+{
+"domain": "portal.example",
+"subject": "Nuevas vacantes de analista de datos",
+"snippet": "Alfa Digital busca analista de datos. Mira 20 empleos más. Cancelar alerta.",
+"category": "alertas_empleo"
+},
+{
+"domain": "linkedin.com",
+"subject": "[PERSONA] comentó tu publicación",
+"snippet": "Mira los comentarios y reacciones de tu red.",
+"category": "promociones_redes"
+},
+{
+"domain": "empresa.example",
+"subject": "Gracias por postularte",
+"snippet": "Hemos recibido tu hoja de vida para backend Python. Si tu perfil se ajusta, te contactaremos.",
+"category": "postulaciones_enviadas"
+},
+{
+"domain": "portal.example",
+"subject": "Nuevas vacantes de backend Python",
+"snippet": "Marea Software busca backend Python. Mira 20 empleos más. Cancelar alerta.",
+"category": "alertas_empleo"
+},
+{
+"domain": "portal.example",
+"subject": "Nuevas vacantes de QA automatizador",
+"snippet": "Marea Software busca QA automatizador. Mira 20 empleos más. Cancelar alerta.",
+"category": "alertas_empleo"
+},
+{
+"domain": "linkedin.com",
+"subject": "[PERSONA] comentó tu publicación",
+"snippet": "Mira los comentarios y reacciones de tu red.",
+"category": "promociones_redes"
+},
+{
+"domain": "portal.example",
+"subject": "Recibimos tu aplicación a backend Python",
+"snippet": "Tu solicitud fue registrada. Cóndor Tech la revisará. Mensaje automático, no respondas.",
+"category": "postulaciones_enviadas"
+},
+{
+"domain": "portal.example",
+"subject": "Recibimos tu aplicación a backend Python",
+"snippet": "Tu solicitud fue registrada. Alfa Digital la revisará. Mensaje automático, no respondas.",
+"category": "postulaciones_enviadas"
+},
+{
+"domain": "portal.example",
+"subject": "Recibimos tu aplicación a QA automatizador",
+"snippet": "Tu solicitud fue registrada. Cóndor Tech la revisará. Mensaje automático, no respondas.",
+"category": "postulaciones_enviadas"
+},
+{
+"domain": "linkedin.com",
+"subject": "[PERSONA] comentó tu publicación",
+"snippet": "Mira los comentarios y reacciones de tu red.",
+"category": "promociones_redes"
+},
+{
+"domain": "empresa.example",
+"subject": "Siguiente paso para ingeniero de soporte",
+"snippet": "Hola [PERSONA], nos gustó tu perfil. ¿Qué día puedes reunirte con el equipo de Marea Software?",
+"category": "proceso_activo"
+},
+{
+"domain": "tienda.example",
+"subject": "Tu pedido fue despachado",
+"snippet": "La transportadora entregará tu compra. Número de guía [CODIGO].",
+"category": "pagos_compras"
+},
+{
+"domain": "tienda.example",
+"subject": "Estamos preparando tu compra",
+"snippet": "Te avisaremos cuando el paquete salga. Total [MONTO].",
+"category": "pagos_compras"
+},
+{
+"domain": "pagos.example",
+"subject": "Recibo de pago",
+"snippet": "Recibimos tu pago de [MONTO] por la suscripción.",
+"category": "pagos_compras"
+},
+{
+"domain": "tienda.example",
+"subject": "Hasta 60 % de descuento",
+"snippet": "Usa el cupón y compra hoy. Envío gratis en toda la tienda. Oferta limitada.",
+"category": "promociones_redes"
+},
+{
+"domain": "portal.example",
+"subject": "Nuevas vacantes de QA automatizador",
+"snippet": "Alfa Digital busca QA automatizador. Mira 20 empleos más. Cancelar alerta.",
+"category": "alertas_empleo"
+},
+{
+"domain": "empresa.example",
+"subject": "Siguiente paso para analista de datos",
+"snippet": "Hola [PERSONA], nos gustó tu perfil. ¿Qué día puedes reunirte con el equipo de Alfa Digital?",
+"category": "proceso_activo"
+},
+{
+"domain": "universidad.edu.co",
+"subject": "Entrega del trabajo final",
+"snippet": "El profesor publicó las notas del curso y la guía del proyecto.",
+"category": "estudio_becas"
+},
+{
+"domain": "talento.example",
+"subject": "Conversemos sobre la vacante",
+"snippet": "Soy del equipo de selección de Cóndor Tech. ¿Tienes disponibilidad para una llamada sobre el cargo de ingeniero de soporte?",
+"category": "proceso_activo"
+},
+{
+"domain": "fundacion.example",
+"subject": "Becas abiertas",
+"snippet": "Convocatoria de becas para maestría. Cierra en marzo. Requisitos e inscripción.",
+"category": "estudio_becas"
+},
+{
+"domain": "tienda.example",
+"subject": "Estamos preparando tu compra",
+"snippet": "Te avisaremos cuando el paquete salga. Total [MONTO].",
+"category": "pagos_compras"
+},
+{
+"domain": "programa.example",
+"subject": "Fuiste admitido al programa",
+"snippet": "Tu cupo en el programa de formación está listo. Las clases empiezan pronto con el tutor.",
+"category": "estudio_becas"
+},
+{
+"domain": "portal.example",
+"subject": "Recibimos tu aplicación a desarrollador junior",
+"snippet": "Tu solicitud fue registrada. Marea Software la revisará. Mensaje automático, no respondas.",
+"category": "postulaciones_enviadas"
+},
+{
+"domain": "academia.example",
+"subject": "Bienvenida al diplomado",
+"snippet": "Tu cupo gratuito quedó confirmado. Primera clase y materiales del programa.",
+"category": "estudio_becas"
+},
+{
+"domain": "tienda.example",
+"subject": "Tu pedido fue despachado",
+"snippet": "La transportadora entregará tu compra. Número de guía [CODIGO].",
+"category": "pagos_compras"
+},
+{
+"domain": "linkedin.com",
+"subject": "[PERSONA] comentó tu publicación",
+"snippet": "Mira los comentarios y reacciones de tu red.",
+"category": "promociones_redes"
+},
+{
+"domain": "talento.example",
+"subject": "Conversemos sobre la vacante",
+"snippet": "Soy del equipo de selección de Cóndor Tech. ¿Tienes disponibilidad para una llamada sobre el cargo de desarrollador junior?",
+"category": "proceso_activo"
+},
+{
+"domain": "tienda.example",
+"subject": "Tu paquete llega mañana",
+"snippet": "El pedido está en reparto con la transportadora.",
+"category": "pagos_compras"
+},
+{
+"domain": "programa.example",
+"subject": "Fuiste admitido al programa",
+"snippet": "Tu cupo en el programa de formación está listo. Las clases empiezan pronto con el tutor.",
+"category": "estudio_becas"
+},
+{
+"domain": "portal.example",
+"subject": "Nuevas vacantes de analista de datos",
+"snippet": "Pixel Sur busca analista de datos. Mira 20 empleos más. Cancelar alerta.",
+"category": "alertas_empleo"
+},
+{
+"domain": "talento.example",
+"subject": "Conversemos sobre la vacante",
+"snippet": "Soy del equipo de selección de Cóndor Tech. ¿Tienes disponibilidad para una llamada sobre el cargo de analista de datos?",
+"category": "proceso_activo"
+},
+{
+"domain": "empresa.example",
+"subject": "Respuesta a tu candidatura",
+"snippet": "Revisamos tu hoja de vida para desarrollador junior y queremos continuar contigo en Alfa Digital.",
+"category": "proceso_activo"
+},
+{
+"domain": "empresa.example",
+"subject": "Respuesta a tu candidatura",
+"snippet": "Revisamos tu hoja de vida para analista de datos y queremos continuar contigo en Cóndor Tech.",
+"category": "proceso_activo"
+},
+{
+"domain": "redes.example",
+"subject": "Tienes nuevas notificaciones",
+"snippet": "Tus amigos publicaron fotos e historias nuevas.",
+"category": "promociones_redes"
+},
+{
+"domain": "empresa.example",
+"subject": "Siguiente paso para desarrollador junior",
+"snippet": "Hola [PERSONA], nos gustó tu perfil. ¿Qué día puedes reunirte con el equipo de Pixel Sur?",
+"category": "proceso_activo"
+},
+{
+"domain": "fundacion.example",
+"subject": "Becas abiertas",
+"snippet": "Convocatoria de becas para maestría. Cierra en marzo. Requisitos e inscripción.",
+"category": "estudio_becas"
+},
+{
+"domain": "fundacion.example",
+"subject": "Becas abiertas",
+"snippet": "Convocatoria de becas para maestría. Cierra en marzo. Requisitos e inscripción.",
+"category": "estudio_becas"
+},
+{
+"domain": "pagos.example",
+"subject": "Recibo de pago",
+"snippet": "Recibimos tu pago de [MONTO] por la suscripción.",
+"category": "pagos_compras"
+},
+{
+"domain": "redes.example",
+"subject": "Tienes nuevas notificaciones",
+"snippet": "Tus amigos publicaron fotos e historias nuevas.",
+"category": "promociones_redes"
+},
+{
+"domain": "tienda.example",
+"subject": "Estamos preparando tu compra",
+"snippet": "Te avisaremos cuando el paquete salga. Total [MONTO].",
+"category": "pagos_compras"
+},
+{
+"domain": "pagos.example",
+"subject": "Recibo de pago",
+"snippet": "Recibimos tu pago de [MONTO] por la suscripción.",
+"category": "pagos_compras"
+},
+{
+"domain": "portal.example",
+"subject": "Nuevas vacantes de QA automatizador",
+"snippet": "Cóndor Tech busca QA automatizador. Mira 20 empleos más. Cancelar alerta.",
+"category": "alertas_empleo"
+},
+{
+"domain": "portal.example",
+"subject": "Recibimos tu aplicación a QA automatizador",
+"snippet": "Tu solicitud fue registrada. Alfa Digital la revisará. Mensaje automático, no respondas.",
+"category": "postulaciones_enviadas"
+},
+{
+"domain": "tienda.example",
+"subject": "Tu paquete llega mañana",
+"snippet": "El pedido está en reparto con la transportadora.",
+"category": "pagos_compras"
+},
+{
+"domain": "empresa.example",
+"subject": "Respuesta a tu candidatura",
+"snippet": "Revisamos tu hoja de vida para backend Python y queremos continuar contigo en Cóndor Tech.",
+"category": "proceso_activo"
+},
+{
+"domain": "talento.example",
+"subject": "Conversemos sobre la vacante",
+"snippet": "Soy del equipo de selección de Alfa Digital. ¿Tienes disponibilidad para una llamada sobre el cargo de ingeniero de soporte?",
+"category": "proceso_activo"
+},
+{
+"domain": "redes.example",
+"subject": "Tienes nuevas notificaciones",
+"snippet": "Tus amigos publicaron fotos e historias nuevas.",
+"category": "promociones_redes"
+},
+{
+"domain": "empresa.example",
+"subject": "Siguiente paso para desarrollador junior",
+"snippet": "Hola [PERSONA], nos gustó tu perfil. ¿Qué día puedes reunirte con el equipo de Marea Software?",
+"category": "proceso_activo"
+},
+{
+"domain": "redes.example",
+"subject": "Tienes nuevas notificaciones",
+"snippet": "Tus amigos publicaron fotos e historias nuevas.",
+"category": "promociones_redes"
+},
+{
+"domain": "redes.example",
+"subject": "Tienes nuevas notificaciones",
+"snippet": "Tus amigos publicaron fotos e historias nuevas.",
+"category": "promociones_redes"
+},
+{
+"domain": "tienda.example",
+"subject": "Tu paquete llega mañana",
+"snippet": "El pedido está en reparto con la transportadora.",
+"category": "pagos_compras"
+},
+{
+"domain": "empresa.example",
+"subject": "Gracias por postularte",
+"snippet": "Hemos recibido tu hoja de vida para ingeniero de soporte. Si tu perfil se ajusta, te contactaremos.",
+"category": "postulaciones_enviadas"
+},
+{
+"domain": "pagos.example",
+"subject": "Recibo de pago",
+"snippet": "Recibimos tu pago de [MONTO] por la suscripción.",
+"category": "pagos_compras"
+},
+{
+"domain": "tienda.example",
+"subject": "Tu paquete llega mañana",
+"snippet": "El pedido está en reparto con la transportadora.",
+"category": "pagos_compras"
+},
+{
+"domain": "empresa.example",
+"subject": "Siguiente paso para analista de datos",
+"snippet": "Hola [PERSONA], nos gustó tu perfil. ¿Qué día puedes reunirte con el equipo de Cóndor Tech?",
+"category": "proceso_activo"
+},
+{
+"domain": "talento.example",
+"subject": "Conversemos sobre la vacante",
+"snippet": "Soy del equipo de selección de Alfa Digital. ¿Tienes disponibilidad para una llamada sobre el cargo de desarrollador junior?",
+"category": "proceso_activo"
+},
+{
+"domain": "academia.example",
+"subject": "Bienvenida al diplomado",
+"snippet": "Tu cupo gratuito quedó confirmado. Primera clase y materiales del programa.",
+"category": "estudio_becas"
+},
+{
+"domain": "empresa.example",
+"subject": "Gracias por postularte",
+"snippet": "Hemos recibido tu hoja de vida para analista de datos. Si tu perfil se ajusta, te contactaremos.",
+"category": "postulaciones_enviadas"
+},
+{
+"domain": "tienda.example",
+"subject": "Tu paquete llega mañana",
+"snippet": "El pedido está en reparto con la transportadora.",
+"category": "pagos_compras"
+},
+{
+"domain": "redes.example",
+"subject": "Tienes nuevas notificaciones",
+"snippet": "Tus amigos publicaron fotos e historias nuevas.",
+"category": "promociones_redes"
+},
+{
+"domain": "empresa.example",
+"subject": "Siguiente paso para backend Python",
+"snippet": "Hola [PERSONA], nos gustó tu perfil. ¿Qué día puedes reunirte con el equipo de Nexo Datos?",
+"category": "proceso_activo"
+},
+{
+"domain": "portal.example",
+"subject": "Nuevas vacantes de desarrollador junior",
+"snippet": "Cóndor Tech busca desarrollador junior. Mira 20 empleos más. Cancelar alerta.",
+"category": "alertas_empleo"
+},
+{
+"domain": "moda.example",
+"subject": "Tu cupón vence hoy",
+"snippet": "Estrena con el código de descuento [CODIGO]. Compra ya.",
+"category": "promociones_redes"
+},
+{
+"domain": "boletin.example",
+"subject": "Empleos remotos de la semana",
+"snippet": "Lista de vacantes: analista de datos, diseñador, administrador. Remoto. Ver todas las ofertas.",
+"category": "alertas_empleo"
+},
+{
+"domain": "talento.example",
+"subject": "Conversemos sobre la vacante",
+"snippet": "Soy del equipo de selección de Cóndor Tech. ¿Tienes disponibilidad para una llamada sobre el cargo de QA automatizador?",
+"category": "proceso_activo"
+},
+{
+"domain": "linkedin.com",
+"subject": "Tu solicitud se envió a Cóndor Tech",
+"snippet": "Enviamos tu solicitud para analista de datos.",
+"category": "postulaciones_enviadas"
+},
+{
+"domain": "linkedin.com",
+"subject": "[PERSONA] comentó tu publicación",
+"snippet": "Mira los comentarios y reacciones de tu red.",
+"category": "promociones_redes"
+},
+{
+"domain": "tienda.example",
+"subject": "Tu pedido fue despachado",
+"snippet": "La transportadora entregará tu compra. Número de guía [CODIGO].",
+"category": "pagos_compras"
+},
+{
+"domain": "boletin.example",
+"subject": "Empleos remotos de la semana",
+"snippet": "Lista de vacantes: ingeniero de soporte, diseñador, administrador. Remoto. Ver todas las ofertas.",
+"category": "alertas_empleo"
+},
+{
+"domain": "moda.example",
+"subject": "Tu cupón vence hoy",
+"snippet": "Estrena con el código de descuento [CODIGO]. Compra ya.",
+"category": "promociones_redes"
+},
+{
+"domain": "programa.example",
+"subject": "Fuiste admitido al programa",
+"snippet": "Tu cupo en el programa de formación está listo. Las clases empiezan pronto con el tutor.",
+"category": "estudio_becas"
+},
+{
+"domain": "empresa.example",
+"subject": "Siguiente paso para analista de datos",
+"snippet": "Hola [PERSONA], nos gustó tu perfil. ¿Qué día puedes reunirte con el equipo de Pixel Sur?",
+"category": "proceso_activo"
+},
+{
+"domain": "cursos.example",
+"subject": "Aprende para tu entrevista",
+"snippet": "Curso con descuento. Suscríbete hoy y cancela cuando quieras. Oferta.",
+"category": "promociones_redes"
+},
+{
+"domain": "tienda.example",
+"subject": "Tu paquete llega mañana",
+"snippet": "El pedido está en reparto con la transportadora.",
+"category": "pagos_compras"
+},
+{
+"domain": "moda.example",
+"subject": "Tu cupón vence hoy",
+"snippet": "Estrena con el código de descuento [CODIGO]. Compra ya.",
+"category": "promociones_redes"
+},
+{
+"domain": "servicios.example",
+"subject": "Factura disponible",
+"snippet": "Valor a pagar [MONTO]. Fecha límite de pago el viernes.",
+"category": "pagos_compras"
+},
+{
+"domain": "tienda.example",
+"subject": "Tu paquete llega mañana",
+"snippet": "El pedido está en reparto con la transportadora.",
+"category": "pagos_compras"
+},
+{
+"domain": "empresa.example",
+"subject": "Siguiente paso para ingeniero de soporte",
+"snippet": "Hola [PERSONA], nos gustó tu perfil. ¿Qué día puedes reunirte con el equipo de Alfa Digital?",
+"category": "proceso_activo"
+},
+{
+"domain": "empresa.example",
+"subject": "Gracias por postularte",
+"snippet": "Hemos recibido tu hoja de vida para ingeniero de soporte. Si tu perfil se ajusta, te contactaremos.",
+"category": "postulaciones_enviadas"
+},
+{
+"domain": "portal.example",
+"subject": "Recibimos tu aplicación a QA automatizador",
+"snippet": "Tu solicitud fue registrada. Pixel Sur la revisará. Mensaje automático, no respondas.",
+"category": "postulaciones_enviadas"
+},
+{
+"domain": "universidad.edu.co",
+"subject": "Horario de clases",
+"snippet": "Consulta el calendario académico, las materias y los exámenes del semestre.",
+"category": "estudio_becas"
+},
+{
+"domain": "empresa.example",
+"subject": "Siguiente paso para backend Python",
+"snippet": "Hola [PERSONA], nos gustó tu perfil. ¿Qué día puedes reunirte con el equipo de Pixel Sur?",
+"category": "proceso_activo"
+},
+{
+"domain": "academia.example",
+"subject": "Bienvenida al diplomado",
+"snippet": "Tu cupo gratuito quedó confirmado. Primera clase y materiales del programa.",
+"category": "estudio_becas"
+},
+{
+"domain": "tienda.example",
+"subject": "Tu pedido fue despachado",
+"snippet": "La transportadora entregará tu compra. Número de guía [CODIGO].",
+"category": "pagos_compras"
+},
+{
+"domain": "academia.example",
+"subject": "Bienvenida al diplomado",
+"snippet": "Tu cupo gratuito quedó confirmado. Primera clase y materiales del programa.",
+"category": "estudio_becas"
+},
+{
+"domain": "boletin.example",
+"subject": "Empleos remotos de la semana",
+"snippet": "Lista de vacantes: backend Python, diseñador, administrador. Remoto. Ver todas las ofertas.",
+"category": "alertas_empleo"
+},
+{
+"domain": "fundacion.example",
+"subject": "Becas abiertas",
+"snippet": "Convocatoria de becas para maestría. Cierra en marzo. Requisitos e inscripción.",
+"category": "estudio_becas"
+},
+{
+"domain": "linkedin.com",
+"subject": "Cóndor Tech está contratando",
+"snippet": "Empleos recomendados: ingeniero de soporte. Ver más empleos.",
+"category": "alertas_empleo"
+},
+{
+"domain": "academia.example",
+"subject": "Bienvenida al diplomado",
+"snippet": "Tu cupo gratuito quedó confirmado. Primera clase y materiales del programa.",
+"category": "estudio_becas"
+},
+{
+"domain": "tienda.example",
+"subject": "Hasta 60 % de descuento",
+"snippet": "Usa el cupón y compra hoy. Envío gratis en toda la tienda. Oferta limitada.",
+"category": "promociones_redes"
+},
+{
+"domain": "tienda.example",
+"subject": "Tu pedido fue despachado",
+"snippet": "La transportadora entregará tu compra. Número de guía [CODIGO].",
+"category": "pagos_compras"
+},
+{
+"domain": "boletin.example",
+"subject": "Empleos remotos de la semana",
+"snippet": "Lista de vacantes: QA automatizador, diseñador, administrador. Remoto. Ver todas las ofertas.",
+"category": "alertas_empleo"
+},
+{
+"domain": "universidad.edu.co",
+"subject": "Horario de clases",
+"snippet": "Consulta el calendario académico, las materias y los exámenes del semestre.",
+"category": "estudio_becas"
+},
+{
+"domain": "portal.example",
+"subject": "Recibimos tu aplicación a analista de datos",
+"snippet": "Tu solicitud fue registrada. Cóndor Tech la revisará. Mensaje automático, no respondas.",
+"category": "postulaciones_enviadas"
+},
+{
+"domain": "cursos.example",
+"subject": "Aprende para tu entrevista",
+"snippet": "Curso con descuento. Suscríbete hoy y cancela cuando quieras. Oferta.",
+"category": "promociones_redes"
+},
+{
+"domain": "linkedin.com",
+"subject": "Cóndor Tech está contratando",
+"snippet": "Empleos recomendados: analista de datos. Ver más empleos.",
+"category": "alertas_empleo"
+},
+{
+"domain": "talento.example",
+"subject": "Conversemos sobre la vacante",
+"snippet": "Soy del equipo de selección de Pixel Sur. ¿Tienes disponibilidad para una llamada sobre el cargo de backend Python?",
+"category": "proceso_activo"
+},
+{
+"domain": "linkedin.com",
+"subject": "Alfa Digital está contratando",
+"snippet": "Empleos recomendados: QA automatizador. Ver más empleos.",
+"category": "alertas_empleo"
+},
+{
+"domain": "portal.example",
+"subject": "Nuevas vacantes de ingeniero de soporte",
+"snippet": "Nexo Datos busca ingeniero de soporte. Mira 20 empleos más. Cancelar alerta.",
+"category": "alertas_empleo"
+},
+{
+"domain": "empresa.example",
+"subject": "Gracias por postularte",
+"snippet": "Hemos recibido tu hoja de vida para backend Python. Si tu perfil se ajusta, te contactaremos.",
+"category": "postulaciones_enviadas"
+},
+{
+"domain": "tienda.example",
+"subject": "Tu pedido fue despachado",
+"snippet": "La transportadora entregará tu compra. Número de guía [CODIGO].",
+"category": "pagos_compras"
+},
+{
+"domain": "boletin.example",
+"subject": "Empleos remotos de la semana",
+"snippet": "Lista de vacantes: analista de datos, diseñador, administrador. Remoto. Ver todas las ofertas.",
+"category": "alertas_empleo"
+},
+{
+"domain": "empresa.example",
+"subject": "Gracias por postularte",
+"snippet": "Hemos recibido tu hoja de vida para ingeniero de soporte. Si tu perfil se ajusta, te contactaremos.",
+"category": "postulaciones_enviadas"
+},
+{
+"domain": "tienda.example",
+"subject": "Tu pedido fue despachado",
+"snippet": "La transportadora entregará tu compra. Número de guía [CODIGO].",
+"category": "pagos_compras"
+},
+{
+"domain": "empresa.example",
+"subject": "Siguiente paso para ingeniero de soporte",
+"snippet": "Hola [PERSONA], nos gustó tu perfil. ¿Qué día puedes reunirte con el equipo de Pixel Sur?",
+"category": "proceso_activo"
+},
+{
+"domain": "portal.example",
+"subject": "Recibimos tu aplicación a analista de datos",
+"snippet": "Tu solicitud fue registrada. Alfa Digital la revisará. Mensaje automático, no respondas.",
+"category": "postulaciones_enviadas"
+},
+{
+"domain": "linkedin.com",
+"subject": "Tu solicitud se envió a Cóndor Tech",
+"snippet": "Enviamos tu solicitud para desarrollador junior.",
+"category": "postulaciones_enviadas"
+},
+{
+"domain": "portal.example",
+"subject": "Nuevas vacantes de backend Python",
+"snippet": "Pixel Sur busca backend Python. Mira 20 empleos más. Cancelar alerta.",
+"category": "alertas_empleo"
+},
+{
+"domain": "fundacion.example",
+"subject": "Becas abiertas",
+"snippet": "Convocatoria de becas para maestría. Cierra en marzo. Requisitos e inscripción.",
+"category": "estudio_becas"
+},
+{
+"domain": "linkedin.com",
+"subject": "[PERSONA] comentó tu publicación",
+"snippet": "Mira los comentarios y reacciones de tu red.",
+"category": "promociones_redes"
+},
+{
+"domain": "linkedin.com",
+"subject": "Tu solicitud se envió a Alfa Digital",
+"snippet": "Enviamos tu solicitud para analista de datos.",
+"category": "postulaciones_enviadas"
+},
+{
+"domain": "linkedin.com",
+"subject": "Alfa Digital está contratando",
+"snippet": "Empleos recomendados: ingeniero de soporte. Ver más empleos.",
+"category": "alertas_empleo"
+},
+{
+"domain": "talento.example",
+"subject": "Conversemos sobre la vacante",
+"snippet": "Soy del equipo de selección de Pixel Sur. ¿Tienes disponibilidad para una llamada sobre el cargo de desarrollador junior?",
+"category": "proceso_activo"
+},
+{
+"domain": "empresa.example",
+"subject": "Gracias por postularte",
+"snippet": "Hemos recibido tu hoja de vida para analista de datos. Si tu perfil se ajusta, te contactaremos.",
+"category": "postulaciones_enviadas"
+},
+{
+"domain": "academia.example",
+"subject": "Bienvenida al diplomado",
+"snippet": "Tu cupo gratuito quedó confirmado. Primera clase y materiales del programa.",
+"category": "estudio_becas"
+},
+{
+"domain": "linkedin.com",
+"subject": "Tu solicitud se envió a Alfa Digital",
+"snippet": "Enviamos tu solicitud para QA automatizador.",
+"category": "postulaciones_enviadas"
+},
+{
+"domain": "linkedin.com",
+"subject": "Alfa Digital está contratando",
+"snippet": "Empleos recomendados: desarrollador junior. Ver más empleos.",
+"category": "alertas_empleo"
+},
+{
+"domain": "boletin.example",
+"subject": "Empleos remotos de la semana",
+"snippet": "Lista de vacantes: QA automatizador, diseñador, administrador. Remoto. Ver todas las ofertas.",
+"category": "alertas_empleo"
+},
+{
+"domain": "moda.example",
+"subject": "Tu cupón vence hoy",
+"snippet": "Estrena con el código de descuento [CODIGO]. Compra ya.",
+"category": "promociones_redes"
+},
+{
+"domain": "empresa.example",
+"subject": "Respuesta a tu candidatura",
+"snippet": "Revisamos tu hoja de vida para ingeniero de soporte y queremos continuar contigo en Alfa Digital.",
+"category": "proceso_activo"
+},
+{
+"domain": "talento.example",
+"subject": "Conversemos sobre la vacante",
+"snippet": "Soy del equipo de selección de Nexo Datos. ¿Tienes disponibilidad para una llamada sobre el cargo de QA automatizador?",
+"category": "proceso_activo"
+},
+{
+"domain": "moda.example",
+"subject": "Tu cupón vence hoy",
+"snippet": "Estrena con el código de descuento [CODIGO]. Compra ya.",
+"category": "promociones_redes"
+},
+{
+"domain": "universidad.edu.co",
+"subject": "Entrega del trabajo final",
+"snippet": "El profesor publicó las notas del curso y la guía del proyecto.",
+"category": "estudio_becas"
+},
+{
+"domain": "empresa.example",
+"subject": "Gracias por postularte",
+"snippet": "Hemos recibido tu hoja de vida para desarrollador junior. Si tu perfil se ajusta, te contactaremos.",
+"category": "postulaciones_enviadas"
+},
+{
+"domain": "boletin.example",
+"subject": "Empleos remotos de la semana",
+"snippet": "Lista de vacantes: ingeniero de soporte, diseñador, administrador. Remoto. Ver todas las ofertas.",
+"category": "alertas_empleo"
+},
+{
+"domain": "portal.example",
+"subject": "Nuevas vacantes de ingeniero de soporte",
+"snippet": "Alfa Digital busca ingeniero de soporte. Mira 20 empleos más. Cancelar alerta.",
+"category": "alertas_empleo"
+},
+{
+"domain": "portal.example",
+"subject": "Nuevas vacantes de ingeniero de soporte",
+"snippet": "Pixel Sur busca ingeniero de soporte. Mira 20 empleos más. Cancelar alerta.",
+"category": "alertas_empleo"
+},
+{
+"domain": "tienda.example",
+"subject": "Hasta 60 % de descuento",
+"snippet": "Usa el cupón y compra hoy. Envío gratis en toda la tienda. Oferta limitada.",
+"category": "promociones_redes"
+},
+{
+"domain": "linkedin.com",
+"subject": "Tu solicitud se envió a Alfa Digital",
+"snippet": "Enviamos tu solicitud para backend Python.",
+"category": "postulaciones_enviadas"
+},
+{
+"domain": "tienda.example",
+"subject": "Estamos preparando tu compra",
+"snippet": "Te avisaremos cuando el paquete salga. Total [MONTO].",
+"category": "pagos_compras"
+},
+{
+"domain": "boletin.example",
+"subject": "Empleos remotos de la semana",
+"snippet": "Lista de vacantes: backend Python, diseñador, administrador. Remoto. Ver todas las ofertas.",
+"category": "alertas_empleo"
+},
+{
+"domain": "portal.example",
+"subject": "Recibimos tu aplicación a ingeniero de soporte",
+"snippet": "Tu solicitud fue registrada. Cóndor Tech la revisará. Mensaje automático, no respondas.",
+"category": "postulaciones_enviadas"
+},
+{
+"domain": "tienda.example",
+"subject": "Estamos preparando tu compra",
+"snippet": "Te avisaremos cuando el paquete salga. Total [MONTO].",
+"category": "pagos_compras"
+},
+{
+"domain": "empresa.example",
+"subject": "Siguiente paso para backend Python",
+"snippet": "Hola [PERSONA], nos gustó tu perfil. ¿Qué día puedes reunirte con el equipo de Marea Software?",
+"category": "proceso_activo"
+},
+{
+"domain": "empresa.example",
+"subject": "Respuesta a tu candidatura",
+"snippet": "Revisamos tu hoja de vida para backend Python y queremos continuar contigo en Alfa Digital.",
+"category": "proceso_activo"
+},
+{
+"domain": "universidad.edu.co",
+"subject": "Horario de clases",
+"snippet": "Consulta el calendario académico, las materias y los exámenes del semestre.",
+"category": "estudio_becas"
+},
+{
+"domain": "boletin.example",
+"subject": "Empleos remotos de la semana",
+"snippet": "Lista de vacantes: backend Python, diseñador, administrador. Remoto. Ver todas las ofertas.",
+"category": "alertas_empleo"
+},
+{
+"domain": "portal.example",
+"subject": "Nuevas vacantes de desarrollador junior",
+"snippet": "Pixel Sur busca desarrollador junior. Mira 20 empleos más. Cancelar alerta.",
+"category": "alertas_empleo"
+},
+{
+"domain": "moda.example",
+"subject": "Tu cupón vence hoy",
+"snippet": "Estrena con el código de descuento [CODIGO]. Compra ya.",
+"category": "promociones_redes"
+},
+{
+"domain": "programa.example",
+"subject": "Fuiste admitido al programa",
+"snippet": "Tu cupo en el programa de formación está listo. Las clases empiezan pronto con el tutor.",
+"category": "estudio_becas"
+},
+{
+"domain": "boletin.example",
+"subject": "Empleos remotos de la semana",
+"snippet": "Lista de vacantes: desarrollador junior, diseñador, administrador. Remoto. Ver todas las ofertas.",
+"category": "alertas_empleo"
+},
+{
+"domain": "empresa.example",
+"subject": "Gracias por postularte",
+"snippet": "Hemos recibido tu hoja de vida para QA automatizador. Si tu perfil se ajusta, te contactaremos.",
+"category": "postulaciones_enviadas"
+},
+{
+"domain": "academia.example",
+"subject": "Bienvenida al diplomado",
+"snippet": "Tu cupo gratuito quedó confirmado. Primera clase y materiales del programa.",
+"category": "estudio_becas"
+},
+{
+"domain": "empresa.example",
+"subject": "Gracias por postularte",
+"snippet": "Hemos recibido tu hoja de vida para desarrollador junior. Si tu perfil se ajusta, te contactaremos.",
+"category": "postulaciones_enviadas"
+},
+{
+"domain": "boletin.example",
+"subject": "Empleos remotos de la semana",
+"snippet": "Lista de vacantes: backend Python, diseñador, administrador. Remoto. Ver todas las ofertas.",
+"category": "alertas_empleo"
+},
+{
+"domain": "linkedin.com",
+"subject": "[PERSONA] comentó tu publicación",
+"snippet": "Mira los comentarios y reacciones de tu red.",
+"category": "promociones_redes"
+}
+]

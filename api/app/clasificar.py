@@ -1,0 +1,181 @@
+"""Orden de decisión del lado de la API: barrera, caché, modelo local, LLM y revisión."""
+import logging
+import re
+from datetime import timedelta
+
+from sqlalchemy import delete, select
+from sqlalchemy.exc import IntegrityError
+from sqlalchemy.orm import Session
+
+from . import busqueda, cola, llm
+from .categorias import NO_SE, REVISAR, categorias
+from .config import ajustes
+from .db import Decision, McpItem, Pending, Run, Thread, ahora
+from .esquemas import Item, Resultado, RunRef
+
+log = logging.getLogger("tamiz")
+# Segunda barrera: si Apps Script no enmascaró bien, aquí se detiene.
+SIN_ENMASCARAR = re.compile(r"[\w.+-]+@[\w-]+\.\w|https?://|www\.|\d(?:[ .,-]?\d){6,}", re.I)
+
+
+def obtener_run(s: Session, cuenta: str, ref: RunRef) -> Run:
+    run = s.get(Run, ref.id)
+    if not run:
+        run = Run(id=ref.id, account=cuenta, mode=ref.mode, started_at=ref.started_at)
+        s.add(run)
+        try:
+            s.commit()
+        except IntegrityError:
+            s.rollback()
+            run = s.get(Run, ref.id)
+    if run.account != cuenta:
+        raise PermissionError
+    return run
+
+
+def obtener_hilo(s: Session, cuenta: str, item) -> Thread:
+    q = select(Thread).where(Thread.account == cuenta, Thread.hash == item.thread_hash)
+    hilo = s.scalar(q)
+    if not hilo:
+        hilo = Thread(account=cuenta, hash=item.thread_hash, last_message_at=item.last_message_at, status="nuevo")
+        s.add(hilo)
+        try:
+            s.flush()
+        except IntegrityError:
+            s.rollback()
+            hilo = s.scalar(q)
+    hilo.domain, hilo.last_message_at = item.domain, max(item.last_message_at, hilo.last_message_at)
+    if item.gmail_ref:
+        hilo.gmail_ref = item.gmail_ref
+    s.commit()
+    return hilo
+
+
+def decision_de(s: Session, hilo: Thread, fecha) -> Decision | None:
+    return s.scalar(select(Decision).where(Decision.thread_id == hilo.id, Decision.last_message_at == fecha))
+
+
+def guardar(s: Session, hilo: Thread, run: Run, item, categoria: str, fuente: str, motivo: str,
+            prioridad: str | None = None, sentimiento: str | None = None) -> Decision:
+    d = Decision(thread_id=hilo.id, run_id=run.id, last_message_at=item.last_message_at, category=categoria,
+                 priority=prioridad or categorias()[categoria].prioridad, source=fuente, reason=motivo[:160], sentiment=sentimiento)
+    s.add(d)
+    s.execute(delete(Pending).where(Pending.thread_id == hilo.id))
+    hilo.status = "revision" if categoria == REVISAR else "decidido"
+    try:
+        s.commit()
+    except IntegrityError:
+        # Otra petición decidió el mismo mensaje al mismo tiempo: vale la primera.
+        s.rollback()
+        d = decision_de(s, hilo, item.last_message_at)
+    return d
+
+
+def resolver(s: Session, hilo: Thread, run: Run, item, categoria: str, fuente: str, motivo: str,
+             prioridad: str | None = None, sentimiento: str | None = None) -> Decision:
+    """Última comprobación antes de aceptar lo que dijo un modelo."""
+    c = categorias().get(categoria)
+    if not c or c.solo_reglas or categoria in (NO_SE, REVISAR):
+        return guardar(s, hilo, run, item, REVISAR, fuente, motivo or "El modelo no está seguro", None, sentimiento)
+    if c.archivar and item.active_signal:
+        return guardar(s, hilo, run, item, REVISAR, fuente, "Contradice un indicio de proceso activo", None, sentimiento)
+    return guardar(s, hilo, run, item, categoria, fuente, motivo, prioridad, sentimiento)
+
+
+def a_resultado(item_hash: str, d: Decision, en_cache: bool = False) -> Resultado:
+    return Resultado(thread_hash=item_hash, status="review" if d.category == REVISAR else "classified", decision_id=d.id,
+                     category=d.category, priority=d.priority, source=d.source, reason=d.reason, cached=en_cache)
+
+
+def clasificar(s: Session, cuenta: str, ref: RunRef, items: list[Item]) -> list[Resultado]:
+    a = ajustes()
+    run = obtener_run(s, cuenta, ref)
+    proveedores = a.tamiz_accounts[cuenta].providers
+    salida: dict[str, Resultado] = {}
+    faltan: list[tuple[Item, Thread]] = []
+    for item in items:
+        if item.thread_hash in salida or any(item.thread_hash == f[0].thread_hash for f in faltan):
+            continue
+        hilo = obtener_hilo(s, cuenta, item)
+        previa = decision_de(s, hilo, item.last_message_at)
+        if previa:
+            salida[item.thread_hash] = a_resultado(item.thread_hash, previa, True)
+            continue
+        texto = item.subject + "\n" + item.snippet
+        if SIN_ENMASCARAR.search(texto):
+            d = guardar(s, hilo, run, item, REVISAR, "revision", "El enmascarado quedó incompleto")
+        elif llm.parece_inyeccion(texto):
+            d = guardar(s, hilo, run, item, REVISAR, "revision", "Contiene instrucciones dirigidas a la IA")
+        else:
+            p = s.scalar(select(Pending).where(Pending.thread_id == hilo.id))
+            if p and p.attempts >= a.max_intentos:
+                d = guardar(s, hilo, run, item, REVISAR, "revision", "La IA no respondió tras varios intentos")
+            elif p and not cola.esta_listo(p):
+                salida[item.thread_hash] = Resultado(thread_hash=item.thread_hash, status="pending", retry_at=p.next_attempt_at)
+                continue
+            else:
+                faltan.append((item, hilo))
+                continue
+        salida[item.thread_hash] = a_resultado(item.thread_hash, d)
+
+    if a.modelo_local and faltan:
+        faltan = _con_modelo_local(s, cuenta, run, faltan, salida)
+    if "mcp" in proveedores:
+        for item, hilo in faltan:
+            salida[item.thread_hash] = _dejar_para_mcp(s, run, item, hilo)
+        faltan = []
+    for i in range(0, len(faltan), a.llm_batch):
+        _con_llm(s, run, proveedores, faltan[i:i + a.llm_batch], salida)
+    return [salida[i.thread_hash] for i in items]
+
+
+def _indexar(s: Session, hilo: Thread, item: Item) -> None:
+    if not ajustes().rag:
+        return
+    try:
+        busqueda.indexar(s, hilo.id, item.subject + "\n" + item.snippet)
+    except llm.ErrorProveedor as e:
+        log.warning("hilo sin indexar: %s", e)
+
+
+def _con_modelo_local(s, cuenta, run, faltan, salida):
+    from .modelo_local import predecir
+    resto = []
+    predicciones = predecir(s, cuenta, [(i.domain, i.subject, i.snippet) for i, _ in faltan])
+    for (item, hilo), (categoria, prob) in zip(faltan, predicciones, strict=True):
+        if prob < ajustes().modelo_umbral:
+            resto.append((item, hilo))
+            continue
+        d = resolver(s, hilo, run, item, categoria, "modelo", f"Modelo local ({prob:.0%})")
+        salida[item.thread_hash] = a_resultado(item.thread_hash, d)
+        _indexar(s, hilo, item)
+    return resto
+
+
+def _con_llm(s, run, proveedores, lote, salida):
+    datos = [{"id": n, "domain": i.domain, "subject": i.subject, "snippet": i.snippet} for n, (i, _) in enumerate(lote, 1)]
+    try:
+        elecciones = llm.clasificar(proveedores, datos)
+    except llm.ErrorProveedor as e:
+        log.warning("LLM no disponible: %s", e)
+        for item, hilo in lote:
+            p = cola.programar(s, hilo, str(e))
+            salida[item.thread_hash] = Resultado(thread_hash=item.thread_hash, status="pending", retry_at=p.next_attempt_at)
+        return
+    for n, (item, hilo) in enumerate(lote, 1):
+        e = elecciones.get(n)
+        if e:
+            d = resolver(s, hilo, run, item, e.category, "llm", e.reason, e.priority, e.sentiment)
+        else:
+            d = guardar(s, hilo, run, item, REVISAR, "revision", "La respuesta de la IA no pasó la validación")
+        salida[item.thread_hash] = a_resultado(item.thread_hash, d)
+        _indexar(s, hilo, item)
+
+
+def _dejar_para_mcp(s, run, item, hilo) -> Resultado:
+    vence = ahora() + timedelta(hours=24)
+    s.merge(McpItem(thread_id=hilo.id, run_id=run.id, last_message_at=item.last_message_at, subject=item.subject,
+                    snippet=item.snippet, active_signal=item.active_signal, expires_at=vence))
+    hilo.status = "pendiente"
+    s.commit()
+    return Resultado(thread_hash=item.thread_hash, status="pending", retry_at=ahora() + timedelta(hours=1))
