@@ -74,17 +74,17 @@ jobs:
       - name: La imagen arranca con la memoria del plan gratuito
         if: matrix.nombre != 'lambda'
         run: |
-          docker run -d --name t -m 512m -p 8000:8000 -e DEMO=1 -e DATABASE_URL=sqlite:////tmp/demo.db tamiz
+          docker run -d --name tamiz -m 512m -p 8000:8000 -e DEMO=1 -e DATABASE_URL=sqlite:////tmp/demo.db tamiz
           curl --retry 20 --retry-delay 1 --retry-all-errors -fsS localhost:8000/health
           curl -fsS localhost:8000/ | grep -q 'Tamiz Mail AI'
-          docker stats --no-stream t
-      - name: Claude Code está instalado y su memoria cabe
+          docker stats --no-stream tamiz
+      - name: Claude Code y scikit-learn están instalados
         if: matrix.nombre == 'completa'
-        run: docker exec t claude --version && docker exec t python -c "import sklearn"
+        run: docker exec tamiz claude --version && docker exec tamiz python -c "import sklearn"
       - name: La función responde
         if: matrix.nombre == 'lambda'
         run: |
-          docker run -d --name t -p 9000:8080 -e DEMO=1 -e DATABASE_URL=sqlite:////tmp/demo.db tamiz
+          docker run -d --name tamiz -p 9000:8080 -e DEMO=1 -e DATABASE_URL=sqlite:////tmp/demo.db tamiz
           sleep 5
           curl -fsS localhost:9000/2015-03-31/functions/function/invocations -d '{"version":"2.0","rawPath":"/health","rawQueryString":"","headers":{},"isBase64Encoded":false,"requestContext":{"http":{"method":"GET","path":"/health","sourceIp":"1.1.1.1","protocol":"HTTP/1.1"}}}' | tee r.json
-          grep -q '"statusCode": *200' r.json || { docker logs t; exit 1; }
+          grep -q '"statusCode": *200' r.json || { docker logs tamiz; exit 1; }
