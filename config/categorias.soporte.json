@@ -1,0 +1,10 @@
+{
+  "categorias": [
+    {"id": "soporte", "nombre": "Soporte", "descripcion": "Problemas técnicos y preguntas de uso", "archivar": false, "prioridad": "media", "solo_reglas": false},
+    {"id": "facturacion", "nombre": "Facturación", "descripcion": "Cobros, facturas y reembolsos", "archivar": false, "prioridad": "media", "solo_reglas": false},
+    {"id": "ventas", "nombre": "Ventas", "descripcion": "Cotizaciones y clientes interesados", "archivar": false, "prioridad": "alta", "solo_reglas": false},
+    {"id": "spam", "nombre": "Spam", "descripcion": "Publicidad no solicitada", "archivar": true, "prioridad": "baja", "solo_reglas": false},
+    {"id": "urgente", "nombre": "Urgente", "descripcion": "Caídas del servicio y plazos de hoy", "archivar": false, "prioridad": "alta", "solo_reglas": false},
+    {"id": "por_revisar", "nombre": "Por revisar", "descripcion": "Casos dudosos", "archivar": false, "prioridad": "media", "solo_reglas": false}
+  ]
+}

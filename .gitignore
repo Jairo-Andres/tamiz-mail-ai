@@ -1,0 +1,17 @@
+.venv/
+__pycache__/
+*.pyc
+.pytest_cache/
+.ruff_cache/
+node_modules/
+panel/dist/
+panel/test-results/
+panel/playwright-report/
+.env
+.env.*
+!.env.example
+*.db
+.clasp.json
+.clasprc.json
+.aws-sam/
+samconfig.toml
