@@ -197,44 +197,46 @@ Para los correos reales, el plan gratuito solo se usa con todos estos controles.
 
 ## Fases de construcción
 
+> Una casilla marcada significa que el código existe y pasa sus pruebas automáticas con datos inventados. Lo que depende de cuentas reales sigue abierto; está en [Pendiente de comprobar](#pendiente-de-comprobar).
+
 Cada fase se cierra cuando cumple su condición; no se pasa a la siguiente antes.
 
 ### Fase 0: preparación
 
-- [ ] Confirmar categorías y remitentes importantes
-- [ ] Crear el repositorio con README inicial
-- [ ] Crear 50 correos inventados, incluidos casos difíciles
+- [x] Confirmar categorías y remitentes importantes
+- [x] Crear el repositorio con README inicial
+- [x] Crear 50 correos inventados, incluidos casos difíciles
 
 **Lista cuando:** cada correo de prueba tiene su categoría esperada.
 
 ### Fase 1: ordenar sin IA (solo Apps Script)
 
-- [ ] Leer los últimos 50 hilos en modo simulación
-- [ ] Aplicar reglas sensibles y de remitente
-- [ ] Configuración por cuenta y asistente de remitentes protegidos
-- [ ] Programar el enmascarado y sus pruebas
-- [ ] Etiquetar y archivar, con registro en una hoja privada
-- [ ] Programar deshacer
-- [ ] Limpiar el correo acumulado por lotes
+- [x] Leer los últimos 50 hilos en modo simulación
+- [x] Aplicar reglas sensibles y de remitente
+- [x] Configuración por cuenta y asistente de remitentes protegidos
+- [x] Programar el enmascarado y sus pruebas
+- [x] Etiquetar y archivar, con registro en una hoja privada
+- [x] Programar deshacer
+- [x] Limpiar el correo acumulado por lotes
 
 **Lista cuando:** ejecutar dos veces no cambia nada y todo se puede deshacer.
 
 ### Fase 2: API e IA
 
-- [ ] Crear la API con FastAPI y Docker
+- [x] Crear la API con FastAPI y Docker
 - [ ] Crear la base en Supabase y la firma de peticiones
-- [ ] Conectar Gemini y Claude (claude -p), con la misma estructura de salida
+- [x] Conectar Gemini y Claude (claude -p), con la misma estructura de salida
 - [ ] Probar que Claude Code funciona en el plan gratuito de Render
-- [ ] Añadir reintentos y control de duplicados
-- [ ] Automatizar pruebas en GitHub Actions
+- [x] Añadir reintentos y control de duplicados
+- [x] Automatizar pruebas en GitHub Actions
 
 **Lista cuando:** ningún dato sensible de prueba llega al LLM y un fallo del servicio no pierde correos.
 
 ### Fase 3: revisión, panel y publicación
 
-- [ ] Cola de revisión y correcciones que generan reglas
-- [ ] Panel con volumen, categorías, origen de decisiones y correcciones
-- [ ] Resumen diario
+- [x] Cola de revisión y correcciones que generan reglas
+- [x] Panel con volumen, categorías, origen de decisiones y correcciones
+- [x] Resumen diario
 - [ ] Desplegar la demo en Render
 - [ ] README, diagrama y video de 90 segundos
 
@@ -250,11 +252,11 @@ Cada fase se cierra cuando cumple su condición; no se pasa a la siguiente antes
 
 ### Fase 5: extensiones
 
-- [ ] Modelo local con scikit-learn entrenado con las correcciones
-- [ ] Alertas en n8n, si hay alojamiento
-- [ ] RAG con pgvector y borradores para aprobar
-- [ ] Texto de adjuntos PDF y análisis de sentimiento
-- [ ] Conector MCP para Claude
+- [x] Modelo local con scikit-learn entrenado con las correcciones
+- [x] Alertas en n8n, si hay alojamiento
+- [x] RAG con pgvector y borradores para aprobar
+- [x] Texto de adjuntos PDF y análisis de sentimiento
+- [x] Conector MCP para Claude
 
 **Lista cuando:** cada extensión tiene pruebas y no empeora la precisión.
 
@@ -306,3 +308,19 @@ Cada tecnología entra a la hoja de vida solo cuando ya se usó. AWS se menciona
 - [x] Confirmar las categorías
 - [x] Elegir nombre del proyecto
 - [x] Definir qué remitentes nunca se archivan
+
+## Pendiente de comprobar
+
+- Usar Apps Script con una cuenta real de Gmail y revisar una muestra (cierre de las fases 1 y 3).
+- Medir Gemini con una clave real.
+- Crear la base en Supabase. Las migraciones se prueban en PostgreSQL con pgvector.
+- Ejecutar Claude Code dentro de Render. La imagen se construye y arranca en GitHub Actions con 512 MB, pero sin clasificar.
+- Desplegar en AWS, guardar capturas y eliminar los recursos (cierre de la fase 4).
+- Importar el flujo en n8n y leer un PDF real con OCR.
+
+## Cambios frente al diseño
+
+- La cola de reintentos no guarda texto. La API anota qué hilo falló y Apps Script lo vuelve a enviar.
+- La API recibe solo la cantidad de correos sensibles, no uno por uno.
+- El identificador del hilo se guarda para abrirlo en Gmail desde el panel. Se desactiva con `ENVIAR_ENLACE`.
+- La demo usa una base SQLite temporal que se crea de nuevo en cada arranque.

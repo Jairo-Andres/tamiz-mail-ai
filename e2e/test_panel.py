@@ -4,6 +4,8 @@ from playwright.sync_api import expect
 
 def ir(p, nombre):
     p.get_by_role("navigation").get_by_role("link", name=nombre, exact=True).click()
+    expect(p.get_by_role("heading", level=1)).to_contain_text(nombre)
+    expect(p.get_by_text("Cargando…")).to_have_count(0)
 
 
 def sin_desborde(p):

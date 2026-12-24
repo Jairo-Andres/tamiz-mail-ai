@@ -1,3 +1,113 @@
 # Tamiz Mail AI
 
-Clasifica tu correo de Gmail sin exponer tus datos sensibles.
+[![CI](https://github.com/Jairo-Andres/tamiz-mail-ai/actions/workflows/ci.yml/badge.svg)](https://github.com/Jairo-Andres/tamiz-mail-ai/actions/workflows/ci.yml)
+
+Ordena tu Gmail con reglas e IA sin sacar de Google los correos sensibles. Etiqueta, archiva lo que no necesitas ver y deja en la bandeja todo lo dudoso. Nunca borra y todo se puede deshacer.
+
+**[Abrir la demo](https://tamiz-mail-ai-demo.onrender.com)**: usa solo correos inventados. El plan gratuito se duerme, así que la primera carga puede tardar cerca de un minuto.
+
+**[Ver el video de 90 segundos](docs/demo.mp4)**
+
+![Resumen del panel con la capa que decidió cada correo](docs/img/resumen-claro.png)
+
+## Qué problema resuelve
+
+En una búsqueda de empleo, la respuesta de una reclutadora llega entre alertas, promociones y recibos. Tamiz separa lo que pide una acción del ruido y archiva solo lo que se puede archivar sin riesgo.
+
+## Por qué no bastan los filtros de Gmail
+
+Un filtro actúa sobre condiciones fijas. LinkedIn envía desde el mismo dominio alertas de empleo, felicitaciones y mensajes de reclutadores: archivar por dominio pierde los últimos. Tamiz usa reglas para lo evidente, interpreta el contenido del resto y propone reglas nuevas a partir de tus correcciones.
+
+## Cómo funciona
+
+```mermaid
+flowchart TD
+    G[Gmail] --> S{¿Es sensible?}
+    subgraph Google["Dentro de Google: Apps Script"]
+        S -- Sí --> E[Etiquetar]
+        S -- No --> R{¿Lo resuelve una regla?}
+        R -- Sí --> E
+        R -- No --> M[Enmascarar datos]
+    end
+    M -- "Petición firmada" --> A[API en FastAPI]
+    A --> I[Gemini o Claude]
+    I --> V{¿Pasa los controles?}
+    V -- Sí --> E
+    V -- No --> D[Por revisar, en la bandeja]
+    A --> B[(PostgreSQL)]
+    B --> P[Panel: revisar y corregir]
+    P -- "Reglas aprobadas" --> R
+```
+
+## Cómo se protegen los datos
+
+- Los correos de seguridad, bancos y salud se detectan en Google. La API solo conoce cuántos fueron.
+- Del resto se envían el dominio, el asunto y un fragmento, con nombres, correos, teléfonos, enlaces, direcciones y números ocultos.
+- La base no guarda asuntos ni cuerpos. Guarda la categoría, el dominio, un motivo breve y el identificador del hilo.
+- Cada petición lleva una firma HMAC con fecha y no se puede repetir.
+- Ante una duda, un error o una categoría inválida, el correo se queda en la bandeja.
+- El código no contiene ninguna llamada para borrar correos, y una prueba lo comprueba.
+
+**Lo que debes saber antes de usarlo:**
+
+- El enmascarado no es perfecto con nombres poco comunes. Escribe los tuyos en `MIS_NOMBRES`.
+- Google puede usar lo que envías al [nivel gratuito de Gemini](https://ai.google.dev/gemini-api/terms) para mejorar sus productos y pide no enviar datos personales. Para correo real conviene el nivel de pago.
+- El conector MCP es opcional y es la única función que guarda texto: el fragmento enmascarado, durante 24 horas como máximo.
+
+## Resultados medidos
+
+Todo se midió con los [50 correos inventados](datos/correos_prueba.json) del repositorio, 24 de ellos marcados como difíciles. **No son resultados con correo real.**
+
+| Medida | Resultado |
+| --- | --- |
+| Correos importantes archivados por error | 0 de 50 |
+| Resueltos sin salir de Google | 37 de 50: 14 sensibles y 23 por reglas |
+| Detenidos antes de la IA por un control | 1 de 50 |
+| Aciertos de Claude Haiku en los que llegan a la IA | 12 de 12, con 2 enviados a revisión |
+| Modelo local, si solo decide con 75 % de confianza o más | 7 aciertos de 7 decididos, sobre 33 casos |
+| Modelo local, si decide siempre | 27 de 33 |
+
+Las reglas se escribieron conociendo estos correos, así que con otros el resultado puede ser menor. Las cifras del panel de la demo también son inventadas.
+
+Gemini no se ha evaluado todavía con una clave real. Puedes medir cualquiera de los dos con `python scripts/evaluar_llm.py gemini` o `claude`.
+
+## Empezar
+
+La primera fase funciona sola, sin servidor ni IA:
+
+1. Crea una hoja de Google y abre **Extensiones > Apps Script**.
+2. Pega [`apps-script/dist/Tamiz.js`](apps-script/dist/Tamiz.js) y guarda.
+3. Recarga la hoja y sigue el menú **Tamiz**. Empieza en simulación y no mueve nada.
+
+La [guía de instalación](docs/instalacion.md) explica cada paso, la API, Supabase, Render, los proveedores de IA y las extensiones.
+
+## Desarrollo
+
+```bash
+python -m venv .venv && .venv/bin/pip install -r api/requirements-dev.txt
+cd panel && npm ci && npm run build && cd ..
+cd api && DEMO=1 ../.venv/bin/uvicorn app.main:app --reload
+```
+
+Abre <http://localhost:8000>. Las pruebas:
+
+```bash
+node --test apps-script/pruebas/*.test.js     # reglas, enmascarado y flujo de Gmail simulado
+(cd api && ../.venv/bin/pytest)               # API, firma, reintentos y escenarios en Gherkin
+.venv/bin/pip install -r e2e/requirements.txt && .venv/bin/pytest e2e   # panel con Playwright
+```
+
+GitHub Actions repite las de la API en SQLite y en PostgreSQL con pgvector.
+
+| Carpeta | Contenido |
+| --- | --- |
+| `apps-script/` | Lectura de Gmail, reglas, enmascarado, etiquetas y deshacer |
+| `api/` | FastAPI, migraciones SQL, proveedores de IA, cola, modelo local y conector MCP |
+| `panel/` | React, Vite y Tailwind |
+| `infra/aws/` | Lambda, SQS, CloudWatch y alerta de presupuesto |
+| `n8n/` | Flujo de alertas para importar |
+| `docs/` | [Diseño y fases](docs/diseno.md), [instalación](docs/instalacion.md) y [AWS](docs/aws.md) |
+
+## Licencia
+
+[MIT](LICENSE)
