@@ -311,11 +311,21 @@ Cada tecnología entra a la hoja de vida solo cuando ya se usó. AWS se menciona
 
 ## Pendiente de comprobar
 
-- Usar Apps Script con una cuenta real de Gmail y revisar una muestra (cierre de las fases 1 y 3).
+- Activar el modo real en Gmail, ejecutar dos veces, deshacer y volver a aplicar (cierre de la fase 1). La simulación con 50 correos reales terminó sin errores el 23 de diciembre de 2026.
+- Corregir un correo real desde el panel y recibir el resumen diario (cierre de la fase 3).
 - Medir Gemini con una clave real.
 - Desplegar en AWS, guardar capturas y eliminar los recursos (cierre de la fase 4).
 - Leer un PDF real con OCR.
 - Alojar n8n y enviar un aviso real por Telegram. GitHub Actions ejecuta el flujo en un n8n real, con un receptor en lugar de Telegram.
+
+## Mejoras propuestas
+
+- Si una regla cambia, el panel conserva la decisión anterior del mismo mensaje. Debe mostrar la última. **Es un error por corregir.**
+- La regla de encuestas de Computrabajo no reconoce el asunto cuando incluye el nombre de la empresa; hoy lo resuelve el LLM.
+- Dar formato a las pestañas al preparar una hoja nueva.
+- Avisar por correo si una ejecución falla varias veces seguidas.
+- Contar en las métricas solo las ejecuciones reales, no las simulaciones.
+- Activar las actualizaciones de seguridad de Dependabot.
 
 ## Cambios frente al diseño
 
