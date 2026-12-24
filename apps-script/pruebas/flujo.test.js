@@ -288,3 +288,75 @@ test('la simulación no envía avisos aunque falle', () => {
   [1, 2, 3, 4].forEach(() => e.g.ejecutar());
   assert.equal(e.enviados.length, 0);
 });
+
+const nombres = (e) => e.activadores.map((t) => t.getHandlerFunction());
+
+test('la limpieza ordena solo la cantidad pedida, avisa y quita su activador', () => {
+  const opciones = { respuesta: '20' };
+  const e = crearEntorno(copia(), opciones);
+  e.configurar('MODO', 'real');
+  e.configurar('LOTE', '7');
+  e.g.activarHorario();
+  e.g.iniciarAcumulado();
+  assert.deepEqual(nombres(e), ['ejecutar', 'enviarResumen', 'continuarLimpieza']);
+  e.g.continuarLimpieza();
+  assert.equal(e.hilos.filter((h) => h._et.size).length, 20);
+  assert.deepEqual(nombres(e), ['ejecutar', 'enviarResumen']);
+  assert.equal(e.props.ACUMULADO, undefined);
+  assert.equal(e.enviados.length, 1);
+  assert.match(e.enviados[0].htmlBody, /^<p>20 correos ordenados/);
+  opciones.respuesta = 'Todo';
+  e.g.iniciarAcumulado();
+  e.g.continuarLimpieza();
+  assert.ok(e.hilos.every((h) => h._et.size === 1));
+  assert.match(e.enviados[1].htmlBody, /^<p>30 correos ordenados/);
+});
+
+test('la limpieza termina aunque un correo falle siempre', () => {
+  const e = crearEntorno(copia(), { respuesta: 'todo' });
+  e.configurar('MODO', 'real');
+  e.fallos.aplicar.add(e.hilos[3].getId());
+  e.g.iniciarAcumulado();
+  let vueltas = 0;
+  while (nombres(e).length && vueltas < 5) { e.g.continuarLimpieza(); vueltas++; }
+  assert.equal(nombres(e).length, 0);
+  assert.equal(e.hilos.filter((h) => h._et.size).length, 49);
+});
+
+test('la limpieza se detiene desde el menú y al volver a simulación', () => {
+  const e = crearEntorno(copia(), { respuesta: '10' });
+  e.g.iniciarAcumulado();
+  assert.match(e.avisos.at(-1), /modo real/);
+  e.configurar('MODO', 'real');
+  ['detenerLimpieza', 'volverASimulacion', 'pausarHorario'].forEach((f) => {
+    e.configurar('MODO', 'real');
+    e.g.iniciarAcumulado();
+    assert.deepEqual(nombres(e), ['continuarLimpieza']);
+    e.g[f]();
+    assert.deepEqual([nombres(e), e.props.ACUMULADO], [[], undefined], f);
+  });
+  e.g.detenerLimpieza();
+  assert.match(e.avisos.at(-1), /No hay ninguna/);
+  assert.ok(e.hilos.every((h) => !h._et.size));
+});
+
+test('la cantidad acepta números y TODO, y rechaza lo demás', () => {
+  const { g } = crearEntorno([]);
+  assert.deepEqual(['200', ' 2.000 ', '1,500', 'TODO', 'todos', '0', '-5', '1.5', '', 'muchos'].map(g.leerCantidad_),
+    [200, 2000, 1500, 0, 0, null, null, null, null, null]);
+});
+
+test('una limpieza grande se reparte y ningún informe pasa el límite de la API', () => {
+  const muchos = Array.from({ length: 1200 }, (_, i) => ({ id: i, de: 'Platzi <x@platzi.com>', asunto: 'Curso ' + i, cuerpo: 'Hola' }));
+  const pedidos = [];
+  const e = crearEntorno(muchos, { respuesta: 'todo', api: (url, op) => { pedidos.push(op.payload || ''); return { codigo: 200, datos: {} }; } });
+  e.props.API_CLAVE = CLAVE;
+  [['USAR_API', 'SI'], ['CUENTA', 'personal'], ['API_URL', 'https://api.example'], ['MODO', 'real'], ['LOTE', '100']].forEach((x) => e.configurar(...x));
+  e.g.iniciarAcumulado();
+  let vueltas = 0;
+  while (nombres(e).length && vueltas < 10) { e.g.continuarLimpieza(); vueltas++; }
+  assert.ok(vueltas > 1 && vueltas < 10, 'vueltas: ' + vueltas);
+  assert.ok(e.hilos.every((h) => !h._bandeja));
+  assert.ok(Math.max(...pedidos.map((p) => Buffer.byteLength(p))) < 256 * 1024);
+  assert.match(e.enviados[0].htmlBody, /^<p>1200 correos ordenados y 1200 archivados/);
+});

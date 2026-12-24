@@ -1,17 +1,22 @@
 /** Flujo principal: lee, decide, registra y aplica. */
 
 const LIMITE_MS = 4.5 * 60 * 1000; // Apps Script corta a los 6 minutos.
+const MAX_ACCIONES = 700;
 const LOTE_API = 5; // Una sola llamada a la IA por petición: Render gratuito es lento.
 
 /** La llama el activador cada hora y también el menú. */
 function ejecutar() {
+  return correr_(true);
+}
+
+function correr_(conRecientes) {
   return conCandado_(() => {
     const cfg = leerConfig_();
     const ctx = nuevaEjecucion_(cfg);
     try {
       if (cfg.usarApi) intentarSincronizar_(ctx);
       reintentarPendientes_(ctx);
-      procesarHilos_(GmailApp.getInboxThreads(0, cfg.lote), ctx);
+      if (conRecientes) procesarHilos_(GmailApp.getInboxThreads(0, cfg.lote), ctx);
       if (cfg.real) limpiarAcumulado_(ctx);
     } catch (e) {
       ctx.errores.push(String(e && e.message || e));
@@ -44,7 +49,7 @@ function nuevaEjecucion_(cfg) {
   return {
     cfg: cfg, run: Utilities.getUuid(), inicio: Date.now(), limite: Date.now() + LIMITE_MS,
     estado: leerEstado_(), etiquetas: {}, vistos: {}, reglasApi: [], reintentarHashes: {}, archivados: {},
-    total: 0, saltados: 0, sensibles: 0, errores: [], decisiones: [], acciones: [], simuladas: [],
+    total: 0, aplicados: 0, saltados: 0, sensibles: 0, errores: [], decisiones: [], acciones: [], simuladas: [],
   };
 }
 
@@ -198,6 +203,7 @@ function aplicarDecisiones_(items, ctx) {
       aplicar_(x.hilo, planes[i], ctx.etiquetas);
       if (planes[i].archivar) ctx.archivados[x.correo.id] = true;
       anotarParaApi_(ctx, x, planes[i], true);
+      ctx.aplicados++;
       return ['aplicada'];
     } catch (e) {
       ctx.errores.push('Hilo ' + x.correo.id + ': ' + String(e && e.message || e));
@@ -237,29 +243,67 @@ function reintentarPendientes_(ctx) {
 /**
  * Correo acumulado: recorre la bandeja anterior a la fecha de inicio.
  * Solo avanza por los hilos que siguen en la bandeja, porque los archivados
- * salen de la búsqueda. Repite la vuelta hasta que ya no haya nada nuevo.
+ * salen de la búsqueda. Repite la vuelta hasta que ya no haya nada nuevo o se
+ * complete la cantidad pedida. Solo cuenta lo aplicado: un correo que falla
+ * siempre no la deja dando vueltas.
  */
 function limpiarAcumulado_(ctx) {
   const props = PropertiesService.getScriptProperties();
   const crudo = props.getProperty('ACUMULADO');
   if (!crudo) return;
   const a = JSON.parse(crudo);
-  while (hayTiempo_(ctx)) {
-    const hilos = GmailApp.search('in:inbox before:' + a.antes, a.desde, ctx.cfg.lote);
+  // El informe a la API no puede pasar de 256 KB; el resto sigue en la próxima ejecución.
+  while (hayTiempo_(ctx) && ctx.acciones.length < MAX_ACCIONES) {
+    if (!props.getProperty('ACUMULADO')) return; // La detuvieron desde el menú.
+    if (a.quedan === 0) return terminarLimpieza_(a, ctx);
+    const hilos = GmailApp.search('in:inbox before:' + a.antes, a.desde, a.quedan ? Math.min(ctx.cfg.lote, a.quedan) : ctx.cfg.lote);
     if (!hilos.length) {
-      if (!a.nuevos) {
-        props.deleteProperty('ACUMULADO');
-        return;
-      }
+      if (!a.nuevos) return terminarLimpieza_(a, ctx);
       a.desde = 0;
       a.nuevos = 0;
     } else {
-      const antes = ctx.total;
+      const antes = ctx.aplicados;
       procesarHilos_(hilos, ctx);
-      a.nuevos += ctx.total - antes;
-      a.desde += hilos.filter((h) => !ctx.archivados[h.getId()]).length;
+      const hechos = ctx.aplicados - antes;
+      const archivados = hilos.filter((h) => ctx.archivados[h.getId()]).length;
+      a.nuevos += hechos;
+      a.desde += hilos.length - archivados;
+      a.hechos = (a.hechos || 0) + hechos;
+      a.archivados = (a.archivados || 0) + archivados;
+      if (a.quedan) a.quedan -= hechos;
     }
-    props.setProperty('ACUMULADO', JSON.stringify(a));
+    if (props.getProperty('ACUMULADO')) props.setProperty('ACUMULADO', JSON.stringify(a));
+  }
+}
+
+/** La llama su propio activador cada 5 minutos hasta terminar. */
+function continuarLimpieza() {
+  if (!PropertiesService.getScriptProperties().getProperty('ACUMULADO') || !leerConfig_().real) return detenerLimpieza_();
+  return correr_(false);
+}
+
+/** Devuelve cuántos correos llevaba, o null si no había una limpieza en curso. */
+function detenerLimpieza_() {
+  const props = PropertiesService.getScriptProperties();
+  const crudo = props.getProperty('ACUMULADO');
+  props.deleteProperty('ACUMULADO');
+  borrarActivadores_(['continuarLimpieza']);
+  return crudo ? JSON.parse(crudo).hechos || 0 : null;
+}
+
+function terminarLimpieza_(a, ctx) {
+  detenerLimpieza_();
+  const pendientes = Object.keys(ctx.estado).filter((id) => ctx.estado[id].situacion === 'pendiente').length;
+  try {
+    MailApp.sendEmail({
+      to: Session.getEffectiveUser().getEmail(),
+      subject: 'Tamiz: limpieza terminada',
+      htmlBody: '<p>' + (a.hechos || 0) + ' correos ordenados y ' + (a.archivados || 0) + ' archivados. No se borró ninguno.</p>' +
+        (pendientes ? '<p>' + pendientes + ' siguen pendientes porque la IA no respondió. Se reintentan en las próximas ejecuciones.</p>' : '') +
+        '<p>El detalle está en la pestaña Registro de tu hoja.</p>',
+    });
+  } catch (e) {
+    console.warn('No se pudo avisar del final de la limpieza: ' + e.message);
   }
 }
 

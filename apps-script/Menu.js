@@ -8,6 +8,7 @@ function onOpen() {
     .addItem('4. Activar modo real', 'activarModoReal')
     .addSeparator()
     .addItem('Limpiar el correo acumulado', 'iniciarAcumulado')
+    .addItem('Detener la limpieza', 'detenerLimpieza')
     .addItem('Deshacer la última ejecución', 'deshacerUltima')
     .addItem('Volver a simulación', 'volverASimulacion')
     .addSeparator()
@@ -89,13 +90,42 @@ function activarModoReal() {
 
 function volverASimulacion() {
   cambiarConfig_('MODO', 'simulacion');
+  detenerLimpieza_();
   avisar_('Tamiz vuelve a simular: no moverá nada.');
 }
 
 function iniciarAcumulado() {
   if (!leerConfig_().real) return avisar_('Activa primero el modo real.');
-  PropertiesService.getScriptProperties().setProperty('ACUMULADO', JSON.stringify({ antes: Math.floor(Date.now() / 1000), desde: 0, nuevos: 0 }));
-  avisar_(ejecutar() + ' Si falta correo, las siguientes ejecuciones continúan.');
+  const ui = SpreadsheetApp.getUi();
+  const props = PropertiesService.getScriptProperties();
+  const r = ui.prompt('Limpiar el correo acumulado',
+    (props.getProperty('ACUMULADO') ? 'Ya hay una limpieza en curso: si aceptas, empieza una nueva.\n\n' : '') +
+    '¿Cuántos correos de Recibidos quieres ordenar? Empieza por los más recientes que falten.\n\nEscribe un número, por ejemplo 200, o la palabra TODO.', ui.ButtonSet.OK_CANCEL);
+  if (r.getSelectedButton() !== ui.Button.OK) return;
+  const cantidad = leerCantidad_(r.getResponseText());
+  if (cantidad === null) return avisar_('No empezó. Escribe un número mayor que cero o la palabra TODO.');
+  const ocupado = conCandado_(() => {
+    borrarActivadores_(['continuarLimpieza']);
+    props.setProperty('ACUMULADO', JSON.stringify({ antes: Math.floor(Date.now() / 1000), desde: 0, nuevos: 0, quedan: cantidad || undefined }));
+    ScriptApp.newTrigger('continuarLimpieza').timeBased().everyMinutes(5).create();
+  });
+  if (ocupado) return avisar_(ocupado + ' Espera unos minutos y vuelve a intentarlo.');
+  avisar_('La limpieza de ' + (cantidad ? cantidad + ' correos' : 'todo Recibidos') + ' empieza en unos 5 minutos y sigue sola hasta terminar. ' +
+    'Puedes cerrar la hoja.\n\nEl avance está en la pestaña Ejecuciones y te llegará un correo al final.');
+}
+
+/** Un número, 0 para todo o null si no se entiende. */
+function leerCantidad_(texto) {
+  const t = normalizar(texto).trim();
+  if (t === 'todo' || t === 'todos') return 0;
+  const n = /^(\d+|\d{1,3}([.,]\d{3})+)$/.test(t) ? Number(t.replace(/[.,]/g, '')) : 0;
+  return n > 0 ? n : null;
+}
+
+function detenerLimpieza() {
+  const hechos = detenerLimpieza_();
+  avisar_(hechos === null ? 'No hay ninguna limpieza en curso.' :
+    'Limpieza detenida. Llevaba ' + hechos + ' correos. Si había un lote en marcha, termina ese y no sigue.');
 }
 
 function deshacerUltima() {
@@ -116,18 +146,19 @@ function deshacerUltima() {
 }
 
 function pausarHorario() {
-  borrarActivadores_();
+  borrarActivadores_(['ejecutar', 'enviarResumen']);
+  detenerLimpieza_();
   avisar_('Ejecución automática en pausa.');
 }
 
-function borrarActivadores_() {
+function borrarActivadores_(funciones) {
   ScriptApp.getProjectTriggers().forEach((t) => {
-    if (['ejecutar', 'enviarResumen'].includes(t.getHandlerFunction())) ScriptApp.deleteTrigger(t);
+    if (funciones.includes(t.getHandlerFunction())) ScriptApp.deleteTrigger(t);
   });
 }
 
 function activarHorario() {
-  borrarActivadores_();
+  borrarActivadores_(['ejecutar', 'enviarResumen']);
   ScriptApp.newTrigger('ejecutar').timeBased().everyHours(1).create();
   ScriptApp.newTrigger('enviarResumen').timeBased().everyDays(1).atHour(leerConfig_().horaResumen).create();
   avisar_('Tamiz se ejecutará cada hora y enviará el resumen diario.');

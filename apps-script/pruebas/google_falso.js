@@ -122,7 +122,13 @@ function crearEntorno(correos, opciones = {}) {
       },
     },
     ScriptApp: {
-      getProjectTriggers: () => activadores, deleteTrigger: (t) => activadores.splice(activadores.indexOf(t), 1),
+      newTrigger: (f) => {
+        const t = { getHandlerFunction: () => f };
+        ['timeBased', 'everyMinutes', 'everyHours', 'everyDays', 'atHour'].forEach((m) => { t[m] = () => t; });
+        t.create = () => { activadores.push(t); return t; };
+        return t;
+      },
+      getProjectTriggers: () => [...activadores], deleteTrigger: (t) => activadores.splice(activadores.indexOf(t), 1),
     },
   };
   vm.createContext(g);
@@ -131,7 +137,7 @@ function crearEntorno(correos, opciones = {}) {
   const configurar = (k, v) => g.cambiarConfig_(k, v);
   const foto = () => JSON.stringify(hilos.map((h) => [h.getId(), h._bandeja, [...h._et].sort()]));
   const filas = (n) => (libro[n] ? libro[n]._d.slice(1) : []);
-  return { g, hilos, configurar, foto, filas, props, enviados, fallos, llamadas, avisos, quejas, libro };
+  return { g, hilos, configurar, foto, filas, props, enviados, fallos, llamadas, avisos, quejas, libro, activadores };
 }
 
 const CORREOS = JSON.parse(fs.readFileSync(path.join(__dirname, '..', '..', 'datos', 'correos_prueba.json'), 'utf8'));

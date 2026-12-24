@@ -16,7 +16,7 @@ Repite estos pasos en cada cuenta de Gmail. Se pueden hacer desde una tableta co
 8. Elige **3. Ejecutar ahora** y revisa la pestaña Simulacion. No se ha movido nada.
 9. Si el resultado es correcto, elige **4. Activar modo real** y después **Activar ejecución cada hora**.
 
-**Deshacer la última ejecución** quita las etiquetas y devuelve a la bandeja lo archivado. **Limpiar el correo acumulado** recorre por lotes los correos antiguos.
+**Deshacer la última ejecución** quita las etiquetas y devuelve a la bandeja lo archivado. **Limpiar el correo acumulado** pregunta cuántos correos quieres ordenar (un número o TODO), sigue sola cada 5 minutos y te escribe al terminar. **Detener la limpieza** la corta.
 
 > El permiso completo de Gmail lo exige el servicio que usa Apps Script. El código no llama a ninguna función de borrado.
 
