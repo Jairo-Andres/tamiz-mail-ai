@@ -42,11 +42,10 @@ def main() -> None:
 
     os.environ |= {"DATABASE_URL": base, "CLAUDE_CODE_OAUTH_TOKEN": token, "TAMIZ_ACCOUNTS": "{}", "DEMO": "0"}
     os.environ.pop("CLAUDE_HOME", None)
-    from sqlalchemy import text
-
     from app import llm
     from app.db import motor
     from app.seguridad import crear_hash
+    from sqlalchemy import text
 
     print("\nProbando Supabase…")
     try:

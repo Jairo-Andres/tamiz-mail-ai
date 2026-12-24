@@ -1,6 +1,6 @@
 # Despliegue en AWS
 
-La plantilla está validada con cfn-lint y la imagen se construye en cada cambio, pero **todavía no se ha desplegado en una cuenta real**.
+La plantilla se valida con cfn-lint y se construye con `sam build` en cada cambio, pero **todavía no se ha desplegado en una cuenta real**.
 
 Crea la API en Lambda con dirección pública, una cola SQS con su cola de fallidos, registros de 7 días y dos alarmas. La base sigue en Supabase.
 

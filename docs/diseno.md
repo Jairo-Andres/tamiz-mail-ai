@@ -224,7 +224,7 @@ Cada fase se cierra cuando cumple su condición; no se pasa a la siguiente antes
 ### Fase 2: API e IA
 
 - [x] Crear la API con FastAPI y Docker
-- [ ] Crear la base en Supabase y la firma de peticiones
+- [x] Crear la base en Supabase y la firma de peticiones
 - [x] Conectar Gemini y Claude (claude -p), con la misma estructura de salida
 - [ ] Probar que Claude Code funciona en el plan gratuito de Render
 - [x] Añadir reintentos y control de duplicados
@@ -313,10 +313,10 @@ Cada tecnología entra a la hoja de vida solo cuando ya se usó. AWS se menciona
 
 - Usar Apps Script con una cuenta real de Gmail y revisar una muestra (cierre de las fases 1 y 3).
 - Medir Gemini con una clave real.
-- Crear la base en Supabase. Las migraciones se prueban en PostgreSQL con pgvector.
-- Ejecutar Claude Code dentro de Render. La imagen se construye y arranca en GitHub Actions con 512 MB, pero sin clasificar.
+- Clasificar con Claude Code dentro de Render. El servicio está creado y la base también; faltan las claves. En local acierta 12 de 12.
 - Desplegar en AWS, guardar capturas y eliminar los recursos (cierre de la fase 4).
-- Importar el flujo en n8n y leer un PDF real con OCR.
+- Leer un PDF real con OCR.
+- Alojar n8n y enviar un aviso real por Telegram. GitHub Actions ejecuta el flujo en un n8n real, con un receptor en lugar de Telegram.
 
 ## Cambios frente al diseño
 

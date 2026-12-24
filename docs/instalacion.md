@@ -29,16 +29,25 @@ Las tablas tienen RLS activado y ninguna política: la API pública de Supabase 
 
 ## 3. API y panel en Render
 
-1. Crea las claves en tu equipo, dentro de `api/`:
+1. En Render crea un **Web Service** desde el repositorio, con entorno **Docker** y plan **Free**. Añade la variable `CON_CLAUDE=1`. También puedes usar [`render.yaml`](../render.yaml) como Blueprint. Sin claves, el servicio arranca cerrado: nadie puede entrar ni enviar correos.
+2. Prepara las claves en tu equipo. El asistente las pide sin mostrarlas, comprueba Supabase y Claude, y crea `.env.render`:
 
    ```bash
-   python -m app.clave cuenta   # una por cada cuenta de Gmail
-   python -m app.clave panel    # contraseña del panel y clave de sesión
+   .venv/bin/python scripts/preparar_render.py personal trabajo
    ```
 
-2. En Render crea un **Web Service** desde el repositorio, con entorno **Docker** y plan **Free**. También puedes usar [`render.yaml`](../render.yaml) como Blueprint.
-3. Escribe allí las variables. La lista está en [`.env.example`](../.env.example).
-4. En cada hoja, elige **Guardar clave de la API** y cambia en Config `API_URL`, `CUENTA` y `USAR_API`.
+   Escribe un nombre por cada cuenta de Gmail.
+3. En Render abre **Environment > Add from .env**, pega el contenido del archivo y guarda.
+4. Comprueba el servicio con correos inventados y en modo simulación:
+
+   ```bash
+   .venv/bin/python scripts/probar_servicio.py https://TU-SERVICIO.onrender.com personal
+   ```
+
+5. En cada hoja, elige **Guardar clave de la API** y pega el `secret` de esa cuenta. En Config cambia `API_URL`, `CUENTA` y `USAR_API`.
+6. Borra `.env.render`.
+
+Con Gemini, crea las claves con `python -m app.clave cuenta` y `python -m app.clave panel`, dentro de `api/`. La lista de variables está en [`.env.example`](../.env.example).
 
 `TAMIZ_ACCOUNTS` define qué proveedor usa cada cuenta y en qué orden:
 
