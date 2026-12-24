@@ -2,7 +2,7 @@
 # Render da 750 horas gratis al mes por espacio de trabajo; duermen sin uso.
 services:
   - type: web
-    name: tamiz-mail-ai-demo
+    name: tamiz-mail-demo
     runtime: docker
     plan: free
     region: oregon

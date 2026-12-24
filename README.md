@@ -4,7 +4,7 @@
 
 Ordena tu Gmail con reglas e IA sin sacar de Google los correos sensibles. Etiqueta, archiva lo que no necesitas ver y deja en la bandeja todo lo dudoso. Nunca borra y todo se puede deshacer.
 
-**[Abrir la demo](https://tamiz-mail-ai-demo.onrender.com)**: usa solo correos inventados. El plan gratuito se duerme, así que la primera carga puede tardar cerca de un minuto.
+**[Abrir la demo](https://tamiz-mail-demo.onrender.com)**: usa solo correos inventados. El plan gratuito se duerme, así que la primera carga puede tardar cerca de un minuto.
 
 **[Ver el video de 90 segundos](docs/demo.mp4)**
 
