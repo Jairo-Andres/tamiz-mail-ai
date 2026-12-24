@@ -47,6 +47,7 @@ const SENSIBLES = [
     categoria: 'seguridad_cuentas',
     motivo: 'Código o aviso de seguridad de una cuenta',
     dominios: ['accounts.google.com', 'anthropic.com'],
+    remitente: /<?noreply-accounts@google\.com>?$/,
     texto: /codigo (unico )?(de|para) (\w+ ){0,2}(verificacion|seguridad|acceso|confirmacion|autenticacion|iniciar sesion)|\btu codigo( \w+){0,3}:? ?\d{4,8}\b|(verification|security|login|access|sign-in|one-time) (code|passcode|password)|\botp\b|(restablec|recuper|cambi)\w* (tu|la|su) contrasena|(reset|change) your password|nuevo inicio de sesion|inicio de sesion nuevo|new (sign-in|login)|enlace para iniciar sesion|alerta de seguridad|security alert|(ssh key|access token) (was|has been)|actividad (sospechosa|inusual)/,
   },
   {
@@ -79,17 +80,26 @@ function detectarSensible(correo) {
   return null;
 }
 
+// Direcciones que solo envían listas de vacantes, diga lo que diga el asunto.
+const SOLO_ALERTAS = [
+  'jobalerts-noreply@linkedin.com', 'donotreply@jobalert.indeed.com', 'empleos_co@computrabajo.com',
+  'destacados@computrabajo.com', 'alertas@computrabajo.com', 'recomendaciones@computrabajo.com',
+];
+
 const PUBLICIDAD = /descuento|\boferta\b|\d ?% ?(de |off)|suscripcion|suscribete|\bcompra\b|date de baja|cupon/;
 
 const REGLAS = [
   // LinkedIn usa los mismos remitentes para todo: decide el asunto.
-  { id: 'linkedin-solicitud', dominios: ['linkedin.com'], asunto: /tu solicitud (se envio|fue enviada|para)|your application was sent/, categoria: 'postulaciones_enviadas', motivo: 'Confirmación de solicitud en LinkedIn' },
+  { id: 'linkedin-solicitud', dominios: ['linkedin.com'], asunto: /tu solicitud (se envio|fue enviada|para)|se ha enviado tu solicitud|your application was sent/, categoria: 'postulaciones_enviadas', motivo: 'Confirmación de solicitud en LinkedIn' },
   { id: 'linkedin-alerta', dominios: ['linkedin.com'], asunto: /(nuevos?|new) (empleos?|jobs?)|alerta de empleo|job alert|esta(n)? contratando|is hiring/, categoria: 'alertas_empleo', motivo: 'Alerta de empleo de LinkedIn' },
   { id: 'linkedin-red', dominios: ['linkedin.com'], asunto: /reacciono|comento|te menciono|invitacion(es)?|quiere conectar|vieron tu perfil|visitas a tu perfil|publico|felicita|reacted|commented/, categoria: 'promociones_redes', motivo: 'Actividad social de LinkedIn' },
   // Encuesta automática: no es un proceso activo.
   { id: 'computrabajo-encuesta', dominios: ['computrabajo.com'], asunto: /la empresa se comunico contigo/, categoria: 'postulaciones_enviadas', motivo: 'Encuesta automática de Computrabajo' },
   { id: 'portal-postulacion', dominios: PORTALES_EMPLEO, asunto: /te postulaste|(recibimos|enviamos) tu postulacion|tu postulacion (fue|se|quedo)|postulacion (enviada|exitosa|recibida)/, categoria: 'postulaciones_enviadas', motivo: 'Confirmación de postulación en un portal' },
   { id: 'portal-alerta', dominios: PORTALES_EMPLEO, asunto: /(ofertas?|vacantes?|empleos?) (de empleo|nuev|para ti|que coinciden|recomendad)|nuevas? (ofertas?|vacantes?)/, categoria: 'alertas_empleo', motivo: 'Alerta de vacantes de un portal' },
+  { id: 'alerta-remitente', remitentes: SOLO_ALERTAS, categoria: 'alertas_empleo', motivo: 'Remitente que solo envía vacantes' },
+  // Un premio sin cobrar vence: se queda a la vista.
+  { id: 'baloto', dominios: ['baloto.com'], asunto: /por cobrar|\btiquetes?\b/, categoria: 'pagos_compras', motivo: 'Tiquete o premio de Baloto' },
   { id: 'pagos', excepto: PORTALES_EMPLEO, asunto: /\bfacturas?\b|recibo (de|del) |comprobante de (pago|compra)|pago (recibido|exitoso|aprobado)|\btu pedido\b|orden de compra/, categoria: 'pagos_compras', motivo: 'Factura, recibo o pedido' },
   { id: 'redes', dominios: ['instagram.com', 'facebookmail.com', 'tiktok.com', 'pinterest.com', 'x.com'], categoria: 'promociones_redes', motivo: 'Aviso de una red social' },
   { id: 'platzi', dominios: ['platzi.com'], categoria: 'promociones_redes', motivo: 'Publicidad de Platzi' },
@@ -115,6 +125,7 @@ function clasificarPorReglas(correo, extras) {
   }
   for (const r of REGLAS) {
     if (r.dominios && !r.dominios.some((d) => coincideDominio(dominio, d))) continue;
+    if (r.remitentes && !r.remitentes.includes(direccionDe(correo.de))) continue;
     if (r.excepto && r.excepto.some((d) => coincideDominio(dominio, d))) continue;
     if (r.asunto && !r.asunto.test(asunto)) continue;
     if (r.sinPublicidad && PUBLICIDAD.test(texto)) continue;
