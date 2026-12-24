@@ -237,8 +237,8 @@ Cada fase se cierra cuando cumple su condición; no se pasa a la siguiente antes
 - [x] Cola de revisión y correcciones que generan reglas
 - [x] Panel con volumen, categorías, origen de decisiones y correcciones
 - [x] Resumen diario
-- [ ] Desplegar la demo en Render
-- [ ] README, diagrama y video de 90 segundos
+- [x] Desplegar la demo en Render
+- [x] README, diagrama y video de 90 segundos
 
 **Lista cuando:** en una muestra revisada por el autor no hay importantes archivados y la demo funciona con datos inventados.
 
