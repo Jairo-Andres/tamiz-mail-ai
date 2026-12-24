@@ -55,6 +55,39 @@ def decision_de(s: Session, hilo: Thread, fecha) -> Decision | None:
     return s.scalar(select(Decision).where(Decision.thread_id == hilo.id, Decision.last_message_at == fecha))
 
 
+def adoptar(s: Session, d: Decision, run: Run) -> bool:
+    """Una decisión simulada pasa a la ejecución que la vuelve a usar; una real se queda en la suya."""
+    if d.run_id == run.id:
+        return True
+    if s.get(Run, d.run_id).mode != "simulacion":
+        return False
+    d.run_id, d.created_at = run.id, ahora()
+    return True
+
+
+def actualizar(s: Session, hilo: Thread, d: Decision, run: Run, item) -> None:
+    """Vale lo último que decidió Apps Script, salvo que una persona ya lo haya revisado."""
+    propia = adoptar(s, d, run)
+    if d.reviewed_at or not (propia or run.mode == "real") or (d.category, d.source) == (item.category, item.source):
+        return
+    d.category, d.source, d.reason, d.sentiment = item.category, item.source, item.reason[:160], None
+    d.priority = categorias()[item.category].prioridad
+    hilo.status = "revision" if item.category == REVISAR else "decidido"
+
+
+def limpiar_simulaciones(s: Session, cuenta: str, run: Run) -> None:
+    """Cada ejecución sustituye a las simulaciones anteriores, igual que en la hoja."""
+    viejas = select(Run.id).where(Run.account == cuenta, Run.mode == "simulacion", Run.id != run.id)
+    sobran = s.execute(select(Decision.id, Decision.thread_id).where(Decision.run_id.in_(viejas), Decision.reviewed_at.is_(None))).all()
+    if not sobran:
+        return
+    nada = {"synchronize_session": False}
+    s.execute(delete(Decision).where(Decision.id.in_([d for d, _ in sobran])), execution_options=nada)
+    s.execute(delete(Thread).where(
+        Thread.id.in_({h for _, h in sobran}),
+        *(~select(t.thread_id).where(t.thread_id == Thread.id).exists() for t in (Decision, Pending, McpItem))), execution_options=nada)
+
+
 def guardar(s: Session, hilo: Thread, run: Run, item, categoria: str, fuente: str, motivo: str,
             prioridad: str | None = None, sentimiento: str | None = None) -> Decision:
     d = Decision(thread_id=hilo.id, run_id=run.id, last_message_at=item.last_message_at, category=categoria,
@@ -99,6 +132,8 @@ def clasificar(s: Session, cuenta: str, ref: RunRef, items: list[Item]) -> list[
         hilo = obtener_hilo(s, cuenta, item)
         previa = decision_de(s, hilo, item.last_message_at)
         if previa:
+            adoptar(s, previa, run)
+            s.commit()
             salida[item.thread_hash] = a_resultado(item.thread_hash, previa, True)
             continue
         texto = item.subject + "\n" + item.snippet

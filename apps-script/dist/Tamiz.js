@@ -166,13 +166,16 @@ const SOLO_ALERTAS = [
 
 const PUBLICIDAD = /descuento|\boferta\b|\d ?% ?(de |off)|suscripcion|suscribete|\bcompra\b|date de baja|cupon/;
 
+// El asunto real lleva el nombre de la empresa en medio.
+const ENCUESTA_COMPUTRABAJO = /la empresa (.{1,100} )?se comunico contigo/;
+
 const REGLAS = [
   // LinkedIn usa los mismos remitentes para todo: decide el asunto.
   { id: 'linkedin-solicitud', dominios: ['linkedin.com'], asunto: /tu solicitud (se envio|fue enviada|para)|se ha enviado tu solicitud|your application was sent/, categoria: 'postulaciones_enviadas', motivo: 'Confirmación de solicitud en LinkedIn' },
   { id: 'linkedin-alerta', dominios: ['linkedin.com'], asunto: /(nuevos?|new) (empleos?|jobs?)|alerta de empleo|job alert|esta(n)? contratando|is hiring/, categoria: 'alertas_empleo', motivo: 'Alerta de empleo de LinkedIn' },
   { id: 'linkedin-red', dominios: ['linkedin.com'], asunto: /reacciono|comento|te menciono|invitacion(es)?|quiere conectar|vieron tu perfil|visitas a tu perfil|publico|felicita|reacted|commented/, categoria: 'promociones_redes', motivo: 'Actividad social de LinkedIn' },
   // Encuesta automática: no es un proceso activo.
-  { id: 'computrabajo-encuesta', dominios: ['computrabajo.com'], asunto: /la empresa se comunico contigo/, categoria: 'postulaciones_enviadas', motivo: 'Encuesta automática de Computrabajo' },
+  { id: 'computrabajo-encuesta', dominios: ['computrabajo.com'], asunto: ENCUESTA_COMPUTRABAJO, categoria: 'postulaciones_enviadas', motivo: 'Encuesta automática de Computrabajo' },
   { id: 'portal-postulacion', dominios: PORTALES_EMPLEO, asunto: /te postulaste|(recibimos|enviamos) tu postulacion|tu postulacion (fue|se|quedo)|postulacion (enviada|exitosa|recibida)/, categoria: 'postulaciones_enviadas', motivo: 'Confirmación de postulación en un portal' },
   { id: 'portal-alerta', dominios: PORTALES_EMPLEO, asunto: /(ofertas?|vacantes?|empleos?) (de empleo|nuev|para ti|que coinciden|recomendad)|nuevas? (ofertas?|vacantes?)/, categoria: 'alertas_empleo', motivo: 'Alerta de vacantes de un portal' },
   { id: 'alerta-remitente', remitentes: SOLO_ALERTAS, categoria: 'alertas_empleo', motivo: 'Remitente que solo envía vacantes' },
@@ -218,7 +221,7 @@ function hayIndicioDeProceso(correo) {
   const texto = normalizar(correo.asunto + ' ' + correo.texto);
   if (PUBLICIDAD.test(texto)) return false;
   return /\bentrevista\b|prueba tecnica|tu candidatura|que disponibilidad tienes|soy reclutador|avanzar contigo|siguiente fase/.test(texto) &&
-    !(coincideDominio(dominio, 'computrabajo.com') && /la empresa se comunico contigo/.test(texto));
+    !(coincideDominio(dominio, 'computrabajo.com') && ENCUESTA_COMPUTRABAJO.test(texto));
 }
 
 /** Direcciones completas o dominios que nunca se archivan. */
@@ -392,6 +395,11 @@ function hoja_(nombre) {
     h.getRange(1, 1, 1, HOJAS[nombre].length).setValues([HOJAS[nombre]]);
     h.setFrozenRows(1);
     if (nombre === 'Config') agregarFilas_('Config', CONFIG_INICIAL);
+    try {
+      darFormato_(h, nombre);
+    } catch (e) {
+      console.warn('No se pudo dar formato a ' + nombre + ': ' + e.message); // Sin diseño también funciona.
+    }
   }
   return h;
 }
@@ -474,6 +482,70 @@ function guardarEstado_(estado, cambios) {
     const i = nuevas.findIndex((f) => f[0] === c.id);
     estado[c.id] = Object.assign({}, c, { fila: i >= 0 ? primera + i : estado[c.id].fila });
   });
+}
+
+/** Diseño de las pestañas. Solo se aplica al crearlas: no pisa lo que cambies después. */
+
+const COLOR = {
+  marino: '#16314d', franja: '#f0f4f7', linea: '#d7dfe4', gris: '#54626e', editable: '#0033cc',
+  verde: ['#d8f2dd', '#00660f'], ambar: ['#fff0cc', '#724c00'], rojo: ['#f9dddb', '#b2261e'],
+};
+
+const FORMATO = {
+  Config: { pestana: '#16314d', anchos: [160, 300, 460] },
+  Protegidos: { pestana: '#00b893', anchos: [300, 300] },
+  Reglas: { pestana: '#00b893', anchos: [230, 230, 230, 130] },
+  Simulacion: { pestana: '#f1a600', anchos: [130, 260, 330, 180, 180, 100, 330, 100], fechas: [1], recortar: true },
+  Registro: { pestana: '#247cdf', anchos: [150, 150, 150, 150, 260, 260, 150, 150, 300, 150, 150, 150, 150, 150], fechas: [1], recortar: true },
+  Estado: { pestana: '#99a5b2', anchos: [160, 160, 160, 160, 160, 160], recortar: true },
+  Ejecuciones: { pestana: '#99a5b2', anchos: [140, 140, 140, 140, 100, 100, 100, 400], fechas: [2, 3], recortar: true },
+};
+
+function darFormato_(h, nombre) {
+  const f = FORMATO[nombre];
+  const columnas = f.anchos.length;
+  if (h.getMaxColumns() > columnas) h.deleteColumns(columnas + 1, h.getMaxColumns() - columnas);
+  const filas = nombre === 'Config' ? CONFIG_INICIAL.length + 1 : h.getMaxRows();
+  const cuerpo = (columna, n) => h.getRange(2, columna, filas - 1, n || 1);
+
+  h.setTabColor(f.pestana);
+  h.setHiddenGridlines(true);
+  f.anchos.forEach((ancho, i) => h.setColumnWidth(i + 1, ancho));
+  const todo = h.getRange(1, 1, filas, columnas);
+  todo.setFontFamily('Arial').setFontSize(10).setVerticalAlignment('middle');
+  todo.applyRowBanding().setHeaderRowColor(COLOR.marino).setFirstRowColor('#ffffff').setSecondRowColor(COLOR.franja);
+  h.getRange(1, 1, 1, columnas).setFontSize(11).setFontWeight('bold').setFontColor('#ffffff');
+  if (f.recortar) todo.setWrapStrategy(SpreadsheetApp.WrapStrategy.CLIP);
+  (f.fechas || []).forEach((c) => cuerpo(c).setNumberFormat('dd/mm/yyyy hh:mm').setHorizontalAlignment('left'));
+
+  const lista = (rango, valores) => rango.setDataValidation(
+    SpreadsheetApp.newDataValidation().requireValueInList(valores, true).setAllowInvalid(false).build());
+  const resaltar = (regla, rango, color) => regla.setBackground(color[0]).setFontColor(color[1]).setBold(true).setRanges([rango]).build();
+  const nueva = () => SpreadsheetApp.newConditionalFormatRule();
+
+  if (nombre === 'Config') {
+    todo.setWrap(true);
+    cuerpo(1).setFontWeight('bold').setFontColor(COLOR.marino);
+    cuerpo(2).setFontColor(COLOR.editable).setHorizontalAlignment('left');
+    cuerpo(3).setFontColor(COLOR.gris);
+    cuerpo(1, 3).setBorder(null, null, true, null, null, true, COLOR.linea, SpreadsheetApp.BorderStyle.SOLID);
+    CONFIG_INICIAL.forEach((c, i) => {
+      if (c[0] === 'MODO') lista(h.getRange(i + 2, 2, 1, 1), ['simulacion', 'real']);
+      else if (c[1] === 'SI' || c[1] === 'NO') lista(h.getRange(i + 2, 2, 1, 1), ['SI', 'NO']);
+    });
+    const modo = h.getRange(2, 2, 1, 1);
+    h.setConditionalFormatRules([
+      resaltar(nueva().whenTextEqualTo('simulacion'), modo, COLOR.ambar), resaltar(nueva().whenTextEqualTo('real'), modo, COLOR.verde)]);
+  } else if (nombre === 'Reglas') {
+    lista(cuerpo(3), CATEGORIAS.map((c) => c.id));
+    lista(cuerpo(4), ['SI', 'NO']);
+  } else if (nombre === 'Simulacion') {
+    h.setConditionalFormatRules([
+      resaltar(nueva().whenTextEqualTo(categoriaPorId('proceso_activo').nombre), cuerpo(4), COLOR.verde),
+      resaltar(nueva().whenTextEqualTo(categoriaPorId('por_revisar').nombre), cuerpo(4), COLOR.ambar)]);
+  } else if (nombre === 'Ejecuciones') {
+    h.setConditionalFormatRules([resaltar(nueva().whenNumberGreaterThan(0), cuerpo(7), COLOR.rojo)]);
+  }
 }
 
 /** Lectura y acciones sobre Gmail. No hay ninguna llamada que borre correos (RNF01). */
@@ -944,6 +1016,7 @@ function cerrarEjecucion_(ctx) {
     }
   }
   agregarFilas_('Ejecuciones', [[ctx.run, new Date(ctx.inicio), new Date(), modo, ctx.total, ctx.saltados, ctx.errores.length, ctx.errores.slice(0, 5).join(' | ')]]);
+  vigilarFallos_(ctx);
   return (ctx.cfg.real ? 'Listo' : 'Simulación lista, no se movió nada') + ': ' + ctx.total + ' revisados, ' +
     ctx.saltados + ' sin cambios, errores: ' + ctx.errores.length + '.';
 }
@@ -984,6 +1057,33 @@ function enviarResumen() {
   if (!cfg.resumen || !cfg.real) return;
   const r = armarResumen_(leerFilas_('Registro'), leerFilas_('Ejecuciones'), cfg, Date.now() - 24 * 60 * 60 * 1000);
   if (r.hay) MailApp.sendEmail({ to: Session.getEffectiveUser().getEmail(), subject: r.asunto, htmlBody: r.html });
+}
+
+const FALLOS_PARA_AVISAR = 3;
+
+/** Un solo aviso por racha: vuelve a avisar solo si antes hubo una ejecución sin errores. */
+function vigilarFallos_(ctx) {
+  if (!ctx.cfg.real) return;
+  const props = PropertiesService.getScriptProperties();
+  if (!ctx.errores.length) {
+    props.deleteProperty('FALLOS_SEGUIDOS');
+    return;
+  }
+  const n = (Number(props.getProperty('FALLOS_SEGUIDOS')) || 0) + 1;
+  try {
+    if (n === FALLOS_PARA_AVISAR) {
+      MailApp.sendEmail({
+        to: Session.getEffectiveUser().getEmail(),
+        subject: 'Tamiz: ' + n + ' ejecuciones seguidas con errores',
+        htmlBody: '<p>Los correos que no se pudieron ordenar siguen en tu bandeja. Últimos errores:</p><ul>' +
+          ctx.errores.slice(0, 5).map((e) => '<li>' + escaparHtml_(e) + '</li>').join('') +
+          '</ul><p>El detalle está en la pestaña Ejecuciones de tu hoja. No habrá otro aviso hasta que una ejecución termine bien.</p>',
+      });
+    }
+    props.setProperty('FALLOS_SEGUIDOS', String(n));
+  } catch (e) {
+    console.warn('No se pudo enviar el aviso: ' + e.message); // Se intenta de nuevo en la siguiente ejecución.
+  }
 }
 
 /** Fase 5: PDF, borradores con contexto y aprendizaje. Todo es opcional. */

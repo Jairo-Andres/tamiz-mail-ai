@@ -318,14 +318,14 @@ Cada tecnología entra a la hoja de vida solo cuando ya se usó. AWS se menciona
 - Leer un PDF real con OCR.
 - Alojar n8n y enviar un aviso real por Telegram. GitHub Actions ejecuta el flujo en un n8n real, con un receptor en lugar de Telegram.
 
-## Mejoras propuestas
+## Mejoras hechas tras la simulación real
 
-- Si una regla cambia, el panel conserva la decisión anterior del mismo mensaje. Debe mostrar la última. **Es un error por corregir.**
-- La regla de encuestas de Computrabajo no reconoce el asunto cuando incluye el nombre de la empresa; hoy lo resuelve el LLM.
-- Dar formato a las pestañas al preparar una hoja nueva.
-- Avisar por correo si una ejecución falla varias veces seguidas.
-- Contar en las métricas solo las ejecuciones reales, no las simulaciones.
-- Activar las actualizaciones de seguridad de Dependabot.
+- Si una regla cambia, el panel muestra la última decisión. Lo que una persona ya corrigió no se toca.
+- Las métricas cuentan solo las ejecuciones reales, y cada ejecución sustituye a las simulaciones anteriores.
+- La regla de encuestas de Computrabajo reconoce el asunto con el nombre de la empresa.
+- Las pestañas nuevas reciben su diseño al crearse. Las que ya existen no se modifican.
+- Tras tres ejecuciones reales seguidas con errores, Tamiz envía un aviso al dueño de la cuenta. Es uno por racha.
+- Dependabot propone actualizaciones de seguridad en GitHub.
 
 ## Cambios frente al diseño
 

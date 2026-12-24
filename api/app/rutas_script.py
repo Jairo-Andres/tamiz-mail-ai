@@ -8,7 +8,7 @@ from sqlalchemy.orm import Session
 from . import busqueda, cola, llm
 from .alertas import avisar
 from .categorias import REVISAR, categorias, para_ia
-from .clasificar import SIN_ENMASCARAR, clasificar, decision_de, guardar, obtener_hilo, obtener_run
+from .clasificar import SIN_ENMASCARAR, actualizar, clasificar, decision_de, guardar, limpiar_simulaciones, obtener_hilo, obtener_run
 from .config import ajustes
 from .db import Action, Correction, Decision, Rule, Run, Thread, ahora, sesion
 from .esquemas import AckIn, ActionsIn, ClassifyIn, DraftIn, LearnIn, SearchIn
@@ -43,7 +43,9 @@ def actions(datos: ActionsIn, s: Sesion, cuenta: Cuenta, tareas: BackgroundTasks
             raise HTTPException(422, "Categoría desconocida")
     for d in datos.decisions:
         hilo = obtener_hilo(s, cuenta, d)
-        if not decision_de(s, hilo, d.last_message_at):
+        if previa := decision_de(s, hilo, d.last_message_at):
+            actualizar(s, hilo, previa, run, d)
+        else:
             guardar(s, hilo, run, d, d.category, d.source, d.reason)
     for a in datos.actions:
         dec = s.scalar(select(Decision).join(Thread).where(Thread.account == cuenta, Thread.hash == a.thread_hash)
@@ -58,6 +60,8 @@ def actions(datos: ActionsIn, s: Sesion, cuenta: Cuenta, tareas: BackgroundTasks
             s.flush()
     f = datos.run
     run.finished_at, run.total, run.skipped, run.sensitive, run.errors = f.finished_at, f.total, f.skipped, f.sensitive, f.errors
+    s.flush()
+    limpiar_simulaciones(s, cuenta, run)
     s.commit()
     if f.errors:
         tareas.add_task(avisar, "errores", {"account": cuenta, "count": f.errors, "run": run.id})

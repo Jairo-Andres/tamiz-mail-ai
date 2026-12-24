@@ -248,3 +248,43 @@ test('el asistente acepta números, correos y dominios', () => {
   assert.deepEqual(e.filas('Protegidos').map((f) => f[0]), ['ana@uno.example', 'beto@dos.example', 'tres.example']);
   assert.match(e.avisos.at(-1), /No entendí: 99, \?\?/);
 });
+
+test('preparar la hoja crea las pestañas con su diseño y no pisa las que ya existen', () => {
+  const e = crearEntorno([]);
+  e.g.prepararHoja();
+  assert.deepEqual(e.quejas, []);
+  assert.deepEqual(Object.keys(e.libro), ['Config', 'Protegidos', 'Reglas', 'Simulacion', 'Registro', 'Estado', 'Ejecuciones']);
+  Object.values(e.libro).forEach((h) => assert.equal(h.getMaxColumns(), h._d[0].length));
+  assert.equal(e.libro.Simulacion._hoja.reglas.length, 2);
+  const opciones = (celda) => (e.libro.Config._estilos[celda].setDataValidation || [{}])[0].requireValueInList;
+  assert.deepEqual([...opciones('2,2,1,1')[0]], ['simulacion', 'real']);
+  e.libro.Config._hoja.color = 'mío';
+  e.g.prepararHoja();
+  assert.equal(e.libro.Config._hoja.color, 'mío');
+});
+
+test('avisa por correo una sola vez cuando falla tres veces seguidas', () => {
+  let codigo = 500;
+  const e = conApi((ruta) => ruta === '/v1/sync' && codigo !== 200 && { codigo, datos: {} });
+  e.g.ejecutar();
+  e.g.ejecutar();
+  assert.equal(e.enviados.length, 0);
+  e.g.ejecutar();
+  e.g.ejecutar();
+  assert.equal(e.enviados.length, 1);
+  assert.equal(e.enviados[0].to, 'camilo@gmail.example');
+  codigo = 200;
+  e.g.ejecutar();
+  assert.equal(e.filas('Ejecuciones').at(-1)[6], 0, e.filas('Ejecuciones').at(-1)[7]);
+  assert.equal(e.props.FALLOS_SEGUIDOS, undefined);
+  codigo = 500;
+  [1, 2, 3].forEach(() => e.g.ejecutar());
+  assert.equal(e.enviados.length, 2, 'una racha nueva vuelve a avisar');
+});
+
+test('la simulación no envía avisos aunque falle', () => {
+  const e = conApi(() => ({ codigo: 500, datos: {} }));
+  e.configurar('MODO', 'simulacion');
+  [1, 2, 3, 4].forEach(() => e.g.ejecutar());
+  assert.equal(e.enviados.length, 0);
+});

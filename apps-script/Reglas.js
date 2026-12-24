@@ -88,13 +88,16 @@ const SOLO_ALERTAS = [
 
 const PUBLICIDAD = /descuento|\boferta\b|\d ?% ?(de |off)|suscripcion|suscribete|\bcompra\b|date de baja|cupon/;
 
+// El asunto real lleva el nombre de la empresa en medio.
+const ENCUESTA_COMPUTRABAJO = /la empresa (.{1,100} )?se comunico contigo/;
+
 const REGLAS = [
   // LinkedIn usa los mismos remitentes para todo: decide el asunto.
   { id: 'linkedin-solicitud', dominios: ['linkedin.com'], asunto: /tu solicitud (se envio|fue enviada|para)|se ha enviado tu solicitud|your application was sent/, categoria: 'postulaciones_enviadas', motivo: 'Confirmación de solicitud en LinkedIn' },
   { id: 'linkedin-alerta', dominios: ['linkedin.com'], asunto: /(nuevos?|new) (empleos?|jobs?)|alerta de empleo|job alert|esta(n)? contratando|is hiring/, categoria: 'alertas_empleo', motivo: 'Alerta de empleo de LinkedIn' },
   { id: 'linkedin-red', dominios: ['linkedin.com'], asunto: /reacciono|comento|te menciono|invitacion(es)?|quiere conectar|vieron tu perfil|visitas a tu perfil|publico|felicita|reacted|commented/, categoria: 'promociones_redes', motivo: 'Actividad social de LinkedIn' },
   // Encuesta automática: no es un proceso activo.
-  { id: 'computrabajo-encuesta', dominios: ['computrabajo.com'], asunto: /la empresa se comunico contigo/, categoria: 'postulaciones_enviadas', motivo: 'Encuesta automática de Computrabajo' },
+  { id: 'computrabajo-encuesta', dominios: ['computrabajo.com'], asunto: ENCUESTA_COMPUTRABAJO, categoria: 'postulaciones_enviadas', motivo: 'Encuesta automática de Computrabajo' },
   { id: 'portal-postulacion', dominios: PORTALES_EMPLEO, asunto: /te postulaste|(recibimos|enviamos) tu postulacion|tu postulacion (fue|se|quedo)|postulacion (enviada|exitosa|recibida)/, categoria: 'postulaciones_enviadas', motivo: 'Confirmación de postulación en un portal' },
   { id: 'portal-alerta', dominios: PORTALES_EMPLEO, asunto: /(ofertas?|vacantes?|empleos?) (de empleo|nuev|para ti|que coinciden|recomendad)|nuevas? (ofertas?|vacantes?)/, categoria: 'alertas_empleo', motivo: 'Alerta de vacantes de un portal' },
   { id: 'alerta-remitente', remitentes: SOLO_ALERTAS, categoria: 'alertas_empleo', motivo: 'Remitente que solo envía vacantes' },
@@ -140,7 +143,7 @@ function hayIndicioDeProceso(correo) {
   const texto = normalizar(correo.asunto + ' ' + correo.texto);
   if (PUBLICIDAD.test(texto)) return false;
   return /\bentrevista\b|prueba tecnica|tu candidatura|que disponibilidad tienes|soy reclutador|avanzar contigo|siguiente fase/.test(texto) &&
-    !(coincideDominio(dominio, 'computrabajo.com') && /la empresa se comunico contigo/.test(texto));
+    !(coincideDominio(dominio, 'computrabajo.com') && ENCUESTA_COMPUTRABAJO.test(texto));
 }
 
 /** Direcciones completas o dominios que nunca se archivan. */

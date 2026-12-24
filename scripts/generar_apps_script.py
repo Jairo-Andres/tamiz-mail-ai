@@ -8,7 +8,7 @@ from pathlib import Path
 
 RAIZ = Path(__file__).parent.parent
 AS = RAIZ / "apps-script"
-ORDEN = ["Categorias", "Reglas", "Enmascarado", "Hoja", "Gmail", "Api", "Principal", "Resumen", "Extensiones", "Menu"]
+ORDEN = ["Categorias", "Reglas", "Enmascarado", "Hoja", "Formato", "Gmail", "Api", "Principal", "Resumen", "Extensiones", "Menu"]
 
 categorias = json.loads((RAIZ / "config" / "categorias.json").read_text("utf-8"))["categorias"]
 texto = ("/** Archivo generado desde config/categorias.json. No lo edites a mano. */\n"

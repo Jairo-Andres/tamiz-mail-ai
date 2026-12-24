@@ -12,7 +12,9 @@ from .db import Action, Correction, Decision, Run, Thread, ahora
 
 def calcular(s: Session, cuenta: str | None, dias: int) -> dict:
     desde = ahora() - timedelta(days=dias)
-    filtro = [Decision.created_at >= desde] + ([Thread.account == cuenta] if cuenta else [])
+    # Una simulación no mueve nada: contarla mezclaría pruebas con resultados.
+    reales = select(Run.id).where(Run.mode == "real")
+    filtro = [Decision.created_at >= desde, Decision.run_id.in_(reales)] + ([Thread.account == cuenta] if cuenta else [])
     filtro_run = [Run.started_at >= desde] + ([Run.account == cuenta] if cuenta else [])
 
     def contar(columna):

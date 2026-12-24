@@ -318,6 +318,7 @@ function cerrarEjecucion_(ctx) {
     }
   }
   agregarFilas_('Ejecuciones', [[ctx.run, new Date(ctx.inicio), new Date(), modo, ctx.total, ctx.saltados, ctx.errores.length, ctx.errores.slice(0, 5).join(' | ')]]);
+  vigilarFallos_(ctx);
   return (ctx.cfg.real ? 'Listo' : 'Simulación lista, no se movió nada') + ': ' + ctx.total + ' revisados, ' +
     ctx.saltados + ' sin cambios, errores: ' + ctx.errores.length + '.';
 }

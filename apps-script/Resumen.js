@@ -35,3 +35,30 @@ function enviarResumen() {
   const r = armarResumen_(leerFilas_('Registro'), leerFilas_('Ejecuciones'), cfg, Date.now() - 24 * 60 * 60 * 1000);
   if (r.hay) MailApp.sendEmail({ to: Session.getEffectiveUser().getEmail(), subject: r.asunto, htmlBody: r.html });
 }
+
+const FALLOS_PARA_AVISAR = 3;
+
+/** Un solo aviso por racha: vuelve a avisar solo si antes hubo una ejecución sin errores. */
+function vigilarFallos_(ctx) {
+  if (!ctx.cfg.real) return;
+  const props = PropertiesService.getScriptProperties();
+  if (!ctx.errores.length) {
+    props.deleteProperty('FALLOS_SEGUIDOS');
+    return;
+  }
+  const n = (Number(props.getProperty('FALLOS_SEGUIDOS')) || 0) + 1;
+  try {
+    if (n === FALLOS_PARA_AVISAR) {
+      MailApp.sendEmail({
+        to: Session.getEffectiveUser().getEmail(),
+        subject: 'Tamiz: ' + n + ' ejecuciones seguidas con errores',
+        htmlBody: '<p>Los correos que no se pudieron ordenar siguen en tu bandeja. Últimos errores:</p><ul>' +
+          ctx.errores.slice(0, 5).map((e) => '<li>' + escaparHtml_(e) + '</li>').join('') +
+          '</ul><p>El detalle está en la pestaña Ejecuciones de tu hoja. No habrá otro aviso hasta que una ejecución termine bien.</p>',
+      });
+    }
+    props.setProperty('FALLOS_SEGUIDOS', String(n));
+  } catch (e) {
+    console.warn('No se pudo enviar el aviso: ' + e.message); // Se intenta de nuevo en la siguiente ejecución.
+  }
+}

@@ -37,14 +37,35 @@ function crearEntorno(correos, opciones = {}) {
   };
   const hilos = correos.map(crearHilo);
 
+  // Anota lo que se llama y permite encadenar, solo con métodos que existen en Apps Script.
+  const encadenar = (metodos, notas = {}) => {
+    const x = { _notas: notas };
+    metodos.forEach((m) => { x[m] = (...a) => { notas[m] = a; return x; }; });
+    return x;
+  };
+  const DISENO = ['setFontFamily', 'setFontSize', 'setVerticalAlignment', 'setFontWeight', 'setFontColor', 'setWrapStrategy', 'setWrap',
+    'setNumberFormat', 'setHorizontalAlignment', 'setDataValidation', 'setBorder'];
+  const constructor = (metodos) => {
+    const x = encadenar(metodos);
+    x.build = () => x._notas;
+    return x;
+  };
   const libro = {};
   const hoja = () => {
     const d = [];
     let filasMax = 1000;
+    let columnasMax = 26;
+    const estilos = {};
     return {
+      _estilos: estilos, _hoja: {},
+      getMaxColumns: () => columnasMax, deleteColumns: (_, n) => { columnasMax -= n; },
+      setTabColor(c) { this._hoja.color = c; }, setHiddenGridlines() {}, setColumnWidth(c) { if (c > columnasMax) throw new Error('Columna fuera de la hoja'); },
+      setConditionalFormatRules(r) { this._hoja.reglas = r; },
       _d: d, getLastRow: () => d.length, setFrozenRows() {},
       getMaxRows: () => filasMax, insertRowsAfter: (_, n) => { filasMax += n; },
       getRange: (f, c, nf, nc) => ({
+        ...encadenar(DISENO, (estilos[[f, c, nf, nc]] = estilos[[f, c, nf, nc]] || {})),
+        applyRowBanding: () => encadenar(['setHeaderRowColor', 'setFirstRowColor', 'setSecondRowColor']),
         getValues: () => Array.from({ length: nf }, (_, i) => Array.from({ length: nc }, (_, j) => (d[f - 1 + i] || [])[c - 1 + j] ?? '')),
         setValues: (v) => {
           if (f - 1 + nf > filasMax) throw new Error('Fuera de las dimensiones de la hoja');
@@ -63,8 +84,9 @@ function crearEntorno(correos, opciones = {}) {
   };
 
   const avisos = [];
+  const quejas = [];
   const g = {
-    console, URL,
+    console: { ...console, warn: (t) => quejas.push(t) }, URL,
     SpreadsheetApp: {
       getUi: () => ({
         ButtonSet: { OK: 1, OK_CANCEL: 2, YES_NO: 3 }, Button: { OK: 'ok', YES: 'si' },
@@ -72,6 +94,9 @@ function crearEntorno(correos, opciones = {}) {
         prompt: () => ({ getSelectedButton: () => 'ok', getResponseText: () => opciones.respuesta }),
       }),
       flush() {},
+      WrapStrategy: { CLIP: 'CLIP' }, BorderStyle: { SOLID: 'SOLID' },
+      newDataValidation: () => constructor(['requireValueInList', 'setAllowInvalid']),
+      newConditionalFormatRule: () => constructor(['whenTextEqualTo', 'whenNumberGreaterThan', 'setBackground', 'setFontColor', 'setBold', 'setRanges']),
       getActive: () => ({ getSheetByName: (n) => libro[n] || null, insertSheet: (n) => (libro[n] = hoja()) }),
     },
     GmailApp: {
@@ -106,7 +131,7 @@ function crearEntorno(correos, opciones = {}) {
   const configurar = (k, v) => g.cambiarConfig_(k, v);
   const foto = () => JSON.stringify(hilos.map((h) => [h.getId(), h._bandeja, [...h._et].sort()]));
   const filas = (n) => (libro[n] ? libro[n]._d.slice(1) : []);
-  return { g, hilos, configurar, foto, filas, props, enviados, fallos, llamadas, avisos };
+  return { g, hilos, configurar, foto, filas, props, enviados, fallos, llamadas, avisos, quejas, libro };
 }
 
 const CORREOS = JSON.parse(fs.readFileSync(path.join(__dirname, '..', '..', 'datos', 'correos_prueba.json'), 'utf8'));

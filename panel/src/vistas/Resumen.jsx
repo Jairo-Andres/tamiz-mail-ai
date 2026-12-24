@@ -6,7 +6,7 @@ export default function Resumen({ cuenta, dias, categorias, alSalir, ir }) {
   const { datos: m, error } = useDatos('/metrics' + conCuenta(cuenta, { days: dias }), alSalir);
   if (error) return <Aviso>{error}</Aviso>;
   if (!m) return <Cargando />;
-  if (!m.total) return <Vacio titulo="Todavía no hay correos">Ejecuta Tamiz desde la hoja de Google de tu cuenta. Los resultados aparecen aquí al terminar.</Vacio>;
+  if (!m.total) return <Vacio titulo="Todavía no hay correos">Aquí solo cuentan las ejecuciones en modo real. Las simulaciones están en Ejecuciones y en tu hoja de Google.</Vacio>;
 
   const s = m.by_source;
   const partes = [

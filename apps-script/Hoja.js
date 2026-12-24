@@ -34,6 +34,11 @@ function hoja_(nombre) {
     h.getRange(1, 1, 1, HOJAS[nombre].length).setValues([HOJAS[nombre]]);
     h.setFrozenRows(1);
     if (nombre === 'Config') agregarFilas_('Config', CONFIG_INICIAL);
+    try {
+      darFormato_(h, nombre);
+    } catch (e) {
+      console.warn('No se pudo dar formato a ' + nombre + ': ' + e.message); // Sin diseño también funciona.
+    }
   }
   return h;
 }

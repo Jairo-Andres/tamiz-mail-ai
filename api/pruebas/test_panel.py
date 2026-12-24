@@ -102,3 +102,58 @@ def test_otras_categorias_por_configuracion(entorno, ia):
     api = entorno(tamiz_categorias=str(RAIZ / "config" / "categorias.soporte.json"))
     ia.responder = lambda i: "facturacion"
     assert api.clasificar([item()])[0]["category"] == "facturacion"
+
+
+def _informar(api, run, decisiones=(), acciones=()):
+    r = api.firmado("POST", "/v1/actions", {"run": run | {"finished_at": run["started_at"], "total": 1}, "decisions": list(decisiones), "actions": list(acciones)})
+    assert r.status_code == 200, r.text
+
+
+def _por_regla(n, categoria):
+    i = item(n)
+    return {k: i[k] for k in ("thread_hash", "last_message_at", "domain")} | {"category": categoria, "source": "regla", "reason": "Regla nueva"}
+
+
+def test_si_cambia_una_regla_el_panel_muestra_la_ultima_decision(api, ia):
+    ia.responder = lambda i: "no_se"
+    api.clasificar([item()], modo="real")
+    c = api.entrar()
+    assert len(c.get("/v1/review").json()["items"]) == 1
+    _informar(api, corrida(), [_por_regla(1, "pagos_compras")])
+    assert c.get("/v1/review").json()["items"] == []
+    m = c.get("/v1/metrics").json()
+    assert (m["by_category"], m["by_source"]) == ({"pagos_compras": 1}, {"regla": 1})
+    _informar(api, corrida(modo="simulacion"), [_por_regla(1, "alertas_empleo")])
+    assert c.get("/v1/metrics").json()["by_category"] == {"pagos_compras": 1}, "simular no cambia lo que ya se aplicó"
+
+
+def test_una_regla_no_pisa_lo_corregido_a_mano(api, ia):
+    r = api.clasificar([item()])
+    c = api.entrar()
+    c.post("/v1/corrections", json={"decision_id": r[0]["decision_id"], "category": "estudio_becas"})
+    _informar(api, corrida(), [_por_regla(1, "pagos_compras")])
+    assert c.get("/v1/metrics").json()["by_category"] == {"estudio_becas": 1}
+
+
+def test_las_metricas_solo_cuentan_lo_real(api, ia):
+    api.clasificar([item(1), item(2)], modo="simulacion")
+    c = api.entrar()
+    assert c.get("/v1/metrics").json()["total"] == 0
+    assert api.clasificar([item(1)])[0]["cached"], "no se paga dos veces la IA"
+    assert c.get("/v1/metrics").json()["total"] == 1
+
+
+def test_cada_ejecucion_sustituye_a_las_simulaciones_anteriores(api, ia):
+    ia.responder = lambda i: "no_se"
+    api.clasificar([item(1), item(2), item(3)], modo="simulacion")
+    api.clasificar([item(9)], modo="simulacion", cuenta="otra")
+    c = api.entrar()
+    revisada = next(x for x in c.get("/v1/review?account=personal").json()["items"])
+    c.post("/v1/corrections", json={"decision_id": revisada["decision_id"], "category": "estudio_becas"})
+    quedan = [n for n in (1, 2, 3) if f"abc{n}" != revisada["gmail_ref"]]
+    run = corrida(modo="simulacion")
+    api.clasificar([item(quedan[0])], modo="simulacion", run=run["id"])
+    _informar(api, run)
+    assert [x["gmail_ref"] for x in c.get("/v1/review?account=personal").json()["items"]] == [f"abc{quedan[0]}"]
+    assert len(c.get("/v1/review?account=otra").json()["items"]) == 1, "no toca otra cuenta"
+    assert len(api.firmado("GET", "/v1/sync").json()["corrections"]) == 1, "lo corregido se conserva"

@@ -55,6 +55,8 @@ test('casos vistos en la primera simulación', () => {
   const cat = (de, asunto) => (g.detectarSensible({ de, asunto, texto: '' }) || g.clasificarPorReglas({ de, asunto, texto: '' }) || {}).category;
   assert.equal(cat('Google <noreply-accounts@google.com>', 'Has compartido algunos datos de tu cuenta'), 'seguridad_cuentas');
   assert.equal(cat('Computrabajo <alertas@computrabajo.com>', 'Aquí está tu Perfect Match semanal'), 'alertas_empleo');
+  assert.equal(cat('Computrabajo <alertas@computrabajo.com>', '¿La empresa Uno Dos S.A.S. se comunicó contigo?'), 'postulaciones_enviadas');
+  assert.equal(cat('Computrabajo <x@computrabajo.com>', '¿La empresa se comunicó contigo?'), 'postulaciones_enviadas');
   assert.equal(cat('Alertas <jobalerts-noreply@linkedin.com>', 'Analista en Empresa'), 'alertas_empleo');
   assert.equal(cat('LinkedIn <jobs-noreply@linkedin.com>', 'Camilo, se ha enviado tu solicitud a Empresa'), 'postulaciones_enviadas');
   assert.equal(cat('Baloto <x@baloto.com>', 'Tienes 1 premio por cobrar en línea'), 'pagos_compras');
