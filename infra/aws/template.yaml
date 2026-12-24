@@ -11,7 +11,6 @@ Parameters:
 
 Globals:
   Function:
-    PackageType: Image
     Architectures: [x86_64]
     MemorySize: 512
     Environment:
@@ -32,6 +31,7 @@ Resources:
       DockerContext: ../..
       DockerTag: tamiz
     Properties:
+      PackageType: Image
       Timeout: 120
       # Evita un gasto inesperado si alguien inunda la dirección pública.
       ReservedConcurrentExecutions: 5
@@ -45,6 +45,7 @@ Resources:
     Type: AWS::Serverless::Function
     Metadata: *imagen
     Properties:
+      PackageType: Image
       Timeout: 30
       ImageConfig: { Command: [app.aws.cola] }
       Policies:
