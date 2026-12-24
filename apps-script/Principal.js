@@ -1,7 +1,7 @@
 /** Flujo principal: lee, decide, registra y aplica. */
 
 const LIMITE_MS = 4.5 * 60 * 1000; // Apps Script corta a los 6 minutos.
-const LOTE_API = 10;
+const LOTE_API = 5; // Una sola llamada a la IA por petición: Render gratuito es lento.
 
 /** La llama el activador cada hora y también el menú. */
 function ejecutar() {

@@ -69,7 +69,7 @@ def main() -> None:
     SALIDA.unlink(missing_ok=True)
     with os.fdopen(os.open(SALIDA, os.O_WRONLY | os.O_CREAT | os.O_EXCL, 0o600), "w") as f:
         f.writelines(f"{k}={v}\n" for k, v in lineas.items())
-    print(f"\nListo: {SALIDA}\nPega su contenido en Render > tamiz-mail-ai > Environment > Add from .env, guarda y borra el archivo.")
+    print(f"\nListo: {SALIDA}\nPega su contenido en Render > tamiz-mail-ai-api > Environment > Add from .env, guarda y borra el archivo.")
     print("Antes de borrarlo, copia el «secret» de cada cuenta: lo pide el menú Tamiz de su hoja de Google.")
 
 

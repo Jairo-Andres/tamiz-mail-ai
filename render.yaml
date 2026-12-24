@@ -14,7 +14,7 @@ services:
         value: sqlite:////tmp/demo.db
 
   - type: web
-    name: tamiz-mail-ai
+    name: tamiz-mail-ai-api
     runtime: docker
     plan: free
     region: oregon
