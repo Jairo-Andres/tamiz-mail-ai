@@ -1,0 +1,118 @@
+AWSTemplateFormatVersion: "2010-09-09"
+Transform: AWS::Serverless-2016-10-31
+Description: Tamiz Mail AI en Lambda, SQS y CloudWatch. La base sigue en Supabase.
+
+Parameters:
+  DatabaseUrl: { Type: String, NoEcho: true, Description: Conexión del pooler de Supabase }
+  Cuentas: { Type: String, NoEcho: true, Description: Valor de TAMIZ_ACCOUNTS en JSON }
+  PanelPasswordHash: { Type: String, NoEcho: true }
+  SessionSecret: { Type: String, NoEcho: true, MinLength: 32 }
+  GeminiApiKey: { Type: String, NoEcho: true }
+
+Globals:
+  Function:
+    PackageType: Image
+    Architectures: [x86_64]
+    MemorySize: 512
+    Environment:
+      Variables:
+        COLA: sqs
+        SQS_URL: !Ref Reintentos
+        DATABASE_URL: !Ref DatabaseUrl
+        TAMIZ_ACCOUNTS: !Ref Cuentas
+        PANEL_PASSWORD_HASH: !Ref PanelPasswordHash
+        SESSION_SECRET: !Ref SessionSecret
+        GEMINI_API_KEY: !Ref GeminiApiKey
+
+Resources:
+  Api:
+    Type: AWS::Serverless::Function
+    Metadata: &imagen
+      Dockerfile: infra/aws/Dockerfile
+      DockerContext: ../..
+      DockerTag: tamiz
+    Properties:
+      Timeout: 120
+      # Evita un gasto inesperado si alguien inunda la dirección pública.
+      ReservedConcurrentExecutions: 5
+      ImageConfig: { Command: [app.aws.api] }
+      FunctionUrlConfig: { AuthType: NONE }
+      Policies:
+        - SQSSendMessagePolicy: { QueueName: !GetAtt Reintentos.QueueName }
+      LoggingConfig: { LogGroup: !Ref RegistrosApi }
+
+  Cola:
+    Type: AWS::Serverless::Function
+    Metadata: *imagen
+    Properties:
+      Timeout: 30
+      ImageConfig: { Command: [app.aws.cola] }
+      Policies:
+        - SQSSendMessagePolicy: { QueueName: !GetAtt Reintentos.QueueName }
+      LoggingConfig: { LogGroup: !Ref RegistrosCola }
+      Events:
+        Mensajes:
+          Type: SQS
+          Properties:
+            Queue: !GetAtt Reintentos.Arn
+            BatchSize: 10
+            FunctionResponseTypes: [ReportBatchItemFailures]
+            ScalingConfig: { MaximumConcurrency: 2 }
+
+  Reintentos:
+    Type: AWS::SQS::Queue
+    Properties:
+      SqsManagedSseEnabled: true
+      VisibilityTimeout: 180
+      RedrivePolicy: { deadLetterTargetArn: !GetAtt Fallidos.Arn, maxReceiveCount: 5 }
+
+  Fallidos:
+    Type: AWS::SQS::Queue
+    Properties:
+      SqsManagedSseEnabled: true
+      MessageRetentionPeriod: 1209600
+
+  RegistrosApi:
+    Type: AWS::Logs::LogGroup
+    DeletionPolicy: Delete
+    UpdateReplacePolicy: Delete
+    Properties: { RetentionInDays: 7 }
+
+  RegistrosCola:
+    Type: AWS::Logs::LogGroup
+    DeletionPolicy: Delete
+    UpdateReplacePolicy: Delete
+    Properties: { RetentionInDays: 7 }
+
+  AlarmaFallidos:
+    Type: AWS::CloudWatch::Alarm
+    Properties:
+      AlarmDescription: Hay reintentos que fallaron cinco veces
+      Namespace: AWS/SQS
+      MetricName: ApproximateNumberOfMessagesVisible
+      Dimensions: [{ Name: QueueName, Value: !GetAtt Fallidos.QueueName }]
+      Statistic: Maximum
+      Period: 300
+      EvaluationPeriods: 1
+      Threshold: 0
+      ComparisonOperator: GreaterThanThreshold
+      TreatMissingData: notBreaching
+
+  AlarmaErrores:
+    Type: AWS::CloudWatch::Alarm
+    Properties:
+      AlarmDescription: La API falló más de cinco veces en cinco minutos
+      Namespace: AWS/Lambda
+      MetricName: Errors
+      Dimensions: [{ Name: FunctionName, Value: !Ref Api }]
+      Statistic: Sum
+      Period: 300
+      EvaluationPeriods: 1
+      Threshold: 5
+      ComparisonOperator: GreaterThanThreshold
+      TreatMissingData: notBreaching
+
+Outputs:
+  Url:
+    Description: Dirección de la API y del panel
+    Value: !GetAtt ApiUrl.FunctionUrl

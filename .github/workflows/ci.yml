@@ -1,0 +1,90 @@
+name: CI
+on:
+  push:
+    branches: [main]
+  pull_request:
+permissions:
+  contents: read
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  apps-script:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/setup-node@v5
+        with: { node-version: 22 }
+      - run: python3 scripts/generar_apps_script.py --revisar
+      - run: node --test apps-script/pruebas/*.test.js
+      - name: Los datos inventados están al día
+        run: python3 scripts/crear_correos.py && python3 scripts/crear_entrenamiento.py && git diff --exit-code datos
+
+  api:
+    runs-on: ubuntu-latest
+    services:
+      postgres:
+        image: pgvector/pgvector:pg17
+        env: { POSTGRES_PASSWORD: prueba, POSTGRES_DB: tamiz }
+        ports: ["5432:5432"]
+        options: --health-cmd pg_isready --health-interval 5s --health-timeout 5s --health-retries 10
+    strategy:
+      fail-fast: false
+      matrix:
+        base: ["", "postgresql://postgres:prueba@localhost:5432/tamiz"]
+    name: api (${{ matrix.base && 'PostgreSQL' || 'SQLite' }})
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/setup-python@v6
+        with: { python-version: "3.13", cache: pip, cache-dependency-path: api/requirements*.txt }
+      - run: pip install -r api/requirements-dev.txt
+      - run: ruff check .
+      - run: pytest -q
+        working-directory: api
+        env: { PRUEBAS_DATABASE_URL: "${{ matrix.base }}" }
+      - run: cfn-lint infra/aws/template.yaml infra/aws/presupuesto.yaml
+
+  panel:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/setup-node@v5
+        with: { node-version: 22, cache: npm, cache-dependency-path: panel/package-lock.json }
+      - uses: actions/setup-python@v6
+        with: { python-version: "3.13", cache: pip, cache-dependency-path: api/requirements.txt }
+      - run: npm ci && npm run build
+        working-directory: panel
+      - run: pip install -r api/requirements.txt -r e2e/requirements.txt && playwright install --with-deps chromium
+      - run: pytest e2e -q
+
+  imagen:
+    runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - { nombre: demo, archivo: Dockerfile, args: "" }
+          - { nombre: completa, archivo: Dockerfile, args: "--build-arg CON_ML=1 --build-arg CON_CLAUDE=1" }
+          - { nombre: lambda, archivo: infra/aws/Dockerfile, args: "" }
+    name: imagen (${{ matrix.nombre }})
+    steps:
+      - uses: actions/checkout@v5
+      - run: docker build -f ${{ matrix.archivo }} ${{ matrix.args }} -t tamiz .
+      - name: La imagen arranca con la memoria del plan gratuito
+        if: matrix.nombre != 'lambda'
+        run: |
+          docker run -d --name t -m 512m -p 8000:8000 -e DEMO=1 -e DATABASE_URL=sqlite:////tmp/demo.db tamiz
+          curl --retry 20 --retry-delay 1 --retry-all-errors -fsS localhost:8000/health
+          curl -fsS localhost:8000/ | grep -q 'Tamiz Mail AI'
+          docker stats --no-stream t
+      - name: Claude Code está instalado y su memoria cabe
+        if: matrix.nombre == 'completa'
+        run: docker exec t claude --version && docker exec t python -c "import sklearn"
+      - name: La función responde
+        if: matrix.nombre == 'lambda'
+        run: |
+          docker run -d --name t -p 9000:8080 -e DEMO=1 -e DATABASE_URL=sqlite:////tmp/demo.db tamiz
+          sleep 5
+          curl -fsS localhost:9000/2015-03-31/functions/function/invocations -d '{"version":"2.0","rawPath":"/health","rawQueryString":"","headers":{},"isBase64Encoded":false,"requestContext":{"http":{"method":"GET","path":"/health","sourceIp":"1.1.1.1","protocol":"HTTP/1.1"}}}' | tee r.json
+          grep -q '"statusCode": *200' r.json || { docker logs t; exit 1; }

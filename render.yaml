@@ -1,0 +1,39 @@
+# Dos servicios gratuitos: la demo pública y, aparte, el servicio real.
+# Render da 750 horas gratis al mes por espacio de trabajo; duermen sin uso.
+services:
+  - type: web
+    name: tamiz-mail-ai-demo
+    runtime: docker
+    plan: free
+    region: oregon
+    healthCheckPath: /health
+    envVars:
+      - key: DEMO
+        value: "1"
+      - key: DATABASE_URL
+        value: sqlite:////tmp/demo.db
+
+  - type: web
+    name: tamiz-mail-ai
+    runtime: docker
+    plan: free
+    region: oregon
+    healthCheckPath: /health
+    autoDeploy: false
+    envVars:
+      # Los valores con sync: false se escriben en Render y no pasan por el repositorio.
+      - key: DATABASE_URL
+        sync: false
+      - key: TAMIZ_ACCOUNTS
+        sync: false
+      - key: PANEL_PASSWORD_HASH
+        sync: false
+      - key: SESSION_SECRET
+        generateValue: true
+      - key: GEMINI_API_KEY
+        sync: false
+      - key: CLAUDE_CODE_OAUTH_TOKEN
+        sync: false
+      # Cambia a "1" si usas Claude como proveedor.
+      - key: CON_CLAUDE
+        value: "0"
