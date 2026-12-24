@@ -64,6 +64,7 @@ Todo se midió con los [50 correos inventados](datos/correos_prueba.json) del re
 | Resueltos sin salir de Google | 37 de 50: 14 sensibles y 23 por reglas |
 | Detenidos antes de la IA por un control | 1 de 50 |
 | Aciertos de Claude Haiku en los que llegan a la IA | 12 de 12, con 2 enviados a revisión |
+| Claude Haiku en el servicio desplegado en Render | 11 de 12; el otro fue a revisión. Lotes de 4 correos en 4 a 6 segundos |
 | Modelo local, si solo decide con 75 % de confianza o más | 7 aciertos de 7 decididos, sobre 33 casos |
 | Modelo local, si decide siempre | 27 de 33 |
 
