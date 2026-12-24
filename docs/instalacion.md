@@ -44,7 +44,7 @@ Las tablas tienen RLS activado y ninguna política: la API pública de Supabase 
    .venv/bin/python scripts/probar_servicio.py https://TU-SERVICIO.onrender.com personal
    ```
 
-5. En cada hoja, elige **Guardar clave de la API** y pega el `secret` de esa cuenta. En Config cambia `API_URL`, `CUENTA` y `USAR_API`.
+5. En cada hoja, elige **Guardar clave de la API** y pega el `secret` de esa cuenta, completo (puede empezar por un guion); el script comprueba que el servicio lo reconoce. En Config cambia `API_URL`, `CUENTA` y `USAR_API`.
 6. Borra `.env.render`.
 
 Con Gemini, crea las claves con `python -m app.clave cuenta` y `python -m app.clave panel`, dentro de `api/`. La lista de variables está en [`.env.example`](../.env.example).

@@ -60,7 +60,7 @@ def main() -> None:
     except (llm.ErrorProveedor, KeyError) as e:
         sys.exit(f"  Claude no respondió: {e}")
 
-    secretos = {c: {"secret": secrets.token_urlsafe(48), "providers": ["claude"]} for c in cuentas}
+    secretos = {c: {"secret": secrets.token_hex(32), "providers": ["claude"]} for c in cuentas}
     lineas = {
         "DATABASE_URL": base, "CLAUDE_CODE_OAUTH_TOKEN": token,
         "TAMIZ_ACCOUNTS": json.dumps(secretos, separators=(",", ":")),

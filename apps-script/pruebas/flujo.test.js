@@ -216,3 +216,35 @@ test('RNF01: el código no tiene llamadas que borren correos', () => {
   const codigo = fs.readFileSync(path.join(__dirname, '..', 'dist', 'Tamiz.js'), 'utf8');
   assert.doesNotMatch(codigo, /moveToTrash|moveThreadsToTrash|moveMessagesToTrash|moveToSpam|Gmail\.Users|\.trash\(/);
 });
+
+test('sin servicio, las reglas siguen y lo demás queda pendiente', () => {
+  const e = conApi((ruta) => ruta === '/v1/sync' && { codigo: 401, datos: {} });
+  const texto = e.g.ejecutar();
+  assert.deepEqual(e.pedidos.map((x) => x.ruta), ['/v1/sync']);
+  assert.ok(e.filas('Registro').length > 0, 'las reglas no se aplicaron: ' + texto);
+  assert.ok(e.filas('Estado').some((f) => f[4] === 'pendiente'));
+  assert.equal(e.filas('Ejecuciones')[0][6], 1);
+});
+
+test('una clave rechazada no se guarda y conserva la anterior', () => {
+  let codigo = 401;
+  const opciones = { respuesta: 'x'.repeat(40), api: () => ({ codigo, datos: {} }) };
+  const e = crearEntorno([], opciones);
+  [['USAR_API', 'SI'], ['CUENTA', 'personal'], ['API_URL', 'https://api.example']].forEach((x) => e.configurar(...x));
+  e.props.API_CLAVE = CLAVE;
+  e.g.guardarClaveApi();
+  assert.equal(e.props.API_CLAVE, CLAVE);
+  assert.match(e.avisos.at(-1), /No se guardó/);
+  codigo = 200;
+  e.g.guardarClaveApi();
+  assert.equal(e.props.API_CLAVE, 'x'.repeat(40));
+  assert.match(e.avisos.at(-1), /comprobada/);
+});
+
+test('el asistente acepta números, correos y dominios', () => {
+  const e = crearEntorno([{ id: 1, de: 'Ana <ana@uno.example>', asunto: 'Hola', cuerpo: '' }],
+    { respuesta: '1, Beto@Dos.example @tres.example; 99, ??' });
+  e.g.asistenteProtegidos();
+  assert.deepEqual(e.filas('Protegidos').map((f) => f[0]), ['ana@uno.example', 'beto@dos.example', 'tres.example']);
+  assert.match(e.avisos.at(-1), /No entendí: 99, \?\?/);
+});

@@ -56,5 +56,10 @@ function llamarApi_(cfg, metodo, ruta, datos) {
     ultimo = 'código ' + codigo;
     if (codigo < 500 && codigo !== 429) break;
   }
+  if (ultimo === 'código 401') {
+    const error = new Error('El servicio rechazó la clave o el nombre de la cuenta (código 401).');
+    error.claveRechazada = true;
+    throw error;
+  }
   throw new Error('La API no respondió bien (' + ultimo + ')');
 }

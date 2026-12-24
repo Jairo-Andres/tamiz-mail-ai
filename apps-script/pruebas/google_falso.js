@@ -62,9 +62,15 @@ function crearEntorno(correos, opciones = {}) {
     };
   };
 
+  const avisos = [];
   const g = {
     console, URL,
     SpreadsheetApp: {
+      getUi: () => ({
+        ButtonSet: { OK: 1, OK_CANCEL: 2, YES_NO: 3 }, Button: { OK: 'ok', YES: 'si' },
+        alert: (_, texto) => { avisos.push(texto); return 'si'; },
+        prompt: () => ({ getSelectedButton: () => 'ok', getResponseText: () => opciones.respuesta }),
+      }),
       flush() {},
       getActive: () => ({ getSheetByName: (n) => libro[n] || null, insertSheet: (n) => (libro[n] = hoja()) }),
     },
@@ -100,7 +106,7 @@ function crearEntorno(correos, opciones = {}) {
   const configurar = (k, v) => g.cambiarConfig_(k, v);
   const foto = () => JSON.stringify(hilos.map((h) => [h.getId(), h._bandeja, [...h._et].sort()]));
   const filas = (n) => (libro[n] ? libro[n]._d.slice(1) : []);
-  return { g, hilos, configurar, foto, filas, props, enviados, fallos, llamadas };
+  return { g, hilos, configurar, foto, filas, props, enviados, fallos, llamadas, avisos };
 }
 
 const CORREOS = JSON.parse(fs.readFileSync(path.join(__dirname, '..', '..', 'datos', 'correos_prueba.json'), 'utf8'));

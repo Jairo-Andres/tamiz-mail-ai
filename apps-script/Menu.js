@@ -48,13 +48,29 @@ function asistenteProtegidos() {
   const ui = SpreadsheetApp.getUi();
   const r = ui.prompt('Remitentes más frecuentes',
     top.map((x, i) => (i + 1) + '. ' + x[0] + ' (' + x[1] + ')').join('\n') +
-    '\n\nEscribe los números de los que nunca se deben archivar, separados por comas. Puedes dejarlo vacío.', ui.ButtonSet.OK_CANCEL);
+    '\n\nEscribe los que nunca se deben archivar, separados por comas: el número de la lista, un correo o un dominio. Puedes dejarlo vacío.', ui.ButtonSet.OK_CANCEL);
   if (r.getSelectedButton() !== ui.Button.OK) return;
   const ya = leerFilas_('Protegidos').map((f) => String(f[0]).toLowerCase());
-  const nuevos = lista_(r.getResponseText()).map((n) => top[parseInt(n, 10) - 1]).filter(Boolean).filter((x) => !ya.includes(x[0]));
-  agregarFilas_('Protegidos', nuevos.map((x) => [x[0], 'Elegido en el asistente']));
+  const elegidos = leerElegidos_(r.getResponseText(), top.map((x) => x[0]));
+  const nuevos = elegidos.validos.filter((x) => !ya.includes(x));
+  agregarFilas_('Protegidos', nuevos.map((x) => [x, 'Elegido en el asistente']));
   PropertiesService.getScriptProperties().setProperty('ASISTENTE', 'listo');
-  avisar_(nuevos.length + ' remitentes protegidos. Puedes añadir más direcciones o dominios en la pestaña Protegidos.');
+  avisar_((nuevos.length ? 'Añadidos: ' + nuevos.join(', ') : 'No se añadió ninguno nuevo') + '.' +
+    (elegidos.ignorados.length ? '\n\nNo entendí: ' + elegidos.ignorados.join(', ') + '.' : '') +
+    '\n\nPuedes añadir más direcciones o dominios en la pestaña Protegidos.');
+}
+
+/** Acepta el número de la lista, una dirección o un dominio. */
+function leerElegidos_(texto, lista) {
+  const validos = [];
+  const ignorados = [];
+  String(texto || '').toLowerCase().split(/[\s,;]+/).filter(String).forEach((x) => {
+    const limpio = x.replace(/^[<@]+|[>.]+$/g, '');
+    const v = /^\d+$/.test(limpio) ? lista[Number(limpio) - 1] : /^([^\s@]+@)?[a-z0-9-]+(\.[a-z0-9-]+)+$/.test(limpio) ? limpio : '';
+    if (!v) ignorados.push(x);
+    else if (!validos.includes(v)) validos.push(v);
+  });
+  return { validos: validos, ignorados: ignorados };
 }
 
 function ejecutarDesdeMenu() {
@@ -121,8 +137,20 @@ function guardarClaveApi() {
   const ui = SpreadsheetApp.getUi();
   const r = ui.prompt('Clave de la API', 'Pega la clave de esta cuenta. Se guarda en las propiedades del script, no en la hoja.', ui.ButtonSet.OK_CANCEL);
   if (r.getSelectedButton() !== ui.Button.OK || r.getResponseText().trim().length < 32) return avisar_('No se guardó: la clave debe tener al menos 32 caracteres.');
-  PropertiesService.getScriptProperties().setProperty('API_CLAVE', r.getResponseText().trim());
-  avisar_('Clave guardada.');
+  const props = PropertiesService.getScriptProperties();
+  const anterior = props.getProperty('API_CLAVE');
+  props.setProperty('API_CLAVE', r.getResponseText().trim());
+  const cfg = leerConfig_();
+  if (!cfg.usarApi) return avisar_('Clave guardada. Se comprobará cuando completes USAR_API, API_URL y CUENTA en la pestaña Config.');
+  try {
+    llamarApi_(cfg, 'GET', '/v1/sync');
+    avisar_('Clave guardada y comprobada: el servicio la reconoce.');
+  } catch (e) {
+    if (!e.claveRechazada) return avisar_('Clave guardada, pero no se pudo comprobar. ' + e.message);
+    if (anterior) props.setProperty('API_CLAVE', anterior);
+    else props.deleteProperty('API_CLAVE');
+    avisar_('No se guardó. ' + e.message + ' Cópiala completa: puede empezar o terminar con un guion.');
+  }
 }
 
 function crearBorradoresDesdeMenu() {

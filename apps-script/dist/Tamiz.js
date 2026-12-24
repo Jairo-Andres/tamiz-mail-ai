@@ -605,6 +605,11 @@ function llamarApi_(cfg, metodo, ruta, datos) {
     ultimo = 'código ' + codigo;
     if (codigo < 500 && codigo !== 429) break;
   }
+  if (ultimo === 'código 401') {
+    const error = new Error('El servicio rechazó la clave o el nombre de la cuenta (código 401).');
+    error.claveRechazada = true;
+    throw error;
+  }
   throw new Error('La API no respondió bien (' + ultimo + ')');
 }
 
@@ -619,7 +624,7 @@ function ejecutar() {
     const cfg = leerConfig_();
     const ctx = nuevaEjecucion_(cfg);
     try {
-      if (cfg.usarApi) sincronizar_(ctx);
+      if (cfg.usarApi) intentarSincronizar_(ctx);
       reintentarPendientes_(ctx);
       procesarHilos_(GmailApp.getInboxThreads(0, cfg.lote), ctx);
       if (cfg.real) limpiarAcumulado_(ctx);
@@ -628,6 +633,16 @@ function ejecutar() {
     }
     return cerrarEjecucion_(ctx);
   });
+}
+
+/** Sin el servicio, las reglas siguen funcionando y lo demás queda pendiente. */
+function intentarSincronizar_(ctx) {
+  try {
+    sincronizar_(ctx);
+  } catch (e) {
+    ctx.sinApi = true;
+    ctx.errores.push(String(e && e.message || e));
+  }
 }
 
 function conCandado_(f) {
@@ -729,12 +744,13 @@ function consultarApi_(lote, ctx) {
     };
   });
   try {
+    if (ctx.sinApi) throw new Error('');
     respuesta = llamarApi_(ctx.cfg, 'POST', '/v1/classify', {
       run: { id: ctx.run, mode: ctx.cfg.real ? 'real' : 'simulacion', started_at: new Date(ctx.inicio).toISOString() },
       items: items,
     });
   } catch (e) {
-    ctx.errores.push(String(e.message || e));
+    if (!ctx.sinApi) ctx.errores.push(String(e.message || e));
     // El correo no se pierde: queda en la bandeja y se reintenta.
     items.forEach((it) => dejarPendiente_(ctx, porHash[it.thread_hash], it.thread_hash, Date.now() + 15 * 60 * 1000));
     return [];
@@ -902,7 +918,7 @@ function cerrarEjecucion_(ctx) {
     if (h.getLastRow() > 1) h.getRange(2, 1, h.getLastRow() - 1, HOJAS.Simulacion.length).clearContent();
     agregarFilas_('Simulacion', ctx.simuladas);
   }
-  if (ctx.cfg.usarApi) {
+  if (ctx.cfg.usarApi && !ctx.sinApi) {
     try {
       llamarApi_(ctx.cfg, 'POST', '/v1/actions', {
         run: {
@@ -1080,13 +1096,29 @@ function asistenteProtegidos() {
   const ui = SpreadsheetApp.getUi();
   const r = ui.prompt('Remitentes más frecuentes',
     top.map((x, i) => (i + 1) + '. ' + x[0] + ' (' + x[1] + ')').join('\n') +
-    '\n\nEscribe los números de los que nunca se deben archivar, separados por comas. Puedes dejarlo vacío.', ui.ButtonSet.OK_CANCEL);
+    '\n\nEscribe los que nunca se deben archivar, separados por comas: el número de la lista, un correo o un dominio. Puedes dejarlo vacío.', ui.ButtonSet.OK_CANCEL);
   if (r.getSelectedButton() !== ui.Button.OK) return;
   const ya = leerFilas_('Protegidos').map((f) => String(f[0]).toLowerCase());
-  const nuevos = lista_(r.getResponseText()).map((n) => top[parseInt(n, 10) - 1]).filter(Boolean).filter((x) => !ya.includes(x[0]));
-  agregarFilas_('Protegidos', nuevos.map((x) => [x[0], 'Elegido en el asistente']));
+  const elegidos = leerElegidos_(r.getResponseText(), top.map((x) => x[0]));
+  const nuevos = elegidos.validos.filter((x) => !ya.includes(x));
+  agregarFilas_('Protegidos', nuevos.map((x) => [x, 'Elegido en el asistente']));
   PropertiesService.getScriptProperties().setProperty('ASISTENTE', 'listo');
-  avisar_(nuevos.length + ' remitentes protegidos. Puedes añadir más direcciones o dominios en la pestaña Protegidos.');
+  avisar_((nuevos.length ? 'Añadidos: ' + nuevos.join(', ') : 'No se añadió ninguno nuevo') + '.' +
+    (elegidos.ignorados.length ? '\n\nNo entendí: ' + elegidos.ignorados.join(', ') + '.' : '') +
+    '\n\nPuedes añadir más direcciones o dominios en la pestaña Protegidos.');
+}
+
+/** Acepta el número de la lista, una dirección o un dominio. */
+function leerElegidos_(texto, lista) {
+  const validos = [];
+  const ignorados = [];
+  String(texto || '').toLowerCase().split(/[\s,;]+/).filter(String).forEach((x) => {
+    const limpio = x.replace(/^[<@]+|[>.]+$/g, '');
+    const v = /^\d+$/.test(limpio) ? lista[Number(limpio) - 1] : /^([^\s@]+@)?[a-z0-9-]+(\.[a-z0-9-]+)+$/.test(limpio) ? limpio : '';
+    if (!v) ignorados.push(x);
+    else if (!validos.includes(v)) validos.push(v);
+  });
+  return { validos: validos, ignorados: ignorados };
 }
 
 function ejecutarDesdeMenu() {
@@ -1153,8 +1185,20 @@ function guardarClaveApi() {
   const ui = SpreadsheetApp.getUi();
   const r = ui.prompt('Clave de la API', 'Pega la clave de esta cuenta. Se guarda en las propiedades del script, no en la hoja.', ui.ButtonSet.OK_CANCEL);
   if (r.getSelectedButton() !== ui.Button.OK || r.getResponseText().trim().length < 32) return avisar_('No se guardó: la clave debe tener al menos 32 caracteres.');
-  PropertiesService.getScriptProperties().setProperty('API_CLAVE', r.getResponseText().trim());
-  avisar_('Clave guardada.');
+  const props = PropertiesService.getScriptProperties();
+  const anterior = props.getProperty('API_CLAVE');
+  props.setProperty('API_CLAVE', r.getResponseText().trim());
+  const cfg = leerConfig_();
+  if (!cfg.usarApi) return avisar_('Clave guardada. Se comprobará cuando completes USAR_API, API_URL y CUENTA en la pestaña Config.');
+  try {
+    llamarApi_(cfg, 'GET', '/v1/sync');
+    avisar_('Clave guardada y comprobada: el servicio la reconoce.');
+  } catch (e) {
+    if (!e.claveRechazada) return avisar_('Clave guardada, pero no se pudo comprobar. ' + e.message);
+    if (anterior) props.setProperty('API_CLAVE', anterior);
+    else props.deleteProperty('API_CLAVE');
+    avisar_('No se guardó. ' + e.message + ' Cópiala completa: puede empezar o terminar con un guion.');
+  }
 }
 
 function crearBorradoresDesdeMenu() {

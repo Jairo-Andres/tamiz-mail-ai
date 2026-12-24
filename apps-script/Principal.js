@@ -9,7 +9,7 @@ function ejecutar() {
     const cfg = leerConfig_();
     const ctx = nuevaEjecucion_(cfg);
     try {
-      if (cfg.usarApi) sincronizar_(ctx);
+      if (cfg.usarApi) intentarSincronizar_(ctx);
       reintentarPendientes_(ctx);
       procesarHilos_(GmailApp.getInboxThreads(0, cfg.lote), ctx);
       if (cfg.real) limpiarAcumulado_(ctx);
@@ -18,6 +18,16 @@ function ejecutar() {
     }
     return cerrarEjecucion_(ctx);
   });
+}
+
+/** Sin el servicio, las reglas siguen funcionando y lo demás queda pendiente. */
+function intentarSincronizar_(ctx) {
+  try {
+    sincronizar_(ctx);
+  } catch (e) {
+    ctx.sinApi = true;
+    ctx.errores.push(String(e && e.message || e));
+  }
 }
 
 function conCandado_(f) {
@@ -119,12 +129,13 @@ function consultarApi_(lote, ctx) {
     };
   });
   try {
+    if (ctx.sinApi) throw new Error('');
     respuesta = llamarApi_(ctx.cfg, 'POST', '/v1/classify', {
       run: { id: ctx.run, mode: ctx.cfg.real ? 'real' : 'simulacion', started_at: new Date(ctx.inicio).toISOString() },
       items: items,
     });
   } catch (e) {
-    ctx.errores.push(String(e.message || e));
+    if (!ctx.sinApi) ctx.errores.push(String(e.message || e));
     // El correo no se pierde: queda en la bandeja y se reintenta.
     items.forEach((it) => dejarPendiente_(ctx, porHash[it.thread_hash], it.thread_hash, Date.now() + 15 * 60 * 1000));
     return [];
@@ -292,7 +303,7 @@ function cerrarEjecucion_(ctx) {
     if (h.getLastRow() > 1) h.getRange(2, 1, h.getLastRow() - 1, HOJAS.Simulacion.length).clearContent();
     agregarFilas_('Simulacion', ctx.simuladas);
   }
-  if (ctx.cfg.usarApi) {
+  if (ctx.cfg.usarApi && !ctx.sinApi) {
     try {
       llamarApi_(ctx.cfg, 'POST', '/v1/actions', {
         run: {
