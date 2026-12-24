@@ -40,15 +40,15 @@ const SENSIBLES = [
     motivo: 'Trata de salud',
     dominios: ['epssura.com', 'epssura.com.co', 'nuevaeps.com.co', 'saludtotal.com.co', 'famisanar.com.co',
       'colsanitas.com', 'epssanitas.com', 'compensarsalud.com', 'coosalud.com'],
-    remitente: /\b(eps|laboratorio clinico|hospital|clinica)\b/,
-    texto: /\bcitas? (medica|de (medicina|odontologia|control|especialista))|historia clinica|resultados? de (tu |tus |la |los )?(laboratorio|examen|examenes|biopsia)|autorizacion de servicios|(formula|orden|incapacidad) medica|diagnostico medico/,
+    remitente: /\b(eps|laboratorio clinico|hospital|clinica|psicolog\w+|odontolog\w+|optica|drogueria|farmacia|vacunacion)\b/,
+    texto: /\bcitas? (medica|de (medicina|odontologia|control|especialista))|historia clinica|resultados? de (tu |tus |la |los )?(laboratorio|examen|examenes|biopsia)|autorizacion de servicios|(formula|orden|incapacidad) medica|diagnostico medico|\btu (terapia|sesion de terapia)\b|en terapia\b|(certificado|carne|esquema) de vacuna\w*|\btus? (medicamentos?|vacunas?)\b|examen visual/,
   },
   {
     categoria: 'seguridad_cuentas',
     motivo: 'Código o aviso de seguridad de una cuenta',
     dominios: ['accounts.google.com', 'anthropic.com'],
     remitente: /<?noreply-accounts@google\.com>?$/,
-    texto: /codigo (unico )?(de|para) (\w+ ){0,2}(verificacion|seguridad|acceso|confirmacion|autenticacion|iniciar sesion)|\btu codigo( \w+){0,3}:? ?\d{4,8}\b|(verification|security|login|access|sign-in|one-time) (code|passcode|password)|\botp\b|(restablec|recuper|cambi)\w* (tu|la|su) contrasena|(reset|change) your password|nuevo inicio de sesion|inicio de sesion nuevo|new (sign-in|login)|enlace para iniciar sesion|alerta de seguridad|security alert|(ssh key|access token) (was|has been)|actividad (sospechosa|inusual)/,
+    texto: /codigo (unico )?(de|para) (\w+ ){0,2}(verificacion|seguridad|acceso|confirmacion|autenticacion|iniciar sesion)|\btu codigo( \w+){0,3}:? ?\d{4,8}\b|(verification|security|login|access|sign-in|one-time) (code|passcode|password)|\botp\b|(restablec|recuper|cambi)\w* (tu|la|su) contrasena|(reset|change) your password|nuevo inicio de sesion|inicio de sesion nuevo|new (sign-in|login)|enlace para iniciar sesion|alerta de seguridad|security alert|\btu pin\b|\bpin (de|para) \w+|codigo para (verificar|confirmar|validar|entrar|ingresar)|new sign.?in|signed? in to your|inici\w+ sesion en (un|una|tu)|reset (the|your) password|(cambiaste|cambio de|actualizaste) (tu |la )?contrasena|verify your (device|identity|email)|(ssh key|access token) (was|has been)|actividad (sospechosa|inusual)/,
   },
   {
     categoria: 'pagos_compras',
@@ -86,6 +86,31 @@ const SOLO_ALERTAS = [
   'destacados@computrabajo.com', 'alertas@computrabajo.com', 'recomendaciones@computrabajo.com',
 ];
 
+// Remitentes con los que LinkedIn entrega mensajes escritos por una persona.
+const MENSAJES_PERSONALES = [
+  'inmail-hit-reply@linkedin.com', 'hit-reply@linkedin.com', 'messages-noreply@linkedin.com', 'messaging-digest-noreply@linkedin.com',
+];
+
+/**
+ * Frases dirigidas a quien se postuló: cita, prueba, avance, rechazo u oferta.
+ * Una palabra suelta como “entrevista” no cuenta: también sale en cursos y vacantes.
+ */
+const SENAL_FUERTE = new RegExp([
+  'invit\\w+ a (una |la |tu )?(entrevista|(resolver|presentar|participar en))', '(te|lo|la) (citamos|esperamos|invitamos) (a|en|para) (una |la )?entrevista',
+  'citacion a entrevista', '(agendar|programar|coordinar|confirmar|reprogramar) (una |la |tu )?entrevista', '(quiere|quieren|queremos|quisiera|quisieramos) entrevistar\\w*',
+  '(programo|agendo|programamos|agendamos) (tu|una) entrevista', '(segunda|proxima|siguiente) entrevista', 'tu entrevista (virtual|presencial|sera|es|quedo|con)',
+  '(schedule|invite you to|invitation to) (an? |your )?(\\w+ )?interview', 'interview (availability|invitation|confirmation)',
+  'soy (el |la )?reclutador\\w*', 'un reclutador', '(fuiste|fue|has sido) preseleccionad\\w', 'te preselecciona(mos|ron)', 'preselecciono (tu|su)', 'preseleccionamos tu',
+  '(siguiente|proxima) (fase|etapa)', 'siguiente paso (es|del|sera)', 'avanzar contigo', '(quiere|queremos|quieren) (contactarte|conocerte|hablar contigo|contarte|que te unas)',
+  'participar en (un|el|nuestro) proceso', 'prueba (tecnica|psicotecnica|practica|de programacion)( \\w+){0,3} (pendiente|vence|asignad\\w)', 'te asigno una prueba', 'pruebas? por presentar',
+  'caso practico', '(coding|technical) (assessment|challenge|test)', 'invited (you )?to (take|attend|complete)', '(take|complete) (a|this|the|your) (\\w+ )?(test|assessment)',
+  'que disponibilidad tienes', '(cuentanos|confirmanos|share|confirma) (tu|your) (disponibilidad|availability)', 'cuando podemos (llamarte|hablar)', 'podemos (hablar|conversar)', '(te )?interesa (hablar|conversar)',
+  'sigues (interesad\\w|buscando)', 'aspiracion salarial', 'referencias laborales', 'validacion de referencias', 'respondio a tu (solicitud|postulacion)', 'comento tu solicitud',
+  '(carta|propuesta) (de )?(oferta|economica)', 'ofrecerte (el|un) (cargo|puesto|empleo)', 'offer letter', 'pleased to offer', 'offer you the',
+  'no (continuar|seguir|avanzar)\\w*( adelante)? (con|en) (tu|su|el|la)', 'no (ha|has|fue|fuiste|ha sido|has sido)( sido)? seleccionad\\w', 'otros? candidatos?', 'other candidates', 'not (be )?moving forward', 'move forward with other',
+  '(lamentablemente|desafortunadamente|unfortunately).{0,120}(proceso|candidat|postulaci|solicitud|application|vacante)', 'cubierto la vacante', 'finalizado el proceso',
+].join('|'));
+
 const PUBLICIDAD = /descuento|\boferta\b|\d ?% ?(de |off)|suscripcion|suscribete|\bcompra\b|date de baja|cupon/;
 
 // El asunto real lleva el nombre de la empresa en medio.
@@ -119,11 +144,15 @@ function clasificarPorReglas(correo, extras) {
   const asunto = normalizar(correo.asunto);
   const texto = asunto + ' ' + normalizar(correo.texto);
   const dominio = correo.dominio || dominioDe(correo.de);
+  // Ninguna regla, ni las propias, archiva un proceso: lo mira la IA o se queda en la bandeja.
+  const pideAtencion = haySenalFuerte(correo);
   for (const r of extras || []) {
     if (!r.domain && !r.subject_contains) continue;
     if (r.domain && !coincideDominio(dominio, normalizar(r.domain))) continue;
     if (r.subject_contains && !asunto.includes(normalizar(r.subject_contains))) continue;
-    if (!categoriaPorId(r.category)) continue;
+    const c = categoriaPorId(r.category);
+    if (!c) continue;
+    if (c.archivar && pideAtencion) return null;
     return { category: r.category, reason: 'Regla propia', source: 'regla', rule: String(r.id || '') };
   }
   for (const r of REGLAS) {
@@ -132,13 +161,23 @@ function clasificarPorReglas(correo, extras) {
     if (r.excepto && r.excepto.some((d) => coincideDominio(dominio, d))) continue;
     if (r.asunto && !r.asunto.test(asunto)) continue;
     if (r.sinPublicidad && PUBLICIDAD.test(texto)) continue;
+    if (categoriaPorId(r.categoria).archivar && pideAtencion) return null;
     return { category: r.categoria, reason: r.motivo, source: 'regla', rule: r.id };
   }
   return null;
 }
 
+/** Alguien le escribe a la persona sobre un proceso, no a una lista. */
+function haySenalFuerte(correo) {
+  const direccion = direccionDe(correo.de);
+  if (SOLO_ALERTAS.includes(direccion)) return false;
+  if (MENSAJES_PERSONALES.includes(direccion)) return true;
+  return SENAL_FUERTE.test(normalizar(correo.asunto + ' ' + String(correo.texto || '').slice(0, 3000)));
+}
+
 /** Indicio de proceso activo: si el LLM quiere archivarlo, va a revisión. */
 function hayIndicioDeProceso(correo) {
+  if (haySenalFuerte(correo)) return true;
   const dominio = correo.dominio || dominioDe(correo.de);
   const texto = normalizar(correo.asunto + ' ' + correo.texto);
   if (PUBLICIDAD.test(texto)) return false;

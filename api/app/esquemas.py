@@ -70,13 +70,23 @@ class AccionIn(Estricto):
     applied: bool
 
 
+Estado = Literal["Enviada", "En proceso", "Prueba", "Entrevista", "Oferta", "Rechazada", "Sin respuesta", "Cerrada"]
+
+
 class ActionsIn(Estricto):
     run: RunFin
+    funnel: dict[Estado, Annotated[int, Field(ge=0)]] | None = None
     decisions: list[DecisionLocal] = Field([], max_length=1000)
     actions: list[AccionIn] = Field([], max_length=2000)
 
 
+class Deshecho(Estricto):
+    run_id: RunId
+    thread_hash: Hash
+
+
 class AckIn(Estricto):
+    undone_items: list[Deshecho] = Field([], max_length=1000)
     undone_runs: list[RunId] = []
     corrections: list[int] = []
 

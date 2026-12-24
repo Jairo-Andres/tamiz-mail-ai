@@ -118,15 +118,15 @@ const SENSIBLES = [
     motivo: 'Trata de salud',
     dominios: ['epssura.com', 'epssura.com.co', 'nuevaeps.com.co', 'saludtotal.com.co', 'famisanar.com.co',
       'colsanitas.com', 'epssanitas.com', 'compensarsalud.com', 'coosalud.com'],
-    remitente: /\b(eps|laboratorio clinico|hospital|clinica)\b/,
-    texto: /\bcitas? (medica|de (medicina|odontologia|control|especialista))|historia clinica|resultados? de (tu |tus |la |los )?(laboratorio|examen|examenes|biopsia)|autorizacion de servicios|(formula|orden|incapacidad) medica|diagnostico medico/,
+    remitente: /\b(eps|laboratorio clinico|hospital|clinica|psicolog\w+|odontolog\w+|optica|drogueria|farmacia|vacunacion)\b/,
+    texto: /\bcitas? (medica|de (medicina|odontologia|control|especialista))|historia clinica|resultados? de (tu |tus |la |los )?(laboratorio|examen|examenes|biopsia)|autorizacion de servicios|(formula|orden|incapacidad) medica|diagnostico medico|\btu (terapia|sesion de terapia)\b|en terapia\b|(certificado|carne|esquema) de vacuna\w*|\btus? (medicamentos?|vacunas?)\b|examen visual/,
   },
   {
     categoria: 'seguridad_cuentas',
     motivo: 'Código o aviso de seguridad de una cuenta',
     dominios: ['accounts.google.com', 'anthropic.com'],
     remitente: /<?noreply-accounts@google\.com>?$/,
-    texto: /codigo (unico )?(de|para) (\w+ ){0,2}(verificacion|seguridad|acceso|confirmacion|autenticacion|iniciar sesion)|\btu codigo( \w+){0,3}:? ?\d{4,8}\b|(verification|security|login|access|sign-in|one-time) (code|passcode|password)|\botp\b|(restablec|recuper|cambi)\w* (tu|la|su) contrasena|(reset|change) your password|nuevo inicio de sesion|inicio de sesion nuevo|new (sign-in|login)|enlace para iniciar sesion|alerta de seguridad|security alert|(ssh key|access token) (was|has been)|actividad (sospechosa|inusual)/,
+    texto: /codigo (unico )?(de|para) (\w+ ){0,2}(verificacion|seguridad|acceso|confirmacion|autenticacion|iniciar sesion)|\btu codigo( \w+){0,3}:? ?\d{4,8}\b|(verification|security|login|access|sign-in|one-time) (code|passcode|password)|\botp\b|(restablec|recuper|cambi)\w* (tu|la|su) contrasena|(reset|change) your password|nuevo inicio de sesion|inicio de sesion nuevo|new (sign-in|login)|enlace para iniciar sesion|alerta de seguridad|security alert|\btu pin\b|\bpin (de|para) \w+|codigo para (verificar|confirmar|validar|entrar|ingresar)|new sign.?in|signed? in to your|inici\w+ sesion en (un|una|tu)|reset (the|your) password|(cambiaste|cambio de|actualizaste) (tu |la )?contrasena|verify your (device|identity|email)|(ssh key|access token) (was|has been)|actividad (sospechosa|inusual)/,
   },
   {
     categoria: 'pagos_compras',
@@ -164,6 +164,31 @@ const SOLO_ALERTAS = [
   'destacados@computrabajo.com', 'alertas@computrabajo.com', 'recomendaciones@computrabajo.com',
 ];
 
+// Remitentes con los que LinkedIn entrega mensajes escritos por una persona.
+const MENSAJES_PERSONALES = [
+  'inmail-hit-reply@linkedin.com', 'hit-reply@linkedin.com', 'messages-noreply@linkedin.com', 'messaging-digest-noreply@linkedin.com',
+];
+
+/**
+ * Frases dirigidas a quien se postuló: cita, prueba, avance, rechazo u oferta.
+ * Una palabra suelta como “entrevista” no cuenta: también sale en cursos y vacantes.
+ */
+const SENAL_FUERTE = new RegExp([
+  'invit\\w+ a (una |la |tu )?(entrevista|(resolver|presentar|participar en))', '(te|lo|la) (citamos|esperamos|invitamos) (a|en|para) (una |la )?entrevista',
+  'citacion a entrevista', '(agendar|programar|coordinar|confirmar|reprogramar) (una |la |tu )?entrevista', '(quiere|quieren|queremos|quisiera|quisieramos) entrevistar\\w*',
+  '(programo|agendo|programamos|agendamos) (tu|una) entrevista', '(segunda|proxima|siguiente) entrevista', 'tu entrevista (virtual|presencial|sera|es|quedo|con)',
+  '(schedule|invite you to|invitation to) (an? |your )?(\\w+ )?interview', 'interview (availability|invitation|confirmation)',
+  'soy (el |la )?reclutador\\w*', 'un reclutador', '(fuiste|fue|has sido) preseleccionad\\w', 'te preselecciona(mos|ron)', 'preselecciono (tu|su)', 'preseleccionamos tu',
+  '(siguiente|proxima) (fase|etapa)', 'siguiente paso (es|del|sera)', 'avanzar contigo', '(quiere|queremos|quieren) (contactarte|conocerte|hablar contigo|contarte|que te unas)',
+  'participar en (un|el|nuestro) proceso', 'prueba (tecnica|psicotecnica|practica|de programacion)( \\w+){0,3} (pendiente|vence|asignad\\w)', 'te asigno una prueba', 'pruebas? por presentar',
+  'caso practico', '(coding|technical) (assessment|challenge|test)', 'invited (you )?to (take|attend|complete)', '(take|complete) (a|this|the|your) (\\w+ )?(test|assessment)',
+  'que disponibilidad tienes', '(cuentanos|confirmanos|share|confirma) (tu|your) (disponibilidad|availability)', 'cuando podemos (llamarte|hablar)', 'podemos (hablar|conversar)', '(te )?interesa (hablar|conversar)',
+  'sigues (interesad\\w|buscando)', 'aspiracion salarial', 'referencias laborales', 'validacion de referencias', 'respondio a tu (solicitud|postulacion)', 'comento tu solicitud',
+  '(carta|propuesta) (de )?(oferta|economica)', 'ofrecerte (el|un) (cargo|puesto|empleo)', 'offer letter', 'pleased to offer', 'offer you the',
+  'no (continuar|seguir|avanzar)\\w*( adelante)? (con|en) (tu|su|el|la)', 'no (ha|has|fue|fuiste|ha sido|has sido)( sido)? seleccionad\\w', 'otros? candidatos?', 'other candidates', 'not (be )?moving forward', 'move forward with other',
+  '(lamentablemente|desafortunadamente|unfortunately).{0,120}(proceso|candidat|postulaci|solicitud|application|vacante)', 'cubierto la vacante', 'finalizado el proceso',
+].join('|'));
+
 const PUBLICIDAD = /descuento|\boferta\b|\d ?% ?(de |off)|suscripcion|suscribete|\bcompra\b|date de baja|cupon/;
 
 // El asunto real lleva el nombre de la empresa en medio.
@@ -197,11 +222,15 @@ function clasificarPorReglas(correo, extras) {
   const asunto = normalizar(correo.asunto);
   const texto = asunto + ' ' + normalizar(correo.texto);
   const dominio = correo.dominio || dominioDe(correo.de);
+  // Ninguna regla, ni las propias, archiva un proceso: lo mira la IA o se queda en la bandeja.
+  const pideAtencion = haySenalFuerte(correo);
   for (const r of extras || []) {
     if (!r.domain && !r.subject_contains) continue;
     if (r.domain && !coincideDominio(dominio, normalizar(r.domain))) continue;
     if (r.subject_contains && !asunto.includes(normalizar(r.subject_contains))) continue;
-    if (!categoriaPorId(r.category)) continue;
+    const c = categoriaPorId(r.category);
+    if (!c) continue;
+    if (c.archivar && pideAtencion) return null;
     return { category: r.category, reason: 'Regla propia', source: 'regla', rule: String(r.id || '') };
   }
   for (const r of REGLAS) {
@@ -210,13 +239,23 @@ function clasificarPorReglas(correo, extras) {
     if (r.excepto && r.excepto.some((d) => coincideDominio(dominio, d))) continue;
     if (r.asunto && !r.asunto.test(asunto)) continue;
     if (r.sinPublicidad && PUBLICIDAD.test(texto)) continue;
+    if (categoriaPorId(r.categoria).archivar && pideAtencion) return null;
     return { category: r.categoria, reason: r.motivo, source: 'regla', rule: r.id };
   }
   return null;
 }
 
+/** Alguien le escribe a la persona sobre un proceso, no a una lista. */
+function haySenalFuerte(correo) {
+  const direccion = direccionDe(correo.de);
+  if (SOLO_ALERTAS.includes(direccion)) return false;
+  if (MENSAJES_PERSONALES.includes(direccion)) return true;
+  return SENAL_FUERTE.test(normalizar(correo.asunto + ' ' + String(correo.texto || '').slice(0, 3000)));
+}
+
 /** Indicio de proceso activo: si el LLM quiere archivarlo, va a revisión. */
 function hayIndicioDeProceso(correo) {
+  if (haySenalFuerte(correo)) return true;
   const dominio = correo.dominio || dominioDe(correo.de);
   const texto = normalizar(correo.asunto + ' ' + correo.texto);
   if (PUBLICIDAD.test(texto)) return false;
@@ -262,7 +301,35 @@ const NOMBRES = ('Adriana Alba Alberto Alejandra Alejandro Alexander Alexandra A
   'Mercedes Miguel Milena Mónica Nancy Natalia Nelson Nicolás Nicole Nora Olga Omar Orlando Óscar Pablo Paola Patricia Paula ' +
   'Pedro Pilar Rafael Ramiro Ramón Raúl Ricardo Roberto Rocío Rodrigo Rosa Rubén Samuel Sandra Santiago Sara Sebastián ' +
   'Sergio Silvia Simón Sofía Sonia Susana Tatiana Teresa Tomás Valentina Valeria Vanessa Verónica Vicente Víctor Viviana ' +
-  'Wilson Ximena Yolanda Yuliana').split(' ');
+  'Wilson Ximena Yolanda Yuliana ' +
+  'Abel Abraham Adolfo Adrián Agustín Aída Alan Albeiro Aldemar Alexis Alirio Alix Alonso Amparo Anderson Ángel Angie Anyi Ariel Armida Aura Aurora ' +
+  'Bairon Benjamín Bertha Blanca Boris Brenda Carlota Celina Charles Ciro Consuelo Cristóbal Damián Danilo Danna Darío Darwin Dayana Deisy Delia Derly ' +
+  'Dilan Dora Doris Duván Duvan Edelmira Edinson Edith Eduar Edwin Efraín Elías Elkin Elsa Elvira Emanuel Emilia Emmanuel Ernesto Estefanía Estela Eugenia ' +
+  'Eva Evelyn Ezequiel Fanny Farid Federico Félix Ferney Flor Franklin Freddy Fredy Geraldine Giovanni Gisela Gladys Graciela Greta Hamilton Heidy Heiner ' +
+  'Helena Hermes Hernando Hilda Humberto Ilse Ingrid Isaac Ismael Jackson Jacobo Jader Jair Jazmín Jeferson Jefferson Jeison Jenifer Jeny Jerónimo Jhoan ' +
+  'Jhonatan Jhonier Joan Joel Johan Johanna Johnny Jonier José Josefina Josué Judith Julieth Kelly Kevin Laureano Leandro Leider Leonel Leonor Lidia Ligia ' +
+  'Lilia Lisandro Lizeth Lucero Lucía Luciana Luzmila Mabel Maicol Maira Marcelo Mariela Marina Marisol Maritza Marleny Marlon Matías Maximiliano Mayra ' +
+  'Michael Michel Mireya Miriam Moisés Myriam Nathalia Nathaly Nelly Néstor Neyla Nidia Nilson Noemí Norberto Norma Nubia Octavio Odalis Olivia Osvaldo ' +
+  'Oswaldo Paulina Piedad Priscila Raquel Rebeca Reinaldo Renata Robinson Rodolfo Rogelio Rolando Román Rosalba Rosario Roxana Salomé Salvador Saúl Shirley ' +
+  'Stefany Stella Steven Stiven Tania Tiberio Ulises Uriel Valentín Vicky Virginia Vladimir Walter Weimar Wilfer William Wilmer Yadira Yamid Yamile Yaneth ' +
+  'Yasmín Yeimy Yeison Yenny Yerson Yesenia Yesica Yesid Yineth Yurany Yurley Zoraida Zuleima Zulma').split(' ');
+
+// Con un apellido frecuente se oculta también la palabra que va antes, aunque el nombre no esté en la lista.
+const APELLIDOS_FRECUENTES = ('Acevedo Acosta Agudelo Aguilar Aguirre Álvarez Angulo Arango Arboleda Arciniegas Ardila Arias Aristizábal Ávila Ballesteros Barrera ' +
+  'Barrios Bautista Becerra Bedoya Beltrán Benavides Bermúdez Betancourt Blanco Bonilla Botero Buitrago Bustamante Caballero Cabrera Caicedo Calderón Camacho Campos ' +
+  'Cano Cárdenas Cardona Carrillo Carvajal Castaño Castellanos Castro Ceballos Chávez Contreras Córdoba Correa Cortés Cruz Cuesta Cuéllar Delgado Díaz ' +
+  'Domínguez Duarte Duque Echeverry Escobar Espinosa Espitia Estrada Fajardo Fernández Figueroa Flórez Fonseca Forero Franco Galeano Galindo Gallego Gálvez Gamboa ' +
+  'Garcés García Garzón Gaviria Gil Giraldo Gómez González Granados Guerra Guerrero Guevara Gutiérrez Guzmán Henao Hernández Herrera Hinestroza Hoyos Hurtado ' +
+  'Ibáñez Jaramillo Jiménez Ladino Lara León Londoño López Lozano Lucumí Luna Machado Marín Márquez Martínez Mejía Méndez Mendoza Meneses Mesa Molina Moncada ' +
+  'Montenegro Montoya Mora Morales Moreno Mosquera Muñoz Murcia Murillo Naranjo Narváez Navarro Navia Nieto Niño Núñez Obando Ocampo Ochoa Ordóñez Orozco Ortega Ortiz ' +
+  'Osorio Ospina Ospino Oviedo Pacheco Padilla Páez Palacio Palacios Palomeque Palomino Pardo Parra Patiño Pedraza Peña Peñaloza Perdomo Perea Pérez Pineda Pinto Pinzón ' +
+  'Plata Polanco Posada Prieto Pulido Quiñones Quintero Quiroga Ramírez Ramos Rendón Rentería Restrepo Reyes Riascos Rincón Ríos Riquelme Rivas Rivera Roa Robles ' +
+  'Rodríguez Rojas Roldán Romero Rosero Rueda Ruiz Salamanca Salas Salazar Salcedo Salgado Salinas Sánchez Sandoval Santos Sarmiento Sepúlveda Serrano Sierra Silva ' +
+  'Solano Solarte Sosa Soto Suárez Tapias Tobón Toro Torres Tovar Trujillo Uribe Urrego Valderrama Valencia Vallejo Varela Vargas Vásquez Vega Velandia Velásquez ' +
+  'Vélez Vera Vergara Viáfara Villa Villalobos Villamizar Villegas Yepes Zambrano Zapata Zuluaga').split(' ');
+
+// Lo que un aviso dice que hizo alguien: “Fulana Pérez te envió un mensaje”.
+const HACE_ALGO = '(?:te (?:envi|invit|mencion|escrib|recomend|compart)|quiere (?:conectar|contactar)|reaccion|coment|public|nos (?:compart|recomend)|ha (?:enviad|publicad|compartid)|sent you|commented|reacted|wants to|invited you)';
 
 const L = '\\p{L}';
 const CAP = '\\p{Lu}[\\p{L}’\'-]+';
@@ -318,6 +385,8 @@ function enmascarar(texto, opciones) {
   }
   // Nombre frecuente y hasta tres apellidos.
   t = cambiar(t, new RegExp('(?<!' + L + ')(?:' + variantesNombre_(NOMBRES) + ')(?!' + L + ')' + APELLIDOS, 'gu'), 'PERSONA');
+  t = cambiar(t, new RegExp('(?<!' + L + ')(?:' + CAP + '[ \\t]+){1,3}(?:' + variantesNombre_(APELLIDOS_FRECUENTES) + ')(?!' + L + ')(?:[ \\t]+' + CAP + ')?', 'gu'), 'PERSONA');
+  t = t.replace(new RegExp('(?<!' + L + ')(' + CAP + '(?:[ \\t]+' + CAP + '){1,3})(?=[ \\t]+' + HACE_ALGO + ')', 'gu'), (m) => poner('PERSONA', m));
   // Saludos, tratamientos y presentaciones: el nombre viene después.
   t = t.replace(new RegExp('((?<!' + L + ')(?:[Hh]ola|HOLA|[Ee]stimad[oa]|[Aa]preciad[oa]|[Qq]uerid[oa]|[Ss]e[ñn]ora?|[Ss]ra?\\.|[Dd]ra?\\.|[Mm]i nombre es|[Mm]e llamo|[Hh]i|[Dd]ear)[,:]?[ \\t]+)(' + CAP + APELLIDOS + ')', 'gu'),
     (m, antes, nombre) => antes + poner('PERSONA', nombre));
@@ -346,8 +415,10 @@ function restaurar(texto, mapa) {
 function nombreRemitente(remitente) {
   const visible = String(remitente || '').replace(/<[^<>]*>\s*$/, '').replace(/["']/g, '').trim();
   const primera = normalizar(visible.split(/\s+/)[0]);
-  const esPersona = NOMBRES.some((n) => normalizar(n) === primera);
-  return esPersona ? [visible].concat(visible.split(/\s+/)) : [];
+  const palabras = visible.split(/\s+/);
+  const esta = (lista, p) => lista.some((n) => normalizar(n) === normalizar(p));
+  const esPersona = NOMBRES.some((n) => normalizar(n) === primera) || palabras.slice(1).some((p) => esta(APELLIDOS_FRECUENTES, p));
+  return esPersona ? [visible].concat(palabras) : [];
 }
 
 /** Lo único que puede salir de Google: asunto y fragmento, ya enmascarados. */
@@ -365,9 +436,11 @@ const HOJAS = {
   Config: ['Clave', 'Valor', 'Qué hace'],
   Protegidos: ['Dirección o dominio', 'Nota'],
   Reglas: ['Dominio', 'El asunto contiene', 'Categoría (id)', 'Activa (SI/NO)'],
+  Postulaciones: ['Empresa', 'Cargo', 'Estado', 'Siguiente paso', 'Enviada', 'Última novedad', 'Entrevista', 'Añadir al calendario', 'Canal',
+    'Abrir', 'Notas', 'Estado leído', 'Hilos'],
   Simulacion: ['Fecha', 'Remitente', 'Asunto', 'Categoría', 'Qué haría', 'Origen', 'Motivo', 'Abrir'],
   Registro: ['Fecha', 'Ejecución', 'Hilo', 'Hash', 'Remitente', 'Asunto', 'Categoría', 'Origen', 'Motivo', 'Prioridad',
-    'Etiqueta puesta', 'Etiquetas quitadas', 'Archivado', 'Situación'],
+    'Etiqueta puesta', 'Etiquetas quitadas', 'Archivado', 'Situación', 'Limpieza'],
   Estado: ['Hilo', 'Hash', 'Último mensaje', 'Categoría', 'Situación', 'Reintentar desde'],
   Ejecuciones: ['Ejecución', 'Inicio', 'Fin', 'Modo', 'Revisados', 'Saltados', 'Errores', 'Detalle'],
 };
@@ -380,6 +453,8 @@ const CONFIG_INICIAL = [
   ['EXCLUIR', 'practicante, pasante, aprendiz, practicas', 'Alertas de empleo que no entran al resumen'],
   ['RESUMEN_DIARIO', 'SI', 'Envía un resumen a tu propio correo'],
   ['HORA_RESUMEN', '7', 'Hora del resumen, de 0 a 23'],
+  ['DIAS_SIN_RESPUESTA', '21', 'Días sin novedades para marcar una postulación como Sin respuesta'],
+  ['DIAS_RECORDAR', '2', 'Días para recordarte un proceso que no has respondido'],
   ['USAR_API', 'NO', 'SI para consultar la API lo que las reglas no resuelven'],
   ['API_URL', '', 'Por ejemplo https://tu-servicio.onrender.com'],
   ['CUENTA', '', 'Nombre de esta cuenta en la API'],
@@ -400,8 +475,35 @@ function hoja_(nombre) {
     } catch (e) {
       console.warn('No se pudo dar formato a ' + nombre + ': ' + e.message); // Sin diseño también funciona.
     }
+  } else if (!COLUMNAS_AL_DIA[nombre]) {
+    completarColumnas_(h, nombre);
   }
+  COLUMNAS_AL_DIA[nombre] = true;
   return h;
+}
+
+const COLUMNAS_AL_DIA = {}; // Dura una ejecución.
+
+/** Las hojas de versiones anteriores ganan las columnas nuevas, siempre al final. */
+function completarColumnas_(h, nombre) {
+  const titulos = HOJAS[nombre];
+  const faltan = titulos.length - h.getMaxColumns();
+  if (faltan > 0) h.insertColumnsAfter(h.getMaxColumns(), faltan);
+  if (h.getRange(1, titulos.length, 1, 1).getValues()[0][0] === '') h.getRange(1, 1, 1, titulos.length).setValues([titulos]);
+}
+
+/** Añade las opciones nuevas a una hoja ya creada, sin tocar los valores que tiene. */
+function completarConfig_() {
+  const hay = leerFilas_('Config').map((f) => String(f[0]).trim());
+  const nuevas = CONFIG_INICIAL.filter((c) => !hay.includes(c[0]));
+  if (!nuevas.length) return;
+  const primera = agregarFilas_('Config', nuevas);
+  try {
+    const h = hoja_('Config');
+    h.getRange(primera - 1, 1, 1, 3).copyTo(h.getRange(primera, 1, nuevas.length, 3), { formatOnly: true });
+  } catch (e) {
+    console.warn('No se pudo dar formato a las opciones nuevas: ' + e.message);
+  }
 }
 
 /** Un asunto que empieza por = no debe convertirse en fórmula. */
@@ -442,6 +544,8 @@ function leerConfig_() {
     excluir: lista_(v.EXCLUIR),
     resumen: si('RESUMEN_DIARIO'),
     horaResumen: Math.min(Math.max(parseInt(v.HORA_RESUMEN, 10) || 0, 0), 23),
+    diasSinRespuesta: Math.max(parseInt(v.DIAS_SIN_RESPUESTA, 10) || 21, 1),
+    diasRecordar: Math.max(parseInt(v.DIAS_RECORDAR, 10) || 2, 1),
     usarApi: si('USAR_API') && !!v.API_URL && !!v.CUENTA,
     apiUrl: v.API_URL.replace(/\/+$/, ''),
     cuenta: v.CUENTA,
@@ -495,8 +599,9 @@ const FORMATO = {
   Config: { pestana: '#16314d', anchos: [160, 300, 460] },
   Protegidos: { pestana: '#00b893', anchos: [300, 300] },
   Reglas: { pestana: '#00b893', anchos: [230, 230, 230, 130] },
+  Postulaciones: { pestana: '#00b893', anchos: [190, 220, 120, 260, 110, 120, 140, 150, 160, 110, 260, 110, 160], fechas: [7], dias: [5, 6], recortar: true, ocultas: [12, 2] },
   Simulacion: { pestana: '#f1a600', anchos: [130, 260, 330, 180, 180, 100, 330, 100], fechas: [1], recortar: true },
-  Registro: { pestana: '#247cdf', anchos: [150, 150, 150, 150, 260, 260, 150, 150, 300, 150, 150, 150, 150, 150], fechas: [1], recortar: true },
+  Registro: { pestana: '#247cdf', anchos: [150, 150, 150, 150, 260, 260, 150, 150, 300, 150, 150, 150, 150, 150, 150], fechas: [1], recortar: true },
   Estado: { pestana: '#99a5b2', anchos: [160, 160, 160, 160, 160, 160], recortar: true },
   Ejecuciones: { pestana: '#99a5b2', anchos: [140, 140, 140, 140, 100, 100, 100, 400], fechas: [2, 3], recortar: true },
 };
@@ -517,6 +622,9 @@ function darFormato_(h, nombre) {
   h.getRange(1, 1, 1, columnas).setFontSize(11).setFontWeight('bold').setFontColor('#ffffff');
   if (f.recortar) todo.setWrapStrategy(SpreadsheetApp.WrapStrategy.CLIP);
   (f.fechas || []).forEach((c) => cuerpo(c).setNumberFormat('dd/mm/yyyy hh:mm').setHorizontalAlignment('left'));
+
+  (f.dias || []).forEach((c) => cuerpo(c).setNumberFormat('dd/mm/yyyy').setHorizontalAlignment('left'));
+  if (f.ocultas) h.hideColumns(f.ocultas[0], f.ocultas[1]);
 
   const lista = (rango, valores) => rango.setDataValidation(
     SpreadsheetApp.newDataValidation().requireValueInList(valores, true).setAllowInvalid(false).build());
@@ -539,6 +647,12 @@ function darFormato_(h, nombre) {
   } else if (nombre === 'Reglas') {
     lista(cuerpo(3), CATEGORIAS.map((c) => c.id));
     lista(cuerpo(4), ['SI', 'NO']);
+  } else if (nombre === 'Postulaciones') {
+    lista(cuerpo(3), ESTADOS);
+    const estado = (texto, color) => resaltar(nueva().whenTextEqualTo(texto), cuerpo(3), color);
+    h.setConditionalFormatRules([
+      estado('Entrevista', COLOR.verde), estado('Oferta', COLOR.verde), estado('Prueba', COLOR.ambar), estado('En proceso', COLOR.ambar),
+      estado('Rechazada', COLOR.rojo)]);
   } else if (nombre === 'Simulacion') {
     h.setConditionalFormatRules([
       resaltar(nueva().whenTextEqualTo(categoriaPorId('proceso_activo').nombre), cuerpo(4), COLOR.verde),
@@ -603,14 +717,21 @@ function aplicar_(hilo, plan, cache) {
 
 /** Deshace una ejecución completa. Repetirlo no cambia nada más. */
 function deshacerEjecucion_(run) {
+  return deshacerFilas_((f) => f[1] === run, Infinity);
+}
+
+/** Va de lo último a lo primero. Al llegar al límite de tiempo dice cuántas quedan. */
+function deshacerFilas_(quiere, limite) {
   const filas = leerFilas_('Registro');
   const estado = leerEstado_();
   const cache = {};
   const hechos = [];
   const errores = [];
+  let quedan = 0;
   for (let i = filas.length - 1; i >= 0; i--) {
     const f = filas[i];
-    if (f[1] !== run || (f[13] !== 'aplicada' && f[13] !== 'planeada')) continue;
+    if (!quiere(f) || (f[13] !== 'aplicada' && f[13] !== 'planeada')) continue;
+    if (Date.now() > limite) { quedan++; continue; }
     try {
       const hilo = GmailApp.getThreadById(f[2]);
       if (hilo) {
@@ -622,12 +743,12 @@ function deshacerEjecucion_(run) {
       const e = estado[f[2]];
       // Queda marcado para que la siguiente ejecución no repita lo deshecho.
       if (e) guardarEstado_(estado, [Object.assign({}, e, { id: f[2], situacion: 'deshecho', reintentar: '' })]);
-      hechos.push({ thread_hash: f[3], archived: f[12] === 'SI' });
+      hechos.push({ run_id: f[1], thread_hash: f[3], archived: f[12] === 'SI' });
     } catch (err) {
       errores.push(String(err && err.message || err));
     }
   }
-  return { hechos: hechos, errores: errores };
+  return { hechos: hechos, errores: errores, quedan: quedan };
 }
 
 /** Cliente de la API. Cada petición va firmada con la clave de esta cuenta. */
@@ -696,6 +817,287 @@ function llamarApi_(cfg, metodo, ruta, datos) {
   throw new Error('La API no respondió bien (' + ultimo + ')');
 }
 
+/**
+ * Seguimiento de postulaciones en la hoja privada. La empresa, el cargo y las
+ * fechas se leen aquí y no salen de Google: la API solo recibe cuántas hay en cada estado.
+ */
+
+const ESTADOS = ['Enviada', 'En proceso', 'Prueba', 'Entrevista', 'Oferta', 'Rechazada', 'Sin respuesta', 'Cerrada'];
+const ESTADO_DE_ETAPA = { enviada: 'Enviada', en_proceso: 'En proceso', prueba: 'Prueba', entrevista: 'Entrevista', oferta: 'Oferta', rechazo: 'Rechazada' };
+const SIN_EMPRESA = '(por completar)';
+const FINALES = ['Rechazada', 'Cerrada'];
+// Posición de cada columna en HOJAS.Postulaciones.
+const P = { empresa: 0, cargo: 1, estado: 2, paso: 3, enviada: 4, novedad: 5, entrevista: 6, agenda: 7, canal: 8, abrir: 9, notas: 10, leido: 11, hilos: 12 };
+
+// Portales y programas de selección: el dominio no es el de la empresa.
+const INTERMEDIARIOS = PORTALES_EMPLEO.concat(['greenhouse.io', 'lever.co', 'myworkday.com', 'workday.com', 'ashbyhq.com', 'teamtailor-mail.com',
+  'smartrecruiters.com', 'workable.com', 'bamboohr.com', 'icims.com', 'breezy.hr', 'hackerrankforwork.com', 'hackerrank.com', 'codility.com', 'calendly.com',
+  'google.com', 'zoom.us', 'microsoft.com', 'glassdoor.com', 'gmail.com', 'outlook.com', 'hotmail.com', 'yahoo.com', 'icloud.com']);
+const PALABRAS_GENERICAS = /^(talento|humano|humana|seleccion|gestion|recursos|humanos|rrhh|rh|hr|people|ops|reclutamiento|recruiting|careers|equipo|oficina|de|jobs|empleo|empleos|trabajo|no|reply|team|referidos|notificaciones|contratacion)$/;
+
+const EMP_ = "[\\p{Lu}\\d][\\p{L}\\d&'’-]*(?:\\.[\\p{L}\\d]+)*(?:[ \\t]+(?:(?:de|del|la|los|las|y|&)[ \\t]+)?[\\p{Lu}\\d][\\p{L}\\d&'’-]*(?:\\.[\\p{L}\\d]+)*){0,4}";
+const FIN_EMP_ = '(?![\\p{L}\\d]|[ \\t]+[\\p{Lu}]|[ \\t]+(?:at|en) )';
+const FIN_ROL_ = '(?=[ \\t]+(?:en|at|con|del|de la|se|fue|para|por|role|position|challenge|requested|urgente)(?![\\p{L}])|[.,;:!?¿¡·|)\\n](?![\\p{Lu}]{2})|[ \\t]+[-·]|$)';
+const ROL_ = "([\\p{Lu}.][\\p{L}\\d.+#/&' -]{1,60}?)" + FIN_ROL_;
+const u_ = (t) => new RegExp(t, 'u');
+
+// De lo más claro a lo más general: vale el primero que encaje.
+const LEER_EMPRESA = [
+  '[Ll]a empresa (' + EMP_ + ')',
+  '(?:solicitud|postulación|candidatura|hoja de vida|CV) (?:se envió |fue enviada )?a (' + EMP_ + ')' + FIN_EMP_,
+  '(?:application|application was sent|submitted|applying|apply|elementos) (?:to|a) (' + EMP_ + ')' + FIN_EMP_,
+  '(?:reclutador|reclutadora|equipo técnico|parte|equipo|líder|bolsa de empleo) de (?:la )?(' + EMP_ + ')',
+  '(?:mensaje de|Prueba para|conversación inicial) (' + EMP_ + ')',
+  '^[^\\n]* [-–] (' + EMP_ + ')\\s*(?:\\n|$)',
+  '^(' + EMP_ + ') [-–] ',
+  '(' + EMP_ + ') (?:te (?:asignó|escribió|espera|invitó)|preseleccionó|programó|invited you|comparte|quiere (?:entrevistarte|conocerte|contactarte)|ha finalizado|revisó tu)',
+  '(?:cargo|vacante|proceso|puesto|rol|solicitud|contratación|entrevista|equipo|postularte|unas|unirte|interés|esperamos|necesitas|trabajar)[^.\\n]{0,70}? (?:en|a|con) (' + EMP_ + ')' + FIN_EMP_,
+  '(?:^|[ .\\n])[Ee]n (' + EMP_ + ') (?:busca|necesita|tenemos|queremos|estamos|quieren)',
+  '[ \\n](?:at|from|en|para|with) (' + EMP_ + ')' + FIN_EMP_,
+];
+
+const LEER_CARGO = [
+  '(?:[Cc]argo|[Rr]ol|[Pp]uesto|[Vv]acante|[Pp]rueba técnica)(?: (?:de|para|como))?:? ' + ROL_,
+  '(?:[Tt]e (?:has )?postula(?:ste|do) a(?: la oferta)?|[Pp]ostulación a|[Ss]olicitud para|[Ss]olicitud enviada:|[Aa]plicaste al?|escribió sobre|contactarte por|[Cc]itación a entrevista|[Cc]arta oferta|[Ii]nvitación(?: a entrevista)?:(?: Entrevista)?) ' + ROL_,
+  '(?:position of|application for|[Aa]pplication:|applying (?:to|for)|interest in the|for the|to attend the|hiring team for|availability for) ' + ROL_,
+  '(?:un[ao]?|como|empleo|(?:candidatura|perfil|programación|presente|contactarte|selección|candidatos|inscripción|envié|propuesta) para|(?:proceso|técnico|entrevista) de|se ajusta a|proceso) ' + ROL_,
+  '[ \\n](?:para|for) ' + ROL_ + '(?=[ \\t]+(?:en|at) )',
+  '\\n' + ROL_ + '(?=[ \\t]+(?:en|at|de) |[ \\t]+·)',
+];
+
+const MESES = { ene: 0, feb: 1, mar: 2, abr: 3, may: 4, jun: 5, jul: 6, ago: 7, sep: 8, set: 8, oct: 9, nov: 10, dic: 11, jan: 0, apr: 3, aug: 7, dec: 11 };
+
+function primeraCoincidencia_(patrones, texto, valida) {
+  for (const p of patrones) {
+    const m = texto.match(u_(p));
+    const v = m && m[1].trim().replace(/[ .,;:-]+$/, '');
+    if (v && valida(v)) return v;
+  }
+  return '';
+}
+
+/** Empresa según el texto; si no la dice, según quién escribe. */
+function leerEmpresa_(correo, texto, cargo) {
+  const generica = (t) => normalizar(t).split(' ').every((x) => PALABRAS_GENERICAS.test(x));
+  // Lugares y palabras sueltas que también empiezan por mayúscula.
+  const portal = /^(linkedin|computrabajo|magneto|elempleo|indeed|google|gmail|zoom|teams)\b/;
+  const valida = (v) => v.length > 1 && !(cargo && normalizar(cargo).startsWith(normalizar(v))) && !generica(v) && !portal.test(normalizar(v)) && !/^(tu|el|la|un|una|the|our|this|hola|colombia|bogota|medellin|cali|barranquilla|cartagena|google meet|zoom|teams|enero|lunes|martes)$/.test(normalizar(v));
+  const leida = primeraCoincidencia_(LEER_EMPRESA, texto, valida);
+  if (leida) return leida;
+  const dominio = correo.dominio || dominioDe(correo.de);
+  if (INTERMEDIARIOS.some((d) => coincideDominio(dominio, d))) return '';
+  const visible = String(correo.de || '').replace(/<[^<>]*>\s*$/, '').replace(/["']/g, '').trim();
+  const util = visible.split(/\s+/).filter((x) => !PALABRAS_GENERICAS.test(normalizar(x))).join(' ');
+  if (util && util !== visible && valida(util)) return util;
+  const base = dominio.split('.')[0];
+  return base ? base.charAt(0).toUpperCase() + base.slice(1) : '';
+}
+
+/** Quita lo citado de mensajes anteriores: contaría una etapa que ya pasó. */
+function sinCitas_(texto) {
+  return String(texto || '').split(/\n\s*(?:>|El .{5,120} escribi[oó]:|On .{5,120} wrote:|-{3,} ?(?:Mensaje original|Original Message))/)[0].slice(0, 3000);
+}
+
+/** Manda el mensaje; el asunto de una conversación puede ser de una etapa anterior. */
+function leerEtapa(correo) {
+  const cuerpo = sinCitas_(correo.texto);
+  const delCuerpo = etapaDe_(normalizar(cuerpo));
+  return delCuerpo === 'en_proceso' ? etapaDe_(normalizar(correo.asunto + ' . ' + cuerpo)) : delCuerpo;
+}
+
+function etapaDe_(t) {
+  if (/no (continuar|seguir|avanzar)\w*( adelante)? (con|en) (tu|su|el|la)|no (ha|has|fue|fuiste)( sido)? seleccionad|decidio no continuar|otros? candidatos?|otro perfil|other candidates|not (be )?moving forward|cubierto la vacante/.test(t)) return 'rechazo';
+  if (/carta (de )?oferta|ofrecerte (el|un) (cargo|puesto|empleo)|offer letter|(pleased|excited|happy) to offer|offer you the|propuesta economica|bienvenid\w al equipo/.test(t)) return 'oferta';
+  if (/prueba (tecnica|psicotecnica|practica|de programacion)|pruebas? por presentar|(coding|technical) (assessment|challenge|test)|(take|attend|complete) (a|the|this) (\w+ )?(test|challenge|assessment)|caso practico|reto tecnico|test link/.test(t)) return 'prueba';
+  if (/\bentrevist\w*|\binterview\b|quiere conocerte|te invit\w+ a una reunion/.test(t)) return 'entrevista';
+  return 'en_proceso';
+}
+
+/** Fecha y hora escritas en el mensaje. Sin hora clara no propone nada. */
+function leerCita(texto, recibido) {
+  const t = normalizar(texto);
+  const m = t.match(/\b(\d{1,2}) (?:de )?(ene|feb|mar|abr|may|jun|jul|ago|sep|set|oct|nov|dic|jan|apr|aug|dec)[a-z]*\.?(?: (?:de |del )?(\d{4}))?(.{0,40})/);
+  if (!m) return null;
+  const h = m[4].match(/(?:^|[^\d])(\d{1,2})(?::(\d{2}))? ?(a\.? ?m|p\.? ?m)?(?![\d%])/);
+  if (!h || !(h[2] || h[3])) return null;
+  let hora = Number(h[1]);
+  if (h[3] && h[3][0] === 'p' && hora < 12) hora += 12;
+  if (h[3] && h[3][0] === 'a' && hora === 12) hora = 0;
+  if (!h[3] && hora < 7) hora += 12; // “a las 3:00” sin más es por la tarde.
+  if (hora > 23) return null;
+  const base = new Date(recibido || Date.now());
+  const armar = (anio) => new Date(anio, MESES[m[2]], Number(m[1]), hora, Number(h[2] || 0));
+  let f = armar(m[3] ? Number(m[3]) : base.getFullYear());
+  if (!m[3] && f.getTime() < base.getTime() - 24 * 60 * 60 * 1000) f = armar(base.getFullYear() + 1);
+  return f.getDate() === Number(m[1]) ? f : null;
+}
+
+/** Qué dice un correo de proceso o de postulación. Función pura. */
+function leerPostulacion(correo, categoria) {
+  const texto = String(correo.asunto || '') + '\n' + sinCitas_(correo.texto).slice(0, 1500);
+  const etapa = categoria === 'postulaciones_enviadas' ? 'enviada' : leerEtapa(correo);
+  const palabra = (v) => !/^(junio|enero|tu|el|la|hola|google)$/.test(normalizar(v)) && v.length > 2;
+  let cargo = primeraCoincidencia_(LEER_CARGO, texto, palabra);
+  const empresa = leerEmpresa_(correo, texto, cargo);
+  // “Analista de datos Empresa Uno”: el cargo no lleva la empresa pegada.
+  if (empresa && cargo.endsWith(' ' + empresa)) cargo = cargo.slice(0, -empresa.length).trim();
+  return {
+    empresa: empresa,
+    cargo: cargo,
+    etapa: etapa,
+    cita: etapa === 'entrevista' ? leerCita(texto, correo.fecha) : null,
+  };
+}
+
+function claveEmpresa_(t) {
+  return normalizar(t).replace(/\b(s\.? ?a\.? ?s|s\.? ?a|ltda|inc|llc|corp)\b\.?/g, '').replace(/[^a-z0-9]+/g, '');
+}
+
+function mismoCargo_(a, b) {
+  const x = normalizar(a);
+  const y = normalizar(b);
+  return !x || !y || x.includes(y) || y.includes(x);
+}
+
+/** La misma conversación, o la misma empresa con un cargo compatible. */
+function buscarPostulacion_(filas, id, leido) {
+  const porHilo = filas.findIndex((f) => lista_(f[P.hilos]).includes(id));
+  if (porHilo >= 0) return porHilo;
+  const clave = claveEmpresa_(leido.empresa);
+  if (!clave) return -1;
+  for (let i = filas.length - 1; i >= 0; i--) {
+    if (leido.etapa === 'enviada' && FINALES.includes(filas[i][P.estado])) continue; // Se postuló otra vez.
+    if (claveEmpresa_(filas[i][P.empresa]) === clave && mismoCargo_(filas[i][P.cargo], leido.cargo)) return i;
+  }
+  return -1;
+}
+
+/** Un estado que escribió la persona no se cambia: el nuevo queda como sugerencia. */
+function actualizarPostulacion_(f, id, correo, leido) {
+  const nuevo = ESTADO_DE_ETAPA[leido.etapa];
+  const esReciente = correo.fecha >= aMs_(f[P.novedad]);
+  const manual = String(f[P.estado]) !== String(f[P.leido]);
+  const actual = String(f[P.leido] || 'Enviada');
+  const rango = (e) => (e === 'Sin respuesta' ? 0 : ESTADOS.indexOf(e));
+  const avanza = rango(nuevo) > rango(actual);
+  if (!f[P.empresa] || f[P.empresa] === SIN_EMPRESA) f[P.empresa] = leido.empresa || SIN_EMPRESA;
+  f[P.cargo] = f[P.cargo] || leido.cargo;
+  if (leido.etapa === 'enviada' && (!f[P.enviada] || correo.fecha < aMs_(f[P.enviada]))) f[P.enviada] = new Date(correo.fecha);
+  // Un correo viejo que se lee después puede completar datos, pero no hacer retroceder el proceso.
+  if (nuevo !== actual && avanza && (esReciente || !FINALES.includes(actual)) || (esReciente && actual === 'Rechazada' && leido.etapa !== 'enviada' && nuevo !== actual)) {
+    f[P.leido] = nuevo;
+    if (manual) f[P.paso] = 'El correo dice: ' + nuevo;
+    else {
+      f[P.estado] = nuevo;
+      f[P.paso] = PASO[nuevo] || '';
+    }
+  }
+  if (leido.cita && (esReciente || !f[P.entrevista])) ponerCita_(f, leido.cita);
+  if (esReciente) {
+    f[P.novedad] = new Date(correo.fecha);
+    f[P.abrir] = enlace_(id);
+  }
+  f[P.hilos] = [...new Set(lista_(f[P.hilos]).concat(id))].slice(-20).join(', ');
+  return f;
+}
+
+const PASO = {
+  Enviada: '', 'En proceso': 'Responder a la empresa', Prueba: 'Presentar la prueba', Entrevista: 'Confirmar y preparar la entrevista',
+  Oferta: 'Revisar la oferta', 'Sin respuesta': 'Escribir para preguntar o cerrarla',
+};
+
+function aMs_(v) {
+  const n = v ? new Date(v).getTime() : 0;
+  return isNaN(n) ? 0 : n;
+}
+
+/** Enlace que abre Google Calendar con el evento escrito: se guarda solo si la persona lo confirma. */
+function ponerCita_(f, cita) {
+  const dos = (n) => ('0' + n).slice(-2);
+  const sello = (d) => '' + d.getFullYear() + dos(d.getMonth() + 1) + dos(d.getDate()) + 'T' + dos(d.getHours()) + dos(d.getMinutes()) + '00';
+  f[P.entrevista] = cita;
+  f[P.agenda] = 'https://calendar.google.com/calendar/render?action=TEMPLATE&text=' +
+    encodeURIComponent('Entrevista: ' + (f[P.empresa] || 'empresa') + (f[P.cargo] ? ' (' + f[P.cargo] + ')' : '')) +
+    '&dates=' + sello(cita) + '/' + sello(new Date(cita.getTime() + 60 * 60 * 1000));
+}
+
+/** Recibe lo que ya se aplicó en Gmail. Un fallo aquí no afecta al orden del correo. */
+function anotarPostulaciones_(items, ctx) {
+  const utiles = items.filter((x) => ['proceso_activo', 'postulaciones_enviadas'].includes(x.decision.category) &&
+    x.decision.source !== 'sensible' && x.decision.rule !== 'computrabajo-encuesta');
+  if (!utiles.length) return;
+  try {
+    const filas = leerFilas_('Postulaciones');
+    const previas = filas.length;
+    const tocadas = {};
+    utiles.forEach((x) => {
+      const leido = leerPostulacion(x.correo, x.decision.category);
+      let i = buscarPostulacion_(filas, x.correo.id, leido);
+      if (i < 0) {
+        const estado = ESTADO_DE_ETAPA[leido.etapa];
+        const f = HOJAS.Postulaciones.map(() => '');
+        f[P.empresa] = leido.empresa || SIN_EMPRESA;
+        f[P.cargo] = leido.cargo;
+        f[P.estado] = f[P.leido] = estado;
+        f[P.paso] = PASO[estado] || '';
+        f[P.canal] = x.correo.dominio;
+        i = filas.push(f) - 1;
+      }
+      actualizarPostulacion_(filas[i], x.correo.id, x.correo, leido);
+      tocadas[i] = true;
+    });
+    const h = hoja_('Postulaciones');
+    Object.keys(tocadas).map(Number).filter((i) => i < previas)
+      .forEach((i) => h.getRange(i + 2, 1, 1, HOJAS.Postulaciones.length).setValues([filas[i].map(celdaSegura_)]));
+    agregarFilas_('Postulaciones', filas.slice(previas));
+  } catch (e) {
+    ctx.errores.push('Postulaciones: ' + String(e && e.message || e));
+  }
+}
+
+/** Marca lo que lleva demasiados días sin novedades. Devuelve cuántas cambió. */
+function marcarSinRespuesta_(cfg, ahora) {
+  let n = 0;
+  leerFilas_('Postulaciones').forEach((f, i) => {
+    if (f[P.estado] !== 'Enviada' || f[P.leido] !== 'Enviada' || !f[P.novedad]) return;
+    if (ahora - aMs_(f[P.novedad]) < cfg.diasSinRespuesta * 24 * 60 * 60 * 1000) return;
+    hoja_('Postulaciones').getRange(i + 2, P.estado + 1, 1, 2).setValues([['Sin respuesta', PASO['Sin respuesta']]]);
+    hoja_('Postulaciones').getRange(i + 2, P.leido + 1, 1, 1).setValues([['Sin respuesta']]);
+    n++;
+  });
+  return n;
+}
+
+/** Solo cantidades por estado: ni empresas ni cargos. */
+function contarPostulaciones_() {
+  const cuenta = {};
+  leerFilas_('Postulaciones').forEach((f) => { if (ESTADOS.includes(f[P.estado])) cuenta[f[P.estado]] = (cuenta[f[P.estado]] || 0) + 1; });
+  return cuenta;
+}
+
+/** Procesos cuyo último mensaje no es tuyo, siguen en la bandeja y ya pasaron unos días. */
+function sinResponder_(registro, cfg, ahora) {
+  const dia = 24 * 60 * 60 * 1000;
+  const yo = String(Session.getEffectiveUser().getEmail()).toLowerCase();
+  const vistos = {};
+  const salida = [];
+  for (let i = registro.length - 1; i >= 0 && salida.length < 10 && Object.keys(vistos).length < 40; i--) {
+    const f = registro[i];
+    if (f[6] !== 'proceso_activo' || f[13] !== 'aplicada' || vistos[f[2]]) continue;
+    vistos[f[2]] = true;
+    if (/no-?_?reply|no-?responder|donotreply|notificaciones?@|notifications?@/.test(direccionDe(f[4]))) continue;
+    const hilo = GmailApp.getThreadById(f[2]);
+    if (!hilo || !hilo.isInInbox()) continue;
+    const mensajes = hilo.getMessages().filter((m) => !m.isDraft());
+    const ultimo = mensajes[mensajes.length - 1];
+    const dias = Math.floor((ahora - hilo.getLastMessageDate().getTime()) / dia);
+    if (!ultimo || direccionDe(ultimo.getFrom()) === yo || dias < cfg.diasRecordar || dias > 30) continue;
+    if (leerEtapa({ asunto: ultimo.getSubject(), texto: ultimo.getPlainBody() }) === 'rechazo') continue;
+    salida.push({ id: f[2], de: f[4], asunto: f[5], dias: dias });
+  }
+  return salida;
+}
+
 /** Flujo principal: lee, decide, registra y aplica. */
 
 const LIMITE_MS = 4.5 * 60 * 1000; // Apps Script corta a los 6 minutos.
@@ -709,6 +1111,7 @@ function ejecutar() {
 
 function correr_(conRecientes) {
   return conCandado_(() => {
+    completarConfig_();
     const cfg = leerConfig_();
     const ctx = nuevaEjecucion_(cfg);
     try {
@@ -716,11 +1119,20 @@ function correr_(conRecientes) {
       reintentarPendientes_(ctx);
       if (conRecientes) procesarHilos_(GmailApp.getInboxThreads(0, cfg.lote), ctx);
       if (cfg.real) limpiarAcumulado_(ctx);
+      if (cfg.real) revisarPostulacionesDelDia_(cfg);
     } catch (e) {
       ctx.errores.push(String(e && e.message || e));
     }
     return cerrarEjecucion_(ctx);
   });
+}
+
+function revisarPostulacionesDelDia_(cfg) {
+  const props = PropertiesService.getScriptProperties();
+  const hoy = new Date().toDateString();
+  if (props.getProperty('DIA_POSTULACIONES') === hoy) return;
+  marcarSinRespuesta_(cfg, Date.now());
+  props.setProperty('DIA_POSTULACIONES', hoy);
 }
 
 /** Sin el servicio, las reglas siguen funcionando y lo demás queda pendiente. */
@@ -759,6 +1171,8 @@ function hayTiempo_(ctx) {
 function yaProcesado_(ctx, id, fecha) {
   const e = ctx.estado[id];
   if (!e || e.fecha < fecha) return false;
+  // Quien pide otra limpieza quiere volver a ordenar lo que deshizo antes.
+  if (e.situacion === 'deshecho' && ctx.limpieza) return false;
   if (e.situacion === 'sin_ia') return !ctx.cfg.usarApi;
   if (e.situacion === 'pendiente') return !ctx.reintentarHashes[e.hash] && e.reintentar > Date.now();
   return true;
@@ -893,7 +1307,7 @@ function aplicarDecisiones_(items, ctx) {
   const primera = agregarFilas_('Registro', items.map((x, i) => [
     new Date(), ctx.run, x.correo.id, hashes[i], x.correo.de, x.correo.asunto, x.decision.category, x.decision.source,
     x.decision.reason, categoriaPorId(x.decision.category).prioridad, planes[i].poner, planes[i].quitar.join(', '),
-    planes[i].archivar ? 'SI' : 'NO', 'planeada',
+    planes[i].archivar ? 'SI' : 'NO', 'planeada', ctx.limpieza || '',
   ]));
   SpreadsheetApp.flush();
   const situaciones = items.map((x, i) => {
@@ -913,6 +1327,7 @@ function aplicarDecisiones_(items, ctx) {
     id: x.correo.id, hash: ctx.cfg.usarApi ? hashHilo_(x.correo.id) : '', fecha: x.correo.fecha,
     categoria: x.decision.category, situacion: x.situacion || 'lista',
   })));
+  anotarPostulaciones_(items.filter((x, i) => situaciones[i][0] === 'aplicada'), ctx);
 }
 
 /** De lo sensible la API solo recibe la cantidad, nunca el hilo. */
@@ -950,6 +1365,7 @@ function limpiarAcumulado_(ctx) {
   const crudo = props.getProperty('ACUMULADO');
   if (!crudo) return;
   const a = JSON.parse(crudo);
+  ctx.limpieza = a.id || '';
   // El informe a la API no puede pasar de 256 KB; el resto sigue en la próxima ejecución.
   while (hayTiempo_(ctx) && ctx.acciones.length < MAX_ACCIONES) {
     if (!props.getProperty('ACUMULADO')) return; // La detuvieron desde el menú.
@@ -987,6 +1403,31 @@ function detenerLimpieza_() {
   props.deleteProperty('ACUMULADO');
   borrarActivadores_(['continuarLimpieza']);
   return crudo ? JSON.parse(crudo).hechos || 0 : null;
+}
+
+/** Un lote del deshacer completo. Si no alcanza el tiempo, su activador sigue cada 5 minutos. */
+function continuarDeshacer() {
+  const props = PropertiesService.getScriptProperties();
+  return conCandado_(() => {
+    const id = props.getProperty('DESHACER_LIMPIEZA');
+    const terminar = () => {
+      props.deleteProperty('DESHACER_LIMPIEZA');
+      borrarActivadores_(['continuarDeshacer']);
+    };
+    if (!id) return terminar();
+    const r = deshacerFilas_((f) => f[14] === id, Date.now() + LIMITE_MS);
+    const cfg = leerConfig_();
+    const items = r.hechos.filter((x) => x.thread_hash).map((x) => ({ run_id: x.run_id, thread_hash: x.thread_hash }));
+    for (let i = 0; cfg.usarApi && i < items.length; i += 500) {
+      try {
+        llamarApi_(cfg, 'POST', '/v1/sync/ack', { undone_items: items.slice(i, i + 500) });
+      } catch (e) {
+        r.errores.push('El panel no se enteró: ' + String(e.message || e));
+      }
+    }
+    if (!r.quedan) terminar();
+    return r;
+  });
 }
 
 function terminarLimpieza_(a, ctx) {
@@ -1052,6 +1493,7 @@ function cerrarEjecucion_(ctx) {
           id: ctx.run, mode: modo, started_at: new Date(ctx.inicio).toISOString(), finished_at: new Date().toISOString(),
           total: ctx.total, skipped: ctx.saltados, sensitive: ctx.sensibles, errors: ctx.errores.length,
         },
+        funnel: ctx.cfg.real ? contarPostulaciones_() : {},
         decisions: ctx.decisiones,
         actions: ctx.acciones,
       });
@@ -1078,7 +1520,22 @@ function escaparHtml_(t) {
   return String(t).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 }
 
-function armarResumen_(registro, ejecuciones, cfg, desde) {
+function bloqueAgenda_(postulaciones, ahora) {
+  const pronto = postulaciones.filter((f) => aMs_(f[P.entrevista]) > ahora && aMs_(f[P.entrevista]) < ahora + 3 * 24 * 60 * 60 * 1000 && !FINALES.includes(f[P.estado]))
+    .sort((a, b) => aMs_(a[P.entrevista]) - aMs_(b[P.entrevista]));
+  if (!pronto.length) return '';
+  const cuando = (d) => Utilities.formatDate(new Date(d), Session.getScriptTimeZone(), 'dd/MM/yyyy HH:mm');
+  return '<h3>Próximas entrevistas (' + pronto.length + ')</h3><ul>' + pronto.map((f) => '<li><b>' + cuando(f[P.entrevista]) + '</b> · ' +
+    escaparHtml_([f[P.empresa], f[P.cargo]].filter(String).join(', ')) + ' · <a href="' + escaparHtml_(f[P.agenda]) + '">Añadir al calendario</a></li>').join('') +
+    '</ul><p>La fecha se leyó del correo: compruébala antes de guardarla.</p>';
+}
+
+function armarResumen_(registro, ejecuciones, cfg, desde, extra) {
+  const porResponder = (extra && extra.porResponder) || [];
+  const postulaciones = (extra && extra.postulaciones) || [];
+  const agenda = bloqueAgenda_(postulaciones, Date.now());
+  const activas = postulaciones.filter((f) => ['En proceso', 'Prueba', 'Entrevista', 'Oferta'].includes(f[P.estado])).length;
+  const espera = postulaciones.filter((f) => f[P.estado] === 'Sin respuesta').length;
   const filas = registro.filter((f) => new Date(f[0]).getTime() >= desde && f[13] === 'aplicada');
   const importantes = filas.filter((f) => f[9] === 'alta');
   const alertas = filas.filter((f) => f[6] === 'alertas_empleo');
@@ -1089,17 +1546,27 @@ function armarResumen_(registro, ejecuciones, cfg, desde) {
     '<li><a href="' + enlace_(f[2]) + '">' + escaparHtml_(f[5] || '(sin asunto)') + '</a> · ' + escaparHtml_(f[4]) + '</li>').join('') + '</ul>' : '');
   const errores = fallas.length ? '<h3>Errores</h3><ul>' + fallas.map((f) => '<li>' + escaparHtml_(f[7]) + '</li>').join('') + '</ul>' : '<p>Sin errores.</p>';
   return {
-    hay: filas.length > 0 || fallas.length > 0,
-    asunto: 'Tamiz: ' + importantes.length + ' importantes y ' + encajan.length + ' alertas que encajan',
-    html: bloque('Importantes', importantes) + bloque('Alertas de empleo que encajan', encajan) + bloque('Por revisar', revisar) +
-      '<p>' + filas.length + ' correos ordenados, ' + filas.filter((f) => f[12] === 'SI').length + ' archivados.</p>' + errores,
+    hay: filas.length > 0 || fallas.length > 0 || porResponder.length > 0 || !!agenda,
+    asunto: 'Tamiz: ' + importantes.length + ' importantes y ' + encajan.length + ' alertas que encajan' + (porResponder.length ? ', ' + porResponder.length + ' sin responder' : ''),
+    html: agenda + (porResponder.length ? '<h3>Esperan tu respuesta (' + porResponder.length + ')</h3><ul>' + porResponder.map((x) =>
+      '<li><a href="' + enlace_(x.id) + '">' + escaparHtml_(x.asunto || '(sin asunto)') + '</a> · ' + escaparHtml_(x.de) + ' · hace ' + x.dias + ' días</li>').join('') + '</ul>' : '') +
+      bloque('Importantes', importantes) + bloque('Alertas de empleo que encajan', encajan) + bloque('Por revisar', revisar) +
+      '<p>' + filas.length + ' correos ordenados, ' + filas.filter((f) => f[12] === 'SI').length + ' archivados.</p>' +
+      (postulaciones.length ? '<p>Postulaciones: ' + postulaciones.length + ' en total, ' + activas + ' en proceso y ' + espera + ' sin respuesta.</p>' : '') + errores,
   };
 }
 
 function enviarResumen() {
   const cfg = leerConfig_();
   if (!cfg.resumen || !cfg.real) return;
-  const r = armarResumen_(leerFilas_('Registro'), leerFilas_('Ejecuciones'), cfg, Date.now() - 24 * 60 * 60 * 1000);
+  const registro = leerFilas_('Registro');
+  const extra = { porResponder: [], postulaciones: leerFilas_('Postulaciones') };
+  try {
+    extra.porResponder = sinResponder_(registro, cfg, Date.now());
+  } catch (e) {
+    console.warn('No se pudieron buscar los correos sin responder: ' + e.message);
+  }
+  const r = armarResumen_(registro, leerFilas_('Ejecuciones'), cfg, Date.now() - 24 * 60 * 60 * 1000, extra);
   if (r.hay) MailApp.sendEmail({ to: Session.getEffectiveUser().getEmail(), subject: r.asunto, htmlBody: r.html });
 }
 
@@ -1213,6 +1680,7 @@ function onOpen() {
     .addItem('Limpiar el correo acumulado', 'iniciarAcumulado')
     .addItem('Detener la limpieza', 'detenerLimpieza')
     .addItem('Deshacer la última ejecución', 'deshacerUltima')
+    .addItem('Deshacer toda la última limpieza', 'deshacerLimpieza')
     .addItem('Volver a simulación', 'volverASimulacion')
     .addSeparator()
     .addItem('Activar ejecución cada hora', 'activarHorario')
@@ -1233,6 +1701,7 @@ function confirmar_(texto) {
 
 function prepararHoja() {
   Object.keys(HOJAS).forEach(hoja_);
+  completarConfig_();
   avisar_('Hoja lista. Revisa la pestaña Config y sigue con el paso 2.');
 }
 
@@ -1309,7 +1778,7 @@ function iniciarAcumulado() {
   if (cantidad === null) return avisar_('No empezó. Escribe un número mayor que cero o la palabra TODO.');
   const ocupado = conCandado_(() => {
     borrarActivadores_(['continuarLimpieza']);
-    props.setProperty('ACUMULADO', JSON.stringify({ antes: Math.floor(Date.now() / 1000), desde: 0, nuevos: 0, quedan: cantidad || undefined }));
+    props.setProperty('ACUMULADO', JSON.stringify({ id: Utilities.getUuid(), antes: Math.floor(Date.now() / 1000), desde: 0, nuevos: 0, quedan: cantidad || undefined }));
     ScriptApp.newTrigger('continuarLimpieza').timeBased().everyMinutes(5).create();
   });
   if (ocupado) return avisar_(ocupado + ' Espera unos minutos y vuelve a intentarlo.');
@@ -1346,6 +1815,26 @@ function deshacerUltima() {
     return s;
   });
   avisar_(typeof r === 'string' ? r : r.hechos.length + ' cambios deshechos y ' + r.errores.length + ' errores.');
+}
+
+/** Deshace todos los lotes de la última limpieza, aunque hayan sido decenas de ejecuciones. */
+function deshacerLimpieza() {
+  const filas = leerFilas_('Registro').filter((f) => f[14] && (f[13] === 'aplicada' || f[13] === 'planeada'));
+  if (!filas.length) return avisar_('No hay ninguna limpieza que deshacer.');
+  const id = filas[filas.length - 1][14];
+  const n = filas.filter((f) => f[14] === id).length;
+  if (!confirmar_('Se van a deshacer los ' + n + ' cambios de la última limpieza: se quitan las etiquetas y lo archivado vuelve a Recibidos. ¿Continuar?')) return;
+  const ocupado = conCandado_(() => {
+    detenerLimpieza_();
+    borrarActivadores_(['continuarDeshacer']);
+    PropertiesService.getScriptProperties().setProperty('DESHACER_LIMPIEZA', id);
+    ScriptApp.newTrigger('continuarDeshacer').timeBased().everyMinutes(5).create();
+  });
+  if (ocupado) return avisar_(ocupado + ' Espera unos minutos y vuelve a intentarlo.');
+  const r = continuarDeshacer();
+  if (typeof r === 'string') return avisar_('El deshacer empieza en unos 5 minutos y sigue solo hasta terminar.');
+  avisar_(r.hechos.length + ' cambios deshechos y ' + r.errores.length + ' errores.' +
+    (r.quedan ? ' Faltan ' + r.quedan + ': sigue solo cada 5 minutos y puedes cerrar la hoja.' : ''));
 }
 
 function pausarHorario() {

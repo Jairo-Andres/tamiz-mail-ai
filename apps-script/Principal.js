@@ -11,6 +11,7 @@ function ejecutar() {
 
 function correr_(conRecientes) {
   return conCandado_(() => {
+    completarConfig_();
     const cfg = leerConfig_();
     const ctx = nuevaEjecucion_(cfg);
     try {
@@ -18,11 +19,20 @@ function correr_(conRecientes) {
       reintentarPendientes_(ctx);
       if (conRecientes) procesarHilos_(GmailApp.getInboxThreads(0, cfg.lote), ctx);
       if (cfg.real) limpiarAcumulado_(ctx);
+      if (cfg.real) revisarPostulacionesDelDia_(cfg);
     } catch (e) {
       ctx.errores.push(String(e && e.message || e));
     }
     return cerrarEjecucion_(ctx);
   });
+}
+
+function revisarPostulacionesDelDia_(cfg) {
+  const props = PropertiesService.getScriptProperties();
+  const hoy = new Date().toDateString();
+  if (props.getProperty('DIA_POSTULACIONES') === hoy) return;
+  marcarSinRespuesta_(cfg, Date.now());
+  props.setProperty('DIA_POSTULACIONES', hoy);
 }
 
 /** Sin el servicio, las reglas siguen funcionando y lo demás queda pendiente. */
@@ -61,6 +71,8 @@ function hayTiempo_(ctx) {
 function yaProcesado_(ctx, id, fecha) {
   const e = ctx.estado[id];
   if (!e || e.fecha < fecha) return false;
+  // Quien pide otra limpieza quiere volver a ordenar lo que deshizo antes.
+  if (e.situacion === 'deshecho' && ctx.limpieza) return false;
   if (e.situacion === 'sin_ia') return !ctx.cfg.usarApi;
   if (e.situacion === 'pendiente') return !ctx.reintentarHashes[e.hash] && e.reintentar > Date.now();
   return true;
@@ -195,7 +207,7 @@ function aplicarDecisiones_(items, ctx) {
   const primera = agregarFilas_('Registro', items.map((x, i) => [
     new Date(), ctx.run, x.correo.id, hashes[i], x.correo.de, x.correo.asunto, x.decision.category, x.decision.source,
     x.decision.reason, categoriaPorId(x.decision.category).prioridad, planes[i].poner, planes[i].quitar.join(', '),
-    planes[i].archivar ? 'SI' : 'NO', 'planeada',
+    planes[i].archivar ? 'SI' : 'NO', 'planeada', ctx.limpieza || '',
   ]));
   SpreadsheetApp.flush();
   const situaciones = items.map((x, i) => {
@@ -215,6 +227,7 @@ function aplicarDecisiones_(items, ctx) {
     id: x.correo.id, hash: ctx.cfg.usarApi ? hashHilo_(x.correo.id) : '', fecha: x.correo.fecha,
     categoria: x.decision.category, situacion: x.situacion || 'lista',
   })));
+  anotarPostulaciones_(items.filter((x, i) => situaciones[i][0] === 'aplicada'), ctx);
 }
 
 /** De lo sensible la API solo recibe la cantidad, nunca el hilo. */
@@ -252,6 +265,7 @@ function limpiarAcumulado_(ctx) {
   const crudo = props.getProperty('ACUMULADO');
   if (!crudo) return;
   const a = JSON.parse(crudo);
+  ctx.limpieza = a.id || '';
   // El informe a la API no puede pasar de 256 KB; el resto sigue en la próxima ejecución.
   while (hayTiempo_(ctx) && ctx.acciones.length < MAX_ACCIONES) {
     if (!props.getProperty('ACUMULADO')) return; // La detuvieron desde el menú.
@@ -289,6 +303,31 @@ function detenerLimpieza_() {
   props.deleteProperty('ACUMULADO');
   borrarActivadores_(['continuarLimpieza']);
   return crudo ? JSON.parse(crudo).hechos || 0 : null;
+}
+
+/** Un lote del deshacer completo. Si no alcanza el tiempo, su activador sigue cada 5 minutos. */
+function continuarDeshacer() {
+  const props = PropertiesService.getScriptProperties();
+  return conCandado_(() => {
+    const id = props.getProperty('DESHACER_LIMPIEZA');
+    const terminar = () => {
+      props.deleteProperty('DESHACER_LIMPIEZA');
+      borrarActivadores_(['continuarDeshacer']);
+    };
+    if (!id) return terminar();
+    const r = deshacerFilas_((f) => f[14] === id, Date.now() + LIMITE_MS);
+    const cfg = leerConfig_();
+    const items = r.hechos.filter((x) => x.thread_hash).map((x) => ({ run_id: x.run_id, thread_hash: x.thread_hash }));
+    for (let i = 0; cfg.usarApi && i < items.length; i += 500) {
+      try {
+        llamarApi_(cfg, 'POST', '/v1/sync/ack', { undone_items: items.slice(i, i + 500) });
+      } catch (e) {
+        r.errores.push('El panel no se enteró: ' + String(e.message || e));
+      }
+    }
+    if (!r.quedan) terminar();
+    return r;
+  });
 }
 
 function terminarLimpieza_(a, ctx) {
@@ -354,6 +393,7 @@ function cerrarEjecucion_(ctx) {
           id: ctx.run, mode: modo, started_at: new Date(ctx.inicio).toISOString(), finished_at: new Date().toISOString(),
           total: ctx.total, skipped: ctx.saltados, sensitive: ctx.sensibles, errors: ctx.errores.length,
         },
+        funnel: ctx.cfg.real ? contarPostulaciones_() : {},
         decisions: ctx.decisiones,
         actions: ctx.acciones,
       });

@@ -14,6 +14,12 @@ Ordena tu Gmail con reglas e IA sin sacar de Google los correos sensibles. Etiqu
 
 En una búsqueda de empleo, la respuesta de una reclutadora llega entre alertas, promociones y recibos. Tamiz separa lo que pide una acción del ruido y archiva solo lo que se puede archivar sin riesgo.
 
+Además lleva la cuenta de tu búsqueda en una pestaña de tu hoja:
+
+- **Postulaciones:** empresa, cargo, estado y última novedad, leídos de los correos. Si cambias un estado a mano, Tamiz no lo pisa: te sugiere el nuevo.
+- **Sin respuesta:** marca lo que lleva 21 días sin novedades.
+- **Recordatorios:** el resumen diario muestra a quién no has respondido y las próximas entrevistas, con un enlace para añadirlas a Google Calendar.
+
 ## Por qué no bastan los filtros de Gmail
 
 Un filtro actúa sobre condiciones fijas. LinkedIn envía desde el mismo dominio alertas de empleo, felicitaciones y mensajes de reclutadores: archivar por dominio pierde los últimos. Tamiz usa reglas para lo evidente, interpreta el contenido del resto y propone reglas nuevas a partir de tus correcciones.
@@ -44,23 +50,31 @@ flowchart TD
 - Los correos de seguridad, bancos y salud se detectan en Google. La API solo conoce cuántos fueron.
 - Del resto se envían el dominio, el asunto y un fragmento, con nombres, correos, teléfonos, enlaces, direcciones y números ocultos.
 - La base no guarda asuntos ni cuerpos. Guarda la categoría, el dominio, un motivo breve y el identificador del hilo.
-- Cada petición lleva una firma HMAC con fecha y no se puede repetir.
+- Cada petición lleva una firma HMAC que vence a los 5 minutos, y una escritura repetida se rechaza. Ese registro vive en memoria: vale para una sola instancia, como la de Render.
+- Las empresas, los cargos y las fechas de tus postulaciones se quedan en tu hoja. La API solo recibe cuántas hay en cada estado.
 - Ante una duda, un error o una categoría inválida, el correo se queda en la bandeja.
 - El código no contiene ninguna llamada para borrar correos, y una prueba lo comprueba.
 
 **Lo que debes saber antes de usarlo:**
 
 - El enmascarado no es perfecto con nombres poco comunes. Escribe los tuyos en `MIS_NOMBRES`.
+- La empresa y el cargo no siempre se leen bien: en la reserva acertó 30 de 35 empresas y 26 de 35 cargos. Puedes corregirlos en la hoja.
 - Google puede usar lo que envías al [nivel gratuito de Gemini](https://ai.google.dev/gemini-api/terms) para mejorar sus productos y pide no enviar datos personales. Para correo real conviene el nivel de pago.
 - El conector MCP es opcional y es la única función que guarda texto: el fragmento enmascarado, durante 24 horas como máximo.
 
 ## Resultados medidos
 
-Todo se midió con los [50 correos inventados](datos/correos_prueba.json) del repositorio, 24 de ellos marcados como difíciles. **No son resultados con correo real.**
+**No son resultados con correo real.** Se midieron con 170 [correos inventados](datos/evaluacion.txt): una mitad sirvió para ajustar las reglas y la otra, la reserva, solo para medir.
+
+| Reserva: 85 correos | Antes | Ahora |
+| --- | --- | --- |
+| Correos importantes archivados por una regla | 6 de 54 | 0 de 54 |
+| Datos personales sin ocultar, en todos los correos | 11 de 32 | 4 de 32 |
+
+La [evaluación completa](docs/evaluacion.md) incluye la IA, el detalle por categoría y los fallos que quedan. Estas otras medidas usan los [50 correos de prueba](datos/correos_prueba.json) con los que se escribieron las primeras reglas:
 
 | Medida | Resultado |
 | --- | --- |
-| Correos importantes archivados por error | 0 de 50 |
 | Resueltos sin salir de Google | 37 de 50: 14 sensibles y 23 por reglas |
 | Detenidos antes de la IA por un control | 1 de 50 |
 | Aciertos de Claude Haiku en los que llegan a la IA | 12 de 12, con 2 enviados a revisión |
@@ -68,7 +82,7 @@ Todo se midió con los [50 correos inventados](datos/correos_prueba.json) del re
 | Modelo local, si solo decide con 75 % de confianza o más | 7 aciertos de 7 decididos, sobre 33 casos |
 | Modelo local, si decide siempre | 27 de 33 |
 
-Las reglas se escribieron conociendo estos correos, así que con otros el resultado puede ser menor. Las cifras del panel de la demo también son inventadas.
+La misma persona escribió los correos y ajustó las reglas, así que con otros el resultado puede ser menor. Las cifras del panel de la demo también son inventadas.
 
 Gemini no se ha evaluado todavía con una clave real. Puedes medir cualquiera de los dos con `python scripts/evaluar_llm.py gemini` o `claude`.
 

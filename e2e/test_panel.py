@@ -16,7 +16,11 @@ def test_resumen(pagina):
     expect(pagina.get_by_role("heading", level=1)).to_contain_text("Ningún correo importante archivado por error")
     pagina.get_by_label("Periodo").select_option("7")
     expect(pagina.get_by_role("heading", name="Correos por categoría")).to_be_visible()
+    postulaciones = pagina.locator("section").filter(has=pagina.get_by_role("heading", name="Postulaciones"))
+    expect(postulaciones).to_contain_text("Con respuesta: 19 de 55")
+    expect(pagina.get_by_role("row", name="Claude haiku")).to_contain_text(" s")
     pagina.get_by_label("Cuenta").select_option("trabajo")
+    expect(postulaciones).to_contain_text("Con respuesta: 1 de 4")
     expect(pagina.get_by_role("heading", name="Correos por día")).to_be_visible()
     sin_desborde(pagina)
 

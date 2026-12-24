@@ -1,8 +1,9 @@
 """Rutas para Apps Script. Todas exigen firma."""
+from datetime import timedelta
 from typing import Annotated
 
 from fastapi import APIRouter, BackgroundTasks, Depends, HTTPException
-from sqlalchemy import select, update
+from sqlalchemy import delete, select, update
 from sqlalchemy.orm import Session
 
 from . import busqueda, cola, llm
@@ -10,13 +11,14 @@ from .alertas import avisar
 from .categorias import REVISAR, categorias, para_ia
 from .clasificar import SIN_ENMASCARAR, actualizar, clasificar, decision_de, guardar, limpiar_simulaciones, obtener_hilo, obtener_run
 from .config import ajustes
-from .db import Action, Correction, Decision, Rule, Run, Thread, ahora, sesion
+from .db import Action, Correction, Decision, Funnel, LlmCall, Rule, Run, Thread, ahora, sesion
 from .esquemas import AckIn, ActionsIn, ClassifyIn, DraftIn, LearnIn, SearchIn
 from .seguridad import cuenta_firmada
 
 rutas = APIRouter(prefix="/v1", tags=["Apps Script"])
 Sesion = Annotated[Session, Depends(sesion)]
 Cuenta = Annotated[str, Depends(cuenta_firmada)]
+GUARDAR_LLAMADAS = timedelta(days=90)
 
 
 @rutas.post("/classify")
@@ -62,6 +64,10 @@ def actions(datos: ActionsIn, s: Sesion, cuenta: Cuenta, tareas: BackgroundTasks
     run.finished_at, run.total, run.skipped, run.sensitive, run.errors = f.finished_at, f.total, f.skipped, f.sensitive, f.errors
     s.flush()
     limpiar_simulaciones(s, cuenta, run)
+    if f.mode == "real" and datos.funnel is not None:
+        s.execute(delete(Funnel).where(Funnel.account == cuenta))
+        s.add_all(Funnel(account=cuenta, status=k, total=n) for k, n in datos.funnel.items())
+    s.execute(delete(LlmCall).where(LlmCall.created_at < ahora() - GUARDAR_LLAMADAS))
     s.commit()
     if f.errors:
         tareas.add_task(avisar, "errores", {"account": cuenta, "count": f.errors, "run": run.id})
@@ -89,10 +95,27 @@ def ack(datos: AckIn, s: Sesion, cuenta: Cuenta):
     s.execute(update(Run).where(Run.id.in_(runs), Run.undone_at.is_(None)).values(undone_at=ahora()))
     s.execute(update(Action).where(Action.run_id.in_(runs)).values(undone=True))
     propias = select(Decision.id).join(Thread).where(Thread.account == cuenta)
+    _deshacer_hilos(s, cuenta, datos)
     s.execute(update(Correction).where(Correction.id.in_(datos.corrections), Correction.decision_id.in_(propias))
               .values(applied_at=ahora()), execution_options={"synchronize_session": False})
     s.commit()
     return {"ok": True}
+
+
+def _deshacer_hilos(s: Session, cuenta: str, datos: AckIn) -> None:
+    """Una limpieza se deshace hilo por hilo: sus ejecuciones pueden tener también correo reciente."""
+    por_run: dict[str, set[str]] = {}
+    for x in datos.undone_items:
+        por_run.setdefault(x.run_id, set()).add(x.thread_hash)
+    for run_id, hashes in por_run.items():
+        run = s.get(Run, run_id)
+        if not run or run.account != cuenta:
+            continue
+        deciden = select(Decision.id).join(Thread).where(Thread.account == cuenta, Thread.hash.in_(hashes))
+        s.execute(update(Action).where(Action.run_id == run_id, Action.decision_id.in_(deciden)).values(undone=True),
+                  execution_options={"synchronize_session": False})
+        if not s.scalar(select(Action.id).where(Action.run_id == run_id, Action.applied.is_(True), Action.undone.is_(False)).limit(1)):
+            run.undone_at = run.undone_at or ahora()
 
 
 def _sin_datos(*textos: str) -> None:

@@ -253,7 +253,7 @@ test('preparar la hoja crea las pestañas con su diseño y no pisa las que ya ex
   const e = crearEntorno([]);
   e.g.prepararHoja();
   assert.deepEqual(e.quejas, []);
-  assert.deepEqual(Object.keys(e.libro), ['Config', 'Protegidos', 'Reglas', 'Simulacion', 'Registro', 'Estado', 'Ejecuciones']);
+  assert.deepEqual(Object.keys(e.libro), ['Config', 'Protegidos', 'Reglas', 'Postulaciones', 'Simulacion', 'Registro', 'Estado', 'Ejecuciones']);
   Object.values(e.libro).forEach((h) => assert.equal(h.getMaxColumns(), h._d[0].length));
   assert.equal(e.libro.Simulacion._hoja.reglas.length, 2);
   const opciones = (celda) => (e.libro.Config._estilos[celda].setDataValidation || [{}])[0].requireValueInList;

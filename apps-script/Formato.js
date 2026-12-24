@@ -9,8 +9,9 @@ const FORMATO = {
   Config: { pestana: '#16314d', anchos: [160, 300, 460] },
   Protegidos: { pestana: '#00b893', anchos: [300, 300] },
   Reglas: { pestana: '#00b893', anchos: [230, 230, 230, 130] },
+  Postulaciones: { pestana: '#00b893', anchos: [190, 220, 120, 260, 110, 120, 140, 150, 160, 110, 260, 110, 160], fechas: [7], dias: [5, 6], recortar: true, ocultas: [12, 2] },
   Simulacion: { pestana: '#f1a600', anchos: [130, 260, 330, 180, 180, 100, 330, 100], fechas: [1], recortar: true },
-  Registro: { pestana: '#247cdf', anchos: [150, 150, 150, 150, 260, 260, 150, 150, 300, 150, 150, 150, 150, 150], fechas: [1], recortar: true },
+  Registro: { pestana: '#247cdf', anchos: [150, 150, 150, 150, 260, 260, 150, 150, 300, 150, 150, 150, 150, 150, 150], fechas: [1], recortar: true },
   Estado: { pestana: '#99a5b2', anchos: [160, 160, 160, 160, 160, 160], recortar: true },
   Ejecuciones: { pestana: '#99a5b2', anchos: [140, 140, 140, 140, 100, 100, 100, 400], fechas: [2, 3], recortar: true },
 };
@@ -31,6 +32,9 @@ function darFormato_(h, nombre) {
   h.getRange(1, 1, 1, columnas).setFontSize(11).setFontWeight('bold').setFontColor('#ffffff');
   if (f.recortar) todo.setWrapStrategy(SpreadsheetApp.WrapStrategy.CLIP);
   (f.fechas || []).forEach((c) => cuerpo(c).setNumberFormat('dd/mm/yyyy hh:mm').setHorizontalAlignment('left'));
+
+  (f.dias || []).forEach((c) => cuerpo(c).setNumberFormat('dd/mm/yyyy').setHorizontalAlignment('left'));
+  if (f.ocultas) h.hideColumns(f.ocultas[0], f.ocultas[1]);
 
   const lista = (rango, valores) => rango.setDataValidation(
     SpreadsheetApp.newDataValidation().requireValueInList(valores, true).setAllowInvalid(false).build());
@@ -53,6 +57,12 @@ function darFormato_(h, nombre) {
   } else if (nombre === 'Reglas') {
     lista(cuerpo(3), CATEGORIAS.map((c) => c.id));
     lista(cuerpo(4), ['SI', 'NO']);
+  } else if (nombre === 'Postulaciones') {
+    lista(cuerpo(3), ESTADOS);
+    const estado = (texto, color) => resaltar(nueva().whenTextEqualTo(texto), cuerpo(3), color);
+    h.setConditionalFormatRules([
+      estado('Entrevista', COLOR.verde), estado('Oferta', COLOR.verde), estado('Prueba', COLOR.ambar), estado('En proceso', COLOR.ambar),
+      estado('Rechazada', COLOR.rojo)]);
   } else if (nombre === 'Simulacion') {
     h.setConditionalFormatRules([
       resaltar(nueva().whenTextEqualTo(categoriaPorId('proceso_activo').nombre), cuerpo(4), COLOR.verde),

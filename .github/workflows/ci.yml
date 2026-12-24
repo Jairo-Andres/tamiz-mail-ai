@@ -19,6 +19,7 @@ jobs:
         with: { node-version: 22 }
       - run: python3 scripts/generar_apps_script.py --revisar
       - run: node --test apps-script/pruebas/*.test.js
+      - run: node scripts/evaluar.js
       - name: Los datos inventados están al día
         run: python3 scripts/crear_correos.py && python3 scripts/crear_entrenamiento.py && git diff --exit-code datos
 

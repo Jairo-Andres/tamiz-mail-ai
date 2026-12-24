@@ -4,9 +4,11 @@ const HOJAS = {
   Config: ['Clave', 'Valor', 'Qué hace'],
   Protegidos: ['Dirección o dominio', 'Nota'],
   Reglas: ['Dominio', 'El asunto contiene', 'Categoría (id)', 'Activa (SI/NO)'],
+  Postulaciones: ['Empresa', 'Cargo', 'Estado', 'Siguiente paso', 'Enviada', 'Última novedad', 'Entrevista', 'Añadir al calendario', 'Canal',
+    'Abrir', 'Notas', 'Estado leído', 'Hilos'],
   Simulacion: ['Fecha', 'Remitente', 'Asunto', 'Categoría', 'Qué haría', 'Origen', 'Motivo', 'Abrir'],
   Registro: ['Fecha', 'Ejecución', 'Hilo', 'Hash', 'Remitente', 'Asunto', 'Categoría', 'Origen', 'Motivo', 'Prioridad',
-    'Etiqueta puesta', 'Etiquetas quitadas', 'Archivado', 'Situación'],
+    'Etiqueta puesta', 'Etiquetas quitadas', 'Archivado', 'Situación', 'Limpieza'],
   Estado: ['Hilo', 'Hash', 'Último mensaje', 'Categoría', 'Situación', 'Reintentar desde'],
   Ejecuciones: ['Ejecución', 'Inicio', 'Fin', 'Modo', 'Revisados', 'Saltados', 'Errores', 'Detalle'],
 };
@@ -19,6 +21,8 @@ const CONFIG_INICIAL = [
   ['EXCLUIR', 'practicante, pasante, aprendiz, practicas', 'Alertas de empleo que no entran al resumen'],
   ['RESUMEN_DIARIO', 'SI', 'Envía un resumen a tu propio correo'],
   ['HORA_RESUMEN', '7', 'Hora del resumen, de 0 a 23'],
+  ['DIAS_SIN_RESPUESTA', '21', 'Días sin novedades para marcar una postulación como Sin respuesta'],
+  ['DIAS_RECORDAR', '2', 'Días para recordarte un proceso que no has respondido'],
   ['USAR_API', 'NO', 'SI para consultar la API lo que las reglas no resuelven'],
   ['API_URL', '', 'Por ejemplo https://tu-servicio.onrender.com'],
   ['CUENTA', '', 'Nombre de esta cuenta en la API'],
@@ -39,8 +43,35 @@ function hoja_(nombre) {
     } catch (e) {
       console.warn('No se pudo dar formato a ' + nombre + ': ' + e.message); // Sin diseño también funciona.
     }
+  } else if (!COLUMNAS_AL_DIA[nombre]) {
+    completarColumnas_(h, nombre);
   }
+  COLUMNAS_AL_DIA[nombre] = true;
   return h;
+}
+
+const COLUMNAS_AL_DIA = {}; // Dura una ejecución.
+
+/** Las hojas de versiones anteriores ganan las columnas nuevas, siempre al final. */
+function completarColumnas_(h, nombre) {
+  const titulos = HOJAS[nombre];
+  const faltan = titulos.length - h.getMaxColumns();
+  if (faltan > 0) h.insertColumnsAfter(h.getMaxColumns(), faltan);
+  if (h.getRange(1, titulos.length, 1, 1).getValues()[0][0] === '') h.getRange(1, 1, 1, titulos.length).setValues([titulos]);
+}
+
+/** Añade las opciones nuevas a una hoja ya creada, sin tocar los valores que tiene. */
+function completarConfig_() {
+  const hay = leerFilas_('Config').map((f) => String(f[0]).trim());
+  const nuevas = CONFIG_INICIAL.filter((c) => !hay.includes(c[0]));
+  if (!nuevas.length) return;
+  const primera = agregarFilas_('Config', nuevas);
+  try {
+    const h = hoja_('Config');
+    h.getRange(primera - 1, 1, 1, 3).copyTo(h.getRange(primera, 1, nuevas.length, 3), { formatOnly: true });
+  } catch (e) {
+    console.warn('No se pudo dar formato a las opciones nuevas: ' + e.message);
+  }
 }
 
 /** Un asunto que empieza por = no debe convertirse en fórmula. */
@@ -81,6 +112,8 @@ function leerConfig_() {
     excluir: lista_(v.EXCLUIR),
     resumen: si('RESUMEN_DIARIO'),
     horaResumen: Math.min(Math.max(parseInt(v.HORA_RESUMEN, 10) || 0, 0), 23),
+    diasSinRespuesta: Math.max(parseInt(v.DIAS_SIN_RESPUESTA, 10) || 21, 1),
+    diasRecordar: Math.max(parseInt(v.DIAS_RECORDAR, 10) || 2, 1),
     usarApi: si('USAR_API') && !!v.API_URL && !!v.CUENTA,
     apiUrl: v.API_URL.replace(/\/+$/, ''),
     cuenta: v.CUENTA,

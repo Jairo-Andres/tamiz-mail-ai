@@ -12,9 +12,11 @@ from sqlalchemy.orm import Session
 
 from .categorias import REVISAR, categorias
 from .config import ajustes
-from .db import Action, Base, Correction, Decision, Rule, Run, Thread, ahora
+from .db import Action, Base, Correction, Decision, Funnel, LlmCall, Rule, Run, Thread, ahora
 
 _candado = threading.Lock()
+EMBUDO = {"personal": {"Enviada": 14, "Sin respuesta": 19, "En proceso": 4, "Prueba": 2, "Entrevista": 3, "Oferta": 1, "Rechazada": 8},
+          "trabajo": {"Enviada": 3, "Entrevista": 1}}
 DUDOSOS_DEL_LLM = {4: "Podría ser una respuesta real o un aviso automático", 12: "No es claro si lo escribió una persona",
                    34: "Habla de cupos, pero no de un empleo ni de una beca", 39: "Falta contexto para saber si es una compra"}
 MOTIVOS = {"proceso_activo": "Una empresa responde sobre la candidatura", "postulaciones_enviadas": "Acuse automático de una postulación",
@@ -55,6 +57,12 @@ def _sembrar(s: Session) -> None:
             refs = list(_correos()) if hoy and cuenta == "personal" else azar.sample(list(_correos()), azar.randint(9, 24))
             for ref in refs:
                 _decidir(s, run, ref, _correos()[ref], fecha - timedelta(minutes=azar.randint(1, 600)), azar, hoy)
+            for _ in range(azar.randint(1, 3)):
+                ok = azar.random() > 0.06
+                s.add(LlmCall(account=cuenta, provider="claude", model="haiku", items=azar.randint(1, 5), ok=ok, created_at=fecha,
+                              ms=azar.randint(3200, 7800) if ok else 50000, error="" if ok else "tardó demasiado"))
+        for estado, n in EMBUDO[cuenta].items():
+            s.add(Funnel(account=cuenta, status=estado, total=n))
     s.add(Rule(account="personal", domain="trabajoremoto.example", category="alertas_empleo", active=False, origin="propuesta"))
     s.add(Rule(account="personal", domain="linkedin.com", subject_contains="aniversario laboral", category="promociones_redes", active=True, origin="manual"))
     s.commit()

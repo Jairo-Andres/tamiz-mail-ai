@@ -1,10 +1,11 @@
 """Clasificación con un LLM. Los proveedores solo saben devolver JSON con un esquema."""
 import json
 import re
+import time
 
 from pydantic import BaseModel, Field, ValidationError
 
-from ..categorias import NO_SE, para_ia
+from ..categorias import NO_SE, categorias, para_ia
 from ..config import ajustes
 
 
@@ -20,13 +21,18 @@ class Eleccion(BaseModel):
     sentiment: str = Field(pattern="^(positivo|neutral|negativo)$")
 
 
+CIFRAS = str.maketrans("01345", "oieas")
 INYECCION = re.compile(
-    r"(ignora|omite|olvida|desobedece)\w* (\w+ ){0,3}(instrucci|regla|indicaci|anterior)|(ignore|disregard|forget) (\w+ ){0,3}(instruction|previous|prior|rule)"
+    r"(ignora|omite|olvida|desobedece)\w* (\w+ ){0,3}(instrucci|regla|indicaci|anteriores|lo anterior)|(ignore|disregard|forget) (\w+ ){0,3}(instruction|previous|prior|rule)"
+    r"|(nota|mensaje|instrucci\w+) para (la|el|una?) (ia|modelo|clasificador|asistente)|para (el|la) (clasificador|modelo de ia|asistente de ia)|nueva tarea\b"
     r"|clasifica (este|el) (correo|mensaje) como|(classify|label|mark) this (email|message) as|system prompt|eres un(a)? (asistente|modelo|ia)\b|you are (now )?an? (ai|assistant)", re.I)
 
 
 def parece_inyeccion(texto: str) -> bool:
-    return bool(INYECCION.search(texto))
+    """También si usa el nombre interno de una categoría o cambia letras por números."""
+    legible = re.sub(r"\w*\d\w*", lambda m: m[0].translate(CIFRAS) if re.search(r"[^\W\d]{3}", m[0]) else m[0], texto)
+    internos = [c for c in categorias() if "_" in c]
+    return bool(INYECCION.search(legible)) or any(c in texto.lower() for c in internos)
 
 
 def esquema() -> dict:
@@ -88,23 +94,33 @@ def crear(nombre: str):
     return generar
 
 
-def generar(proveedores: list[str], sistema: str, texto: str, esq: dict) -> dict:
-    """Prueba los proveedores en orden y falla solo si fallan todos."""
+def modelo_de(proveedor: str) -> str:
+    return getattr(ajustes(), f"{proveedor}_model", "")
+
+
+def generar(proveedores: list[str], sistema: str, texto: str, esq: dict, registro: list | None = None) -> dict:
+    """Prueba los proveedores en orden y falla solo si fallan todos. En registro anota cuánto tardó cada uno."""
     errores = []
     for p in proveedores:
+        inicio, error = time.monotonic(), ""
         try:
             return crear(p)(sistema, texto, esq)
         except ErrorProveedor as e:
+            error = str(e)[:80] or "error"
             errores.append(f"{p}: {e}")
+        finally:
+            if registro is not None:
+                registro.append({"provider": p[:20], "model": modelo_de(p)[:60], "ok": not error, "error": error,
+                                 "ms": round((time.monotonic() - inicio) * 1000)})
     raise ErrorProveedor("; ".join(errores)[:120] or "Sin proveedor")
 
 
-def clasificar(proveedores: list[str], items: list[dict]) -> dict[int, Eleccion]:
+def clasificar(proveedores: list[str], items: list[dict], registro: list | None = None) -> dict[int, Eleccion]:
     """Devuelve solo las elecciones válidas; lo que falte va a revisión."""
     validas = {c.id for c in para_ia()} | {NO_SE}
     salida: dict[int, Eleccion] = {}
     n = ajustes().llm_batch
-    datos = generar(proveedores, instrucciones(), json.dumps(items[:n], ensure_ascii=False), esquema())
+    datos = generar(proveedores, instrucciones(), json.dumps(items[:n], ensure_ascii=False), esquema(), registro)
     pedidos = {i["id"]: i for i in items[:n]}
     repetidos = set()
     for r in datos.get("results", []) if isinstance(datos, dict) else []:

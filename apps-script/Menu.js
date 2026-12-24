@@ -10,6 +10,7 @@ function onOpen() {
     .addItem('Limpiar el correo acumulado', 'iniciarAcumulado')
     .addItem('Detener la limpieza', 'detenerLimpieza')
     .addItem('Deshacer la última ejecución', 'deshacerUltima')
+    .addItem('Deshacer toda la última limpieza', 'deshacerLimpieza')
     .addItem('Volver a simulación', 'volverASimulacion')
     .addSeparator()
     .addItem('Activar ejecución cada hora', 'activarHorario')
@@ -30,6 +31,7 @@ function confirmar_(texto) {
 
 function prepararHoja() {
   Object.keys(HOJAS).forEach(hoja_);
+  completarConfig_();
   avisar_('Hoja lista. Revisa la pestaña Config y sigue con el paso 2.');
 }
 
@@ -106,7 +108,7 @@ function iniciarAcumulado() {
   if (cantidad === null) return avisar_('No empezó. Escribe un número mayor que cero o la palabra TODO.');
   const ocupado = conCandado_(() => {
     borrarActivadores_(['continuarLimpieza']);
-    props.setProperty('ACUMULADO', JSON.stringify({ antes: Math.floor(Date.now() / 1000), desde: 0, nuevos: 0, quedan: cantidad || undefined }));
+    props.setProperty('ACUMULADO', JSON.stringify({ id: Utilities.getUuid(), antes: Math.floor(Date.now() / 1000), desde: 0, nuevos: 0, quedan: cantidad || undefined }));
     ScriptApp.newTrigger('continuarLimpieza').timeBased().everyMinutes(5).create();
   });
   if (ocupado) return avisar_(ocupado + ' Espera unos minutos y vuelve a intentarlo.');
@@ -143,6 +145,26 @@ function deshacerUltima() {
     return s;
   });
   avisar_(typeof r === 'string' ? r : r.hechos.length + ' cambios deshechos y ' + r.errores.length + ' errores.');
+}
+
+/** Deshace todos los lotes de la última limpieza, aunque hayan sido decenas de ejecuciones. */
+function deshacerLimpieza() {
+  const filas = leerFilas_('Registro').filter((f) => f[14] && (f[13] === 'aplicada' || f[13] === 'planeada'));
+  if (!filas.length) return avisar_('No hay ninguna limpieza que deshacer.');
+  const id = filas[filas.length - 1][14];
+  const n = filas.filter((f) => f[14] === id).length;
+  if (!confirmar_('Se van a deshacer los ' + n + ' cambios de la última limpieza: se quitan las etiquetas y lo archivado vuelve a Recibidos. ¿Continuar?')) return;
+  const ocupado = conCandado_(() => {
+    detenerLimpieza_();
+    borrarActivadores_(['continuarDeshacer']);
+    PropertiesService.getScriptProperties().setProperty('DESHACER_LIMPIEZA', id);
+    ScriptApp.newTrigger('continuarDeshacer').timeBased().everyMinutes(5).create();
+  });
+  if (ocupado) return avisar_(ocupado + ' Espera unos minutos y vuelve a intentarlo.');
+  const r = continuarDeshacer();
+  if (typeof r === 'string') return avisar_('El deshacer empieza en unos 5 minutos y sigue solo hasta terminar.');
+  avisar_(r.hechos.length + ' cambios deshechos y ' + r.errores.length + ' errores.' +
+    (r.quedan ? ' Faltan ' + r.quedan + ': sigue solo cada 5 minutos y puedes cerrar la hoja.' : ''));
 }
 
 function pausarHorario() {

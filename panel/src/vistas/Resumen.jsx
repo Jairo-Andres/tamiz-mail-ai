@@ -1,6 +1,57 @@
-import { conCuenta, numero, plural, porciento } from '../api';
+import { conCuenta, fecha, numero, plural, porciento, segundos } from '../api';
 import { Aviso, Cargando, Titulo, useDatos, Vacio } from '../comun';
 import { BarraOrigen, BarrasCategorias, ColumnasPorDia } from '../graficos';
+
+const ESTADOS = ['Enviada', 'Sin respuesta', 'En proceso', 'Prueba', 'Entrevista', 'Oferta', 'Rechazada', 'Cerrada'];
+const PROVEEDOR = { claude: 'Claude', gemini: 'Gemini' };
+
+function Postulaciones({ embudo }) {
+  const total = Object.values(embudo).reduce((a, b) => a + b, 0);
+  const respondidas = total - (embudo.Enviada || 0) - (embudo['Sin respuesta'] || 0) - (embudo.Cerrada || 0);
+  return (
+    <section className="hoja p-5 sm:p-6">
+      <h2 className="mb-1 text-lg font-semibold">Postulaciones</h2>
+      <p className="mb-4 text-sm text-suave">
+        {total ? `Con respuesta: ${numero(respondidas)} de ${numero(total)}. ` : ''}Aquí solo llegan las cantidades: empresas y cargos están en tu hoja de Google.
+      </p>
+      {total ? <BarrasCategorias filas={ESTADOS.filter((e) => embudo[e]).map((e) => ({ id: e, nombre: e, valor: embudo[e] }))} />
+        : <p className="text-suave">Aparecerán después de la primera ejecución real.</p>}
+    </section>
+  );
+}
+
+function UsoIA({ ia }) {
+  return (
+    <section className="hoja p-5 sm:p-6">
+      <h2 className="mb-1 text-lg font-semibold">Uso de la IA</h2>
+      <p className="mb-3 text-sm text-suave">Si una llamada falla, el correo se queda en la bandeja y se reintenta.</p>
+      {ia.calls ? (
+        <>
+          <table className="w-full text-sm">
+            <thead><tr className="border-b border-linea text-left text-suave">
+              <th className="py-2 font-medium">Modelo</th><th className="py-2 text-right font-medium">Llamadas</th><th className="py-2 text-right font-medium">Fallos</th>
+              <th className="py-2 text-right font-medium">Mediana</th>
+            </tr></thead>
+            <tbody>
+              {ia.models.map((x) => (
+                <tr key={x.provider + x.model} className="border-b border-linea last:border-0">
+                  <td className="py-2">{PROVEEDOR[x.provider] || x.provider} <span className="text-suave">{x.model}</span></td>
+                  <td className="cifra py-2 text-right">{numero(x.calls)}</td>
+                  <td className="cifra py-2 text-right">{porciento(x.failed / x.calls)}</td>
+                  <td className="cifra py-2 text-right">{segundos(x.median_ms)}</td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
+          <p className="mt-3 text-sm text-suave">
+            {ia.p95_ms !== null && `El 95 % respondió en ${segundos(ia.p95_ms)} o menos. `}
+            {ia.last_error && `Último fallo (${fecha(ia.last_error.at)}): ${ia.last_error.error}.`}
+          </p>
+        </>
+      ) : <p className="text-suave">Todavía no hay llamadas en este periodo.</p>}
+    </section>
+  );
+}
 
 export default function Resumen({ cuenta, dias, categorias, alSalir, ir }) {
   const { datos: m, error } = useDatos('/metrics' + conCuenta(cuenta, { days: dias }), alSalir);
@@ -49,6 +100,11 @@ export default function Resumen({ cuenta, dias, categorias, alSalir, ir }) {
           <h2 className="mb-1 text-lg font-semibold">Correos por día</h2>
           <ColumnasPorDia dias={m.by_day} />
         </section>
+      </div>
+
+      <div className="mt-5 grid gap-5 lg:grid-cols-2">
+        <Postulaciones embudo={m.funnel} />
+        <UsoIA ia={m.llm} />
       </div>
 
       <div className="mt-5 grid gap-5 lg:grid-cols-2">

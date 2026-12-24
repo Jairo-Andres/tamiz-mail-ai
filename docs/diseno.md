@@ -8,7 +8,7 @@ Clasifica tu correo sin exponer tus datos sensibles. Repositorio: `tamiz-mail-ai
 
 Un sistema que clasifica y ordena el correo de Gmail, protege los datos sensibles y nunca borra nada por su cuenta. Cumple dos fines: limpiar una bandeja real y mostrar en el portafolio una automatización de punta a punta.
 
-**Estado:** diseño definido, programación sin empezar.
+**Estado (24 dic 2026):** fases 0 a 3 y 5 programadas y probadas con datos inventados; simulación hecha con correo real. Falta usar el modo real y desplegar la fase 4. n8n queda aplazado.
 
 ### Objetivos
 
@@ -149,7 +149,7 @@ Hay dos formas de usar IA, y cada cuenta elige. Las dos reciben el mismo texto e
 
 La confianza que declara un LLM no se usa como umbral. Se mide la precisión con correos ya revisados.
 
-### Modelo de datos (propuesto)
+### Modelo de datos
 
 | Tabla | Campos principales |
 | --- | --- |
@@ -160,6 +160,9 @@ La confianza que declara un LLM no se usa como umbral. Se mide la precisión con
 | corrections | id, decisión, categoría anterior, categoría correcta |
 | rules | id, condición, categoría, activa |
 | pending | id, hilo, intentos, próximo intento, último error |
+| llm_calls | proveedor, modelo, duración, cantidad de correos, error; se borra a los 90 días |
+| funnel | cuenta, estado, cantidad de postulaciones |
+| model_state, embeddings, mcp_items | solo si se activan las extensiones |
 
 No se guarda el cuerpo del correo. El motivo no puede copiar texto del mensaje. El panel abre cada hilo directamente en Gmail.
 
@@ -316,7 +319,8 @@ Cada tecnología entra a la hoja de vida solo cuando ya se usó. AWS se menciona
 - Medir Gemini con una clave real.
 - Desplegar en AWS, guardar capturas y eliminar los recursos (cierre de la fase 4).
 - Leer un PDF real con OCR.
-- Alojar n8n y enviar un aviso real por Telegram. GitHub Actions ejecuta el flujo en un n8n real, con un receptor en lugar de Telegram.
+- Comprobar con correo real la pestaña Postulaciones, los recordatorios y deshacer una limpieza completa.
+- Alojar n8n y enviar un aviso real por Telegram (aplazado). GitHub Actions ejecuta el flujo en un n8n real, con un receptor en lugar de Telegram.
 
 ## Mejoras hechas tras la simulación real
 
@@ -326,6 +330,22 @@ Cada tecnología entra a la hoja de vida solo cuando ya se usó. AWS se menciona
 - Las pestañas nuevas reciben su diseño al crearse. Las que ya existen no se modifican.
 - Tras tres ejecuciones reales seguidas con errores, Tamiz envía un aviso al dueño de la cuenta. Es uno por racha.
 - Dependabot propone actualizaciones de seguridad en GitHub.
+
+## Mejoras de la revisión del 24 de diciembre
+
+- **Reclutadores:** ninguna regla, ni las propias, archiva un correo con señales de proceso. Antes, 12 de 110 correos importantes de la evaluación acababan archivados.
+- **Evaluación:** 170 correos inventados, con una mitad reservada para medir. Está en [evaluacion.md](evaluacion.md) y GitHub Actions vigila las reglas.
+- **Enmascarado:** más nombres, apellidos frecuentes y frases como “Fulana te envió un mensaje”.
+- **Postulaciones:** seguimiento en la hoja, recordatorios y enlace al calendario sin pedir permisos nuevos a Google.
+- **Limpieza:** se deshace completa, no ejecución por ejecución.
+- **IA:** el panel muestra llamadas, fallos y tiempos. Se reconocen más órdenes escondidas en los correos.
+- **Firma:** una escritura repetida se rechaza.
+
+## Siguientes mejoras posibles
+
+- Guardar menos: borrar del Registro y de la base lo que tenga más de un año.
+- Avisar antes de que venza el token de Claude, que dura un año.
+- Buscar y filtrar el historial en el panel, y confirmar varios correos a la vez.
 
 ## Cambios frente al diseño
 

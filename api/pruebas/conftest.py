@@ -1,3 +1,4 @@
+import itertools
 import json
 import os
 import time
@@ -21,6 +22,7 @@ def limpiar_caches():
     demo._correos.cache_clear()
     seguridad.limite_cuenta.usos.clear()
     seguridad.limite_login.usos.clear()
+    seguridad.repetidas.vistas.clear()
 
 
 @pytest.fixture
@@ -62,10 +64,12 @@ def api(entorno):
 class Cliente:
     def __init__(self, c):
         self.c = c
+        self.turno, self.inicio = itertools.count(), time.time()
 
     def firmado(self, metodo, ruta, datos=None, cuenta="personal", secreto=None, ts=None, cuerpo=None):
         crudo = cuerpo if cuerpo is not None else (json.dumps(datos).encode() if datos is not None else b"")
-        ts = str(int(ts or time.time()))
+        # Cada petición lleva su propia hora, como en Apps Script: dos iguales se rechazan.
+        ts = str(int(ts or self.inicio - next(self.turno) % 200))
         secreto = secreto or {"personal": SECRETO, "otra": OTRO}[cuenta]
         return self.c.request(metodo, ruta, content=crudo, headers={
             "content-type": "application/json", "x-tamiz-account": cuenta, "x-tamiz-timestamp": ts,

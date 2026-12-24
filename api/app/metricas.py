@@ -1,5 +1,6 @@
 """Métricas del panel."""
 from datetime import timedelta
+from math import ceil
 from zoneinfo import ZoneInfo
 
 from sqlalchemy import func, select
@@ -7,7 +8,29 @@ from sqlalchemy.orm import Session
 
 from .categorias import REVISAR, categorias
 from .config import ajustes
-from .db import Action, Correction, Decision, Run, Thread, ahora
+from .db import Action, Correction, Decision, Funnel, LlmCall, Run, Thread, ahora
+
+
+def _llm(s: Session, cuenta: str | None, desde) -> dict:
+    """Uso y salud de la IA. La mediana y el percentil 95 cuentan solo lo que respondió bien."""
+    q = select(LlmCall).where(LlmCall.created_at >= desde).order_by(LlmCall.created_at)
+    filas = list(s.scalars(q.where(LlmCall.account == cuenta) if cuenta else q))
+
+    def resumen(xs: list[LlmCall]) -> dict:
+        ms = sorted(x.ms for x in xs if x.ok)
+        return {"calls": len(xs), "failed": sum(not x.ok for x in xs), "items": sum(x.items for x in xs if x.ok),
+                "median_ms": ms[(len(ms) - 1) // 2] if ms else None, "p95_ms": ms[ceil(len(ms) * 0.95) - 1] if ms else None}
+    grupos: dict[tuple[str, str], list[LlmCall]] = {}
+    for x in filas:
+        grupos.setdefault((x.provider, x.model), []).append(x)
+    fallo = next((x for x in reversed(filas) if not x.ok), None)
+    return {**resumen(filas), "models": [{"provider": p, "model": m, **resumen(xs)} for (p, m), xs in sorted(grupos.items())],
+            "last_error": fallo and {"error": fallo.error, "provider": fallo.provider, "at": fallo.created_at}}
+
+
+def _embudo(s: Session, cuenta: str | None) -> dict:
+    q = select(Funnel.status, func.sum(Funnel.total)).group_by(Funnel.status)
+    return {k: int(n) for k, n in s.execute(q.where(Funnel.account == cuenta) if cuenta else q)}
 
 
 def calcular(s: Session, cuenta: str | None, dias: int) -> dict:
@@ -58,6 +81,7 @@ def calcular(s: Session, cuenta: str | None, dias: int) -> dict:
                           .where(*filtro, (Decision.category == REVISAR) | (Correction.previous == REVISAR)))
     vistos = total + sensibles
     return {
+        "llm": _llm(s, cuenta, desde), "funnel": _embudo(s, cuenta),
         "total": vistos, "sensitive": sensibles, "errors": errores, "runs": ejecuciones,
         "by_category": categoria, "by_source": origen, "by_sentiment": sentimiento,
         "by_day": [{"day": d, **v} for d, v in sorted(por_dia.items())],

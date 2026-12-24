@@ -10,7 +10,7 @@ from sqlalchemy.orm import Session
 from . import busqueda, cola, llm
 from .categorias import NO_SE, REVISAR, categorias
 from .config import ajustes
-from .db import Decision, McpItem, Pending, Run, Thread, ahora
+from .db import Decision, LlmCall, McpItem, Pending, Run, Thread, ahora
 from .esquemas import Item, Resultado, RunRef
 
 log = logging.getLogger("tamiz")
@@ -187,16 +187,24 @@ def _con_modelo_local(s, cuenta, run, faltan, salida):
     return resto
 
 
+def _anotar_llamadas(s: Session, run: Run, cantidad: int, llamadas: list[dict]) -> None:
+    s.add_all(LlmCall(account=run.account, items=cantidad, **x) for x in llamadas)
+    s.commit()
+
+
 def _con_llm(s, run, proveedores, lote, salida):
     datos = [{"id": n, "domain": i.domain, "subject": i.subject, "snippet": i.snippet} for n, (i, _) in enumerate(lote, 1)]
+    llamadas: list[dict] = []
     try:
-        elecciones = llm.clasificar(proveedores, datos)
+        elecciones = llm.clasificar(proveedores, datos, llamadas)
     except llm.ErrorProveedor as e:
+        _anotar_llamadas(s, run, len(lote), llamadas)
         log.warning("LLM no disponible: %s", e)
         for item, hilo in lote:
             p = cola.programar(s, hilo, str(e))
             salida[item.thread_hash] = Resultado(thread_hash=item.thread_hash, status="pending", retry_at=p.next_attempt_at)
         return
+    _anotar_llamadas(s, run, len(lote), llamadas)
     for n, (item, hilo) in enumerate(lote, 1):
         e = elecciones.get(n)
         if e:

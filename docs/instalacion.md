@@ -16,7 +16,17 @@ Repite estos pasos en cada cuenta de Gmail. Se pueden hacer desde una tableta co
 8. Elige **3. Ejecutar ahora** y revisa la pestaña Simulacion. No se ha movido nada.
 9. Si el resultado es correcto, elige **4. Activar modo real** y después **Activar ejecución cada hora**.
 
-**Deshacer la última ejecución** quita las etiquetas y devuelve a la bandeja lo archivado. **Limpiar el correo acumulado** pregunta cuántos correos quieres ordenar (un número o TODO), sigue sola cada 5 minutos y te escribe al terminar. **Detener la limpieza** la corta.
+**Deshacer la última ejecución** quita las etiquetas y devuelve a la bandeja lo archivado. **Limpiar el correo acumulado** pregunta cuántos correos quieres ordenar (un número o TODO), sigue sola cada 5 minutos y te escribe al terminar. **Detener la limpieza** la corta. **Deshacer toda la última limpieza** revierte todos sus lotes de una vez; si son muchos, sigue sola cada 5 minutos. Una limpieza nueva sí vuelve a ordenar lo que deshiciste.
+
+### Postulaciones y recordatorios
+
+En modo real, Tamiz llena la pestaña **Postulaciones** con los correos de procesos y solicitudes. Puedes corregir cualquier celda, escribir notas y cambiar el estado: lo que escribas a mano se respeta y el estado nuevo aparece en **Siguiente paso** como sugerencia.
+
+- `DIAS_SIN_RESPUESTA`: días sin novedades para marcar **Sin respuesta** (21).
+- `DIAS_RECORDAR`: días para recordarte en el resumen un proceso que no has respondido (2).
+- **Añadir al calendario** abre Google Calendar con la entrevista escrita. No se guarda hasta que tú lo confirmes. Comprueba antes la fecha: se lee del texto del correo.
+
+Al actualizar una hoja de una versión anterior, las pestañas, columnas y opciones nuevas se añaden solas.
 
 > El permiso completo de Gmail lo exige el servicio que usa Apps Script. El código no llama a ninguna función de borrado.
 

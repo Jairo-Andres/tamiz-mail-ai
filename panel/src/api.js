@@ -32,6 +32,7 @@ export const fecha = (x) => F.format(new Date(x));
 export const dia = (x) => D.format(new Date(x + 'T00:00:00Z'));
 export const numero = (x) => N.format(x);
 export const porciento = (x) => N.format(Math.round(x * 100)) + ' %';
+export const segundos = (ms) => (ms === null ? 'Sin datos' : N.format(Math.round(ms / 100) / 10) + ' s');
 export const plural = (n, uno, varios) => `${numero(n)} ${n === 1 ? uno : varios}`;
 
 export const ORIGEN = { regla: 'Regla', llm: 'IA', modelo: 'Modelo local', revision: 'Control de seguridad', correccion: 'Corrección' };

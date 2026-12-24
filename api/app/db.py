@@ -137,6 +137,29 @@ class Embedding(Base):
     vector: Mapped[list] = mapped_column(JSON)
 
 
+class LlmCall(Base):
+    """Cada llamada a un proveedor: cuánto tardó y si respondió. Sin texto."""
+    __tablename__ = "llm_calls"
+    id: Mapped[int] = mapped_column(primary_key=True)
+    account: Mapped[str] = mapped_column(String(60))
+    provider: Mapped[str] = mapped_column(String(20))
+    model: Mapped[str] = mapped_column(String(60), default="")
+    items: Mapped[int] = mapped_column(default=0)
+    ok: Mapped[bool] = mapped_column(Boolean)
+    ms: Mapped[int]
+    error: Mapped[str] = mapped_column(String(80), default="")
+    created_at: Mapped[datetime] = mapped_column(default=ahora, index=True)
+
+
+class Funnel(Base):
+    """Cuántas postulaciones hay en cada estado. Las empresas y los cargos se quedan en la hoja."""
+    __tablename__ = "funnel"
+    account: Mapped[str] = mapped_column(String(60), primary_key=True)
+    status: Mapped[str] = mapped_column(String(20), primary_key=True)
+    total: Mapped[int] = mapped_column(default=0)
+    updated_at: Mapped[datetime] = mapped_column(default=ahora)
+
+
 class McpItem(Base):
     """Solo si se activa el conector MCP: fragmento ya enmascarado, con vencimiento."""
     __tablename__ = "mcp_items"

@@ -58,7 +58,7 @@ function crearEntorno(correos, opciones = {}) {
     const estilos = {};
     return {
       _estilos: estilos, _hoja: {},
-      getMaxColumns: () => columnasMax, deleteColumns: (_, n) => { columnasMax -= n; },
+      getMaxColumns: () => columnasMax, deleteColumns: (_, n) => { columnasMax -= n; }, insertColumnsAfter: (_, n) => { columnasMax += n; }, hideColumns() {},
       setTabColor(c) { this._hoja.color = c; }, setHiddenGridlines() {}, setColumnWidth(c) { if (c > columnasMax) throw new Error('Columna fuera de la hoja'); },
       setConditionalFormatRules(r) { this._hoja.reglas = r; },
       _d: d, getLastRow: () => d.length, setFrozenRows() {},
@@ -78,6 +78,7 @@ function crearEntorno(correos, opciones = {}) {
             });
           });
         },
+        copyTo() {},
         clearContent: () => { d.splice(f - 1, nf); },
       }),
     };
@@ -106,11 +107,12 @@ function crearEntorno(correos, opciones = {}) {
       getUserLabelByName: (n) => etiquetas[n] || null,
       createLabel: crearEtiqueta,
     },
-    Session: { getEffectiveUser: () => ({ getEmail: () => YO }) },
+    Session: { getEffectiveUser: () => ({ getEmail: () => YO }), getScriptTimeZone: () => 'America/Bogota' },
     LockService: { getScriptLock: () => ({ tryLock: () => !opciones.ocupado, releaseLock() {} }) },
     PropertiesService: { getScriptProperties: () => ({ getProperty: (k) => props[k] ?? null, setProperty: (k, v) => { props[k] = v; }, deleteProperty: (k) => { delete props[k]; } }) },
     Utilities: {
       Charset: { UTF_8: 'utf8' }, getUuid: () => crypto.randomUUID(), sleep() {},
+      formatDate: (d) => d.toISOString(),
       // Google devuelve bytes con signo.
       computeHmacSha256Signature: (t, k) => [...crypto.createHmac('sha256', k).update(t, 'utf8').digest()].map((b) => (b > 127 ? b - 256 : b)),
     },

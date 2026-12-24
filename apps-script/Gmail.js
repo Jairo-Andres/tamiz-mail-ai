@@ -53,14 +53,21 @@ function aplicar_(hilo, plan, cache) {
 
 /** Deshace una ejecución completa. Repetirlo no cambia nada más. */
 function deshacerEjecucion_(run) {
+  return deshacerFilas_((f) => f[1] === run, Infinity);
+}
+
+/** Va de lo último a lo primero. Al llegar al límite de tiempo dice cuántas quedan. */
+function deshacerFilas_(quiere, limite) {
   const filas = leerFilas_('Registro');
   const estado = leerEstado_();
   const cache = {};
   const hechos = [];
   const errores = [];
+  let quedan = 0;
   for (let i = filas.length - 1; i >= 0; i--) {
     const f = filas[i];
-    if (f[1] !== run || (f[13] !== 'aplicada' && f[13] !== 'planeada')) continue;
+    if (!quiere(f) || (f[13] !== 'aplicada' && f[13] !== 'planeada')) continue;
+    if (Date.now() > limite) { quedan++; continue; }
     try {
       const hilo = GmailApp.getThreadById(f[2]);
       if (hilo) {
@@ -72,10 +79,10 @@ function deshacerEjecucion_(run) {
       const e = estado[f[2]];
       // Queda marcado para que la siguiente ejecución no repita lo deshecho.
       if (e) guardarEstado_(estado, [Object.assign({}, e, { id: f[2], situacion: 'deshecho', reintentar: '' })]);
-      hechos.push({ thread_hash: f[3], archived: f[12] === 'SI' });
+      hechos.push({ run_id: f[1], thread_hash: f[3], archived: f[12] === 'SI' });
     } catch (err) {
       errores.push(String(err && err.message || err));
     }
   }
-  return { hechos: hechos, errores: errores };
+  return { hechos: hechos, errores: errores, quedan: quedan };
 }

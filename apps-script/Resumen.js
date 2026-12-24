@@ -11,7 +11,22 @@ function escaparHtml_(t) {
   return String(t).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 }
 
-function armarResumen_(registro, ejecuciones, cfg, desde) {
+function bloqueAgenda_(postulaciones, ahora) {
+  const pronto = postulaciones.filter((f) => aMs_(f[P.entrevista]) > ahora && aMs_(f[P.entrevista]) < ahora + 3 * 24 * 60 * 60 * 1000 && !FINALES.includes(f[P.estado]))
+    .sort((a, b) => aMs_(a[P.entrevista]) - aMs_(b[P.entrevista]));
+  if (!pronto.length) return '';
+  const cuando = (d) => Utilities.formatDate(new Date(d), Session.getScriptTimeZone(), 'dd/MM/yyyy HH:mm');
+  return '<h3>Próximas entrevistas (' + pronto.length + ')</h3><ul>' + pronto.map((f) => '<li><b>' + cuando(f[P.entrevista]) + '</b> · ' +
+    escaparHtml_([f[P.empresa], f[P.cargo]].filter(String).join(', ')) + ' · <a href="' + escaparHtml_(f[P.agenda]) + '">Añadir al calendario</a></li>').join('') +
+    '</ul><p>La fecha se leyó del correo: compruébala antes de guardarla.</p>';
+}
+
+function armarResumen_(registro, ejecuciones, cfg, desde, extra) {
+  const porResponder = (extra && extra.porResponder) || [];
+  const postulaciones = (extra && extra.postulaciones) || [];
+  const agenda = bloqueAgenda_(postulaciones, Date.now());
+  const activas = postulaciones.filter((f) => ['En proceso', 'Prueba', 'Entrevista', 'Oferta'].includes(f[P.estado])).length;
+  const espera = postulaciones.filter((f) => f[P.estado] === 'Sin respuesta').length;
   const filas = registro.filter((f) => new Date(f[0]).getTime() >= desde && f[13] === 'aplicada');
   const importantes = filas.filter((f) => f[9] === 'alta');
   const alertas = filas.filter((f) => f[6] === 'alertas_empleo');
@@ -22,17 +37,27 @@ function armarResumen_(registro, ejecuciones, cfg, desde) {
     '<li><a href="' + enlace_(f[2]) + '">' + escaparHtml_(f[5] || '(sin asunto)') + '</a> · ' + escaparHtml_(f[4]) + '</li>').join('') + '</ul>' : '');
   const errores = fallas.length ? '<h3>Errores</h3><ul>' + fallas.map((f) => '<li>' + escaparHtml_(f[7]) + '</li>').join('') + '</ul>' : '<p>Sin errores.</p>';
   return {
-    hay: filas.length > 0 || fallas.length > 0,
-    asunto: 'Tamiz: ' + importantes.length + ' importantes y ' + encajan.length + ' alertas que encajan',
-    html: bloque('Importantes', importantes) + bloque('Alertas de empleo que encajan', encajan) + bloque('Por revisar', revisar) +
-      '<p>' + filas.length + ' correos ordenados, ' + filas.filter((f) => f[12] === 'SI').length + ' archivados.</p>' + errores,
+    hay: filas.length > 0 || fallas.length > 0 || porResponder.length > 0 || !!agenda,
+    asunto: 'Tamiz: ' + importantes.length + ' importantes y ' + encajan.length + ' alertas que encajan' + (porResponder.length ? ', ' + porResponder.length + ' sin responder' : ''),
+    html: agenda + (porResponder.length ? '<h3>Esperan tu respuesta (' + porResponder.length + ')</h3><ul>' + porResponder.map((x) =>
+      '<li><a href="' + enlace_(x.id) + '">' + escaparHtml_(x.asunto || '(sin asunto)') + '</a> · ' + escaparHtml_(x.de) + ' · hace ' + x.dias + ' días</li>').join('') + '</ul>' : '') +
+      bloque('Importantes', importantes) + bloque('Alertas de empleo que encajan', encajan) + bloque('Por revisar', revisar) +
+      '<p>' + filas.length + ' correos ordenados, ' + filas.filter((f) => f[12] === 'SI').length + ' archivados.</p>' +
+      (postulaciones.length ? '<p>Postulaciones: ' + postulaciones.length + ' en total, ' + activas + ' en proceso y ' + espera + ' sin respuesta.</p>' : '') + errores,
   };
 }
 
 function enviarResumen() {
   const cfg = leerConfig_();
   if (!cfg.resumen || !cfg.real) return;
-  const r = armarResumen_(leerFilas_('Registro'), leerFilas_('Ejecuciones'), cfg, Date.now() - 24 * 60 * 60 * 1000);
+  const registro = leerFilas_('Registro');
+  const extra = { porResponder: [], postulaciones: leerFilas_('Postulaciones') };
+  try {
+    extra.porResponder = sinResponder_(registro, cfg, Date.now());
+  } catch (e) {
+    console.warn('No se pudieron buscar los correos sin responder: ' + e.message);
+  }
+  const r = armarResumen_(registro, leerFilas_('Ejecuciones'), cfg, Date.now() - 24 * 60 * 60 * 1000, extra);
   if (r.hay) MailApp.sendEmail({ to: Session.getEffectiveUser().getEmail(), subject: r.asunto, htmlBody: r.html });
 }
 

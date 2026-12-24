@@ -38,6 +38,24 @@ class Limitador:
             q.append(t)
 
 
+class Repetidas:
+    """Firmas ya usadas mientras siguen vigentes. Vive en memoria, como los límites."""
+
+    def __init__(self):
+        self.vistas: dict[str, float] = {}
+        self.candado = threading.Lock()
+
+    def es_nueva(self, firma: str) -> bool:
+        t = time.time()
+        with self.candado:
+            self.vistas = {f: v for f, v in self.vistas.items() if v > t}
+            if firma in self.vistas:
+                return False
+            self.vistas[firma] = t + 2 * VENTANA
+            return True
+
+
+repetidas = Repetidas()
 limite_cuenta = Limitador(120, 60)
 limite_login = Limitador(20, 60)
 
@@ -91,6 +109,9 @@ async def cuenta_firmada(request: Request) -> str:
     if not re.fullmatch(r"\d{10}", ts) or abs(time.time() - int(ts)) > VENTANA:
         raise HTTPException(401, "Petición vencida")
     limite_cuenta.usar(nombre)
+    # Una lectura repetida no cambia nada; una escritura copiada de la red se rechaza.
+    if request.method != "GET" and not repetidas.es_nueva(firma):
+        raise HTTPException(409, "Petición repetida")
     return nombre
 
 
