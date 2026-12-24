@@ -1,0 +1,312 @@
+/** Flujo principal: lee, decide, registra y aplica. */
+
+const LIMITE_MS = 4.5 * 60 * 1000; // Apps Script corta a los 6 minutos.
+const LOTE_API = 10;
+
+/** La llama el activador cada hora y también el menú. */
+function ejecutar() {
+  return conCandado_(() => {
+    const cfg = leerConfig_();
+    const ctx = nuevaEjecucion_(cfg);
+    try {
+      if (cfg.usarApi) sincronizar_(ctx);
+      reintentarPendientes_(ctx);
+      procesarHilos_(GmailApp.getInboxThreads(0, cfg.lote), ctx);
+      if (cfg.real) limpiarAcumulado_(ctx);
+    } catch (e) {
+      ctx.errores.push(String(e && e.message || e));
+    }
+    return cerrarEjecucion_(ctx);
+  });
+}
+
+function conCandado_(f) {
+  const candado = LockService.getScriptLock();
+  if (!candado.tryLock(1000)) return 'Ya hay una ejecución en curso.';
+  try {
+    return f();
+  } finally {
+    candado.releaseLock();
+  }
+}
+
+function nuevaEjecucion_(cfg) {
+  return {
+    cfg: cfg, run: Utilities.getUuid(), inicio: Date.now(), limite: Date.now() + LIMITE_MS,
+    estado: leerEstado_(), etiquetas: {}, vistos: {}, reglasApi: [], reintentarHashes: {}, archivados: {},
+    total: 0, saltados: 0, sensibles: 0, errores: [], decisiones: [], acciones: [], simuladas: [],
+  };
+}
+
+function hayTiempo_(ctx) {
+  return Date.now() < ctx.limite;
+}
+
+/** Ya procesado: mismo último mensaje y una situación final. */
+function yaProcesado_(ctx, id, fecha) {
+  const e = ctx.estado[id];
+  if (!e || e.fecha < fecha) return false;
+  if (e.situacion === 'sin_ia') return !ctx.cfg.usarApi;
+  if (e.situacion === 'pendiente') return !ctx.reintentarHashes[e.hash] && e.reintentar > Date.now();
+  return true;
+}
+
+function procesarHilos_(hilos, ctx) {
+  const listos = [];
+  const paraApi = [];
+  for (const hilo of hilos) {
+    if (!hayTiempo_(ctx)) break;
+    const id = hilo.getId();
+    if (ctx.vistos[id]) continue;
+    ctx.vistos[id] = true;
+    if (ctx.cfg.real && yaProcesado_(ctx, id, hilo.getLastMessageDate().getTime())) {
+      ctx.saltados++;
+      continue;
+    }
+    try {
+      const correo = leerHilo_(hilo, ctx.cfg);
+      if (!correo) { ctx.saltados++; continue; }
+      ctx.total++;
+      const d = decidirSinIa_(correo, ctx);
+      if (d) {
+        if (d.source === 'sensible') ctx.sensibles++;
+        listos.push({ hilo: hilo, correo: correo, decision: d });
+        continue;
+      }
+      if (!ctx.cfg.usarApi) {
+        listos.push({ hilo: hilo, correo: correo, situacion: 'sin_ia', decision: revision_('Ninguna regla lo reconoce') });
+        continue;
+      }
+      const envio = prepararParaApi(correo, ctx.cfg.misNombres);
+      if (envio.problema) {
+        listos.push({ hilo: hilo, correo: correo, decision: revision_('No se envió: ' + envio.problema.toLowerCase()) });
+      } else {
+        paraApi.push({ hilo: hilo, correo: correo, envio: envio });
+      }
+    } catch (e) {
+      ctx.errores.push('Hilo ' + id + ': ' + String(e && e.message || e));
+    }
+  }
+  aplicarDecisiones_(listos, ctx);
+  for (let i = 0; i < paraApi.length && hayTiempo_(ctx); i += LOTE_API) {
+    aplicarDecisiones_(consultarApi_(paraApi.slice(i, i + LOTE_API), ctx), ctx);
+  }
+}
+
+function revision_(motivo) {
+  return { category: 'por_revisar', reason: motivo, source: 'revision' };
+}
+
+function decidirSinIa_(correo, ctx) {
+  return detectarSensible({ de: correo.de, dominio: correo.dominio, asunto: correo.asunto, texto: correo.todo }) ||
+    clasificarPorReglas(correo, ctx.cfg.reglas.concat(ctx.reglasApi));
+}
+
+function consultarApi_(lote, ctx) {
+  let respuesta;
+  const porHash = {};
+  const items = lote.map((x) => {
+    const hash = hashHilo_(x.correo.id);
+    porHash[hash] = x;
+    return {
+      thread_hash: hash,
+      last_message_at: new Date(x.correo.fecha).toISOString(),
+      gmail_ref: ctx.cfg.enviarEnlace ? x.correo.id : null,
+      domain: x.correo.dominio,
+      subject: x.envio.subject,
+      snippet: x.envio.snippet,
+      active_signal: hayIndicioDeProceso(x.correo),
+    };
+  });
+  try {
+    respuesta = llamarApi_(ctx.cfg, 'POST', '/v1/classify', {
+      run: { id: ctx.run, mode: ctx.cfg.real ? 'real' : 'simulacion', started_at: new Date(ctx.inicio).toISOString() },
+      items: items,
+    });
+  } catch (e) {
+    ctx.errores.push(String(e.message || e));
+    // El correo no se pierde: queda en la bandeja y se reintenta.
+    items.forEach((it) => dejarPendiente_(ctx, porHash[it.thread_hash], it.thread_hash, Date.now() + 15 * 60 * 1000));
+    return [];
+  }
+  const salida = [];
+  items.forEach((it) => {
+    const x = porHash[it.thread_hash];
+    const r = (respuesta.results || []).find((y) => y.thread_hash === it.thread_hash);
+    if (!r || r.status === 'pending') {
+      dejarPendiente_(ctx, x, it.thread_hash, r && r.retry_at ? Date.parse(r.retry_at) : Date.now() + 15 * 60 * 1000);
+      return;
+    }
+    const c = categoriaPorId(r.category);
+    // La API no puede usar una categoría que solo se decide con reglas.
+    const valida = c && !c.solo_reglas && r.status === 'classified';
+    salida.push({
+      hilo: x.hilo, correo: x.correo, desdeApi: true,
+      decision: valida ? { category: r.category, reason: r.reason, source: r.source } : revision_(r.reason || 'Respuesta no válida'),
+    });
+  });
+  return salida;
+}
+
+function dejarPendiente_(ctx, x, hash, cuando) {
+  if (ctx.cfg.real) {
+    guardarEstado_(ctx.estado, [{ id: x.correo.id, hash: hash, fecha: x.correo.fecha, categoria: '', situacion: 'pendiente', reintentar: cuando }]);
+  } else {
+    ctx.simuladas.push(filaSimulada_(x.correo, revision_('Pendiente: el servicio de IA no respondió'), 'Nada, se reintenta'));
+  }
+}
+
+function filaSimulada_(correo, d, accion) {
+  return [new Date(correo.fecha), correo.de, correo.asunto, categoriaPorId(d.category).nombre, accion, d.source, d.reason, enlace_(correo.id)];
+}
+
+function enlace_(id) {
+  return 'https://mail.google.com/mail/#all/' + id;
+}
+
+/** Primero registra el plan y después lo aplica: así un corte a mitad se puede deshacer. */
+function aplicarDecisiones_(items, ctx) {
+  if (!items.length) return;
+  const planes = items.map((x) => planear_(x.hilo, x.correo, x.decision, ctx.cfg));
+  if (!ctx.cfg.real) {
+    items.forEach((x, i) => {
+      ctx.simuladas.push(filaSimulada_(x.correo, x.decision, planes[i].archivar ? 'Etiquetar y archivar' : 'Etiquetar y dejar en bandeja'));
+      anotarParaApi_(ctx, x, planes[i], false);
+    });
+    return;
+  }
+  const hashes = items.map((x) => (ctx.cfg.usarApi ? hashHilo_(x.correo.id) : ''));
+  const primera = agregarFilas_('Registro', items.map((x, i) => [
+    new Date(), ctx.run, x.correo.id, hashes[i], x.correo.de, x.correo.asunto, x.decision.category, x.decision.source,
+    x.decision.reason, categoriaPorId(x.decision.category).prioridad, planes[i].poner, planes[i].quitar.join(', '),
+    planes[i].archivar ? 'SI' : 'NO', 'planeada',
+  ]));
+  SpreadsheetApp.flush();
+  const situaciones = items.map((x, i) => {
+    try {
+      aplicar_(x.hilo, planes[i], ctx.etiquetas);
+      if (planes[i].archivar) ctx.archivados[x.correo.id] = true;
+      anotarParaApi_(ctx, x, planes[i], true);
+      return ['aplicada'];
+    } catch (e) {
+      ctx.errores.push('Hilo ' + x.correo.id + ': ' + String(e && e.message || e));
+      return ['planeada'];
+    }
+  });
+  hoja_('Registro').getRange(primera, 14, situaciones.length, 1).setValues(situaciones);
+  guardarEstado_(ctx.estado, items.filter((x, i) => situaciones[i][0] === 'aplicada').map((x) => ({
+    id: x.correo.id, hash: ctx.cfg.usarApi ? hashHilo_(x.correo.id) : '', fecha: x.correo.fecha,
+    categoria: x.decision.category, situacion: x.situacion || 'lista',
+  })));
+}
+
+/** De lo sensible la API solo recibe la cantidad, nunca el hilo. */
+function anotarParaApi_(ctx, x, plan, aplicada) {
+  if (!ctx.cfg.usarApi || x.decision.source === 'sensible') return;
+  const hash = hashHilo_(x.correo.id);
+  if (!x.desdeApi) {
+    ctx.decisiones.push({
+      thread_hash: hash, last_message_at: new Date(x.correo.fecha).toISOString(), domain: x.correo.dominio,
+      gmail_ref: ctx.cfg.enviarEnlace ? x.correo.id : null,
+      category: x.decision.category, source: x.decision.source, reason: x.decision.reason,
+    });
+  }
+  ctx.acciones.push({ thread_hash: hash, type: 'label', applied: aplicada });
+  if (plan.archivar) ctx.acciones.push({ thread_hash: hash, type: 'archive', applied: aplicada });
+}
+
+function reintentarPendientes_(ctx) {
+  if (!ctx.cfg.real || !ctx.cfg.usarApi) return;
+  const ids = Object.keys(ctx.estado)
+    .filter((id) => ctx.estado[id].situacion === 'pendiente' && !yaProcesado_(ctx, id, ctx.estado[id].fecha))
+    .slice(0, 20);
+  procesarHilos_(ids.map((id) => GmailApp.getThreadById(id)).filter(Boolean), ctx);
+}
+
+/**
+ * Correo acumulado: recorre la bandeja anterior a la fecha de inicio.
+ * Solo avanza por los hilos que siguen en la bandeja, porque los archivados
+ * salen de la búsqueda. Repite la vuelta hasta que ya no haya nada nuevo.
+ */
+function limpiarAcumulado_(ctx) {
+  const props = PropertiesService.getScriptProperties();
+  const crudo = props.getProperty('ACUMULADO');
+  if (!crudo) return;
+  const a = JSON.parse(crudo);
+  while (hayTiempo_(ctx)) {
+    const hilos = GmailApp.search('in:inbox before:' + a.antes, a.desde, ctx.cfg.lote);
+    if (!hilos.length) {
+      if (!a.nuevos) {
+        props.deleteProperty('ACUMULADO');
+        return;
+      }
+      a.desde = 0;
+      a.nuevos = 0;
+    } else {
+      const antes = ctx.total;
+      procesarHilos_(hilos, ctx);
+      a.nuevos += ctx.total - antes;
+      a.desde += hilos.filter((h) => !ctx.archivados[h.getId()]).length;
+    }
+    props.setProperty('ACUMULADO', JSON.stringify(a));
+  }
+}
+
+/** Órdenes del panel: deshacer, correcciones y reglas aprobadas. */
+function sincronizar_(ctx) {
+  const s = llamarApi_(ctx.cfg, 'GET', '/v1/sync');
+  ctx.reglasApi = s.rules || [];
+  (s.retry || []).forEach((h) => { ctx.reintentarHashes[h] = true; });
+  if (!ctx.cfg.real) return;
+  const hechos = { undone_runs: [], corrections: [] };
+  (s.undo_runs || []).forEach((run) => {
+    const r = deshacerEjecucion_(run);
+    if (r.errores.length) ctx.errores.push('Deshacer: ' + r.errores[0]);
+    else hechos.undone_runs.push(run);
+  });
+  ctx.estado = leerEstado_();
+  const porHash = {};
+  Object.keys(ctx.estado).forEach((id) => { if (ctx.estado[id].hash) porHash[ctx.estado[id].hash] = id; });
+  (s.corrections || []).forEach((c) => {
+    const id = porHash[c.thread_hash];
+    const hilo = id && GmailApp.getThreadById(id);
+    if (hilo && categoriaPorId(c.category)) corregir_(hilo, c.category, ctx);
+    hechos.corrections.push(c.id);
+  });
+  if (hechos.undone_runs.length || hechos.corrections.length) llamarApi_(ctx.cfg, 'POST', '/v1/sync/ack', hechos);
+}
+
+function corregir_(hilo, categoria, ctx) {
+  const correo = leerHilo_(hilo, ctx.cfg);
+  if (!correo) return;
+  if (!categoriaPorId(categoria).archivar && !hilo.isInInbox()) hilo.moveToInbox();
+  aplicarDecisiones_([{ hilo: hilo, correo: correo, desdeApi: true, decision: { category: categoria, reason: 'Corregido en el panel', source: 'correccion' } }], ctx);
+  ctx.vistos[correo.id] = true;
+  aprenderDe_(correo, categoria, ctx);
+}
+
+function cerrarEjecucion_(ctx) {
+  const modo = ctx.cfg.real ? 'real' : 'simulacion';
+  if (!ctx.cfg.real) {
+    const h = hoja_('Simulacion');
+    if (h.getLastRow() > 1) h.getRange(2, 1, h.getLastRow() - 1, HOJAS.Simulacion.length).clearContent();
+    agregarFilas_('Simulacion', ctx.simuladas);
+  }
+  if (ctx.cfg.usarApi) {
+    try {
+      llamarApi_(ctx.cfg, 'POST', '/v1/actions', {
+        run: {
+          id: ctx.run, mode: modo, started_at: new Date(ctx.inicio).toISOString(), finished_at: new Date().toISOString(),
+          total: ctx.total, skipped: ctx.saltados, sensitive: ctx.sensibles, errors: ctx.errores.length,
+        },
+        decisions: ctx.decisiones,
+        actions: ctx.acciones,
+      });
+    } catch (e) {
+      ctx.errores.push('No se pudo informar a la API: ' + String(e.message || e));
+    }
+  }
+  agregarFilas_('Ejecuciones', [[ctx.run, new Date(ctx.inicio), new Date(), modo, ctx.total, ctx.saltados, ctx.errores.length, ctx.errores.slice(0, 5).join(' | ')]]);
+  return (ctx.cfg.real ? 'Listo' : 'Simulación lista, no se movió nada') + ': ' + ctx.total + ' revisados, ' +
+    ctx.saltados + ' sin cambios, errores: ' + ctx.errores.length + '.';
+}

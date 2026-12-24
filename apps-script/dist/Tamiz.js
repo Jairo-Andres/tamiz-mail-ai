@@ -1,0 +1,1160 @@
+/** Tamiz Mail AI: todos los archivos en uno, para pegar en el editor. Generado. */
+
+/** Archivo generado desde config/categorias.json. No lo edites a mano. */
+const CATEGORIAS = [
+  {
+    "id": "proceso_activo",
+    "nombre": "Proceso activo",
+    "descripcion": "Entrevistas, pruebas técnicas y respuestas personales de empresas sobre una candidatura",
+    "archivar": false,
+    "prioridad": "alta",
+    "solo_reglas": false
+  },
+  {
+    "id": "postulaciones_enviadas",
+    "nombre": "Postulaciones enviadas",
+    "descripcion": "Confirmaciones automáticas de que una solicitud de empleo se envió o se recibió, y sus encuestas de seguimiento",
+    "archivar": true,
+    "prioridad": "baja",
+    "solo_reglas": false
+  },
+  {
+    "id": "alertas_empleo",
+    "nombre": "Alertas de empleo",
+    "descripcion": "Listas automáticas de vacantes nuevas de portales de empleo",
+    "archivar": true,
+    "prioridad": "media",
+    "solo_reglas": false
+  },
+  {
+    "id": "seguridad_cuentas",
+    "nombre": "Seguridad y cuentas",
+    "descripcion": "Códigos, inicios de sesión y avisos de cuentas",
+    "archivar": false,
+    "prioridad": "alta",
+    "solo_reglas": true
+  },
+  {
+    "id": "salud",
+    "nombre": "Salud",
+    "descripcion": "EPS, citas y resultados médicos",
+    "archivar": false,
+    "prioridad": "alta",
+    "solo_reglas": true
+  },
+  {
+    "id": "estudio_becas",
+    "nombre": "Estudio y becas",
+    "descripcion": "Universidad, matrículas y convocatorias de becas",
+    "archivar": false,
+    "prioridad": "alta",
+    "solo_reglas": false
+  },
+  {
+    "id": "pagos_compras",
+    "nombre": "Pagos y compras",
+    "descripcion": "Facturas, recibos, pedidos y extractos",
+    "archivar": false,
+    "prioridad": "media",
+    "solo_reglas": false
+  },
+  {
+    "id": "promociones_redes",
+    "nombre": "Promociones y redes",
+    "descripcion": "Publicidad, boletines, reacciones e invitaciones de redes sociales",
+    "archivar": true,
+    "prioridad": "baja",
+    "solo_reglas": false
+  },
+  {
+    "id": "por_revisar",
+    "nombre": "Por revisar",
+    "descripcion": "Casos dudosos",
+    "archivar": false,
+    "prioridad": "media",
+    "solo_reglas": false
+  }
+];
+
+/**
+ * Reglas de clasificación. Funciones puras: no llaman a Gmail ni a la red.
+ *
+ * Un correo es {de, dominio, asunto, texto}. El orden importa: primero lo
+ * sensible, que nunca sale de Google, y después las reglas conocidas.
+ */
+
+function normalizar(texto) {
+  return String(texto || '')
+    .normalize('NFD')
+    .replace(/[\u0300-\u036f]/g, '')
+    .toLowerCase()
+    .replace(/\s+/g, ' ')
+    .trim();
+}
+
+function direccionDe(remitente) {
+  const m = String(remitente || '').match(/<([^<>\s]+@[^<>\s]+)>\s*$/) ||
+    String(remitente || '').match(/([^<>\s"]+@[^<>\s"]+)\s*$/);
+  return m ? m[1].toLowerCase() : '';
+}
+
+function dominioDe(remitente) {
+  const direccion = direccionDe(remitente);
+  return direccion.slice(direccion.lastIndexOf('@') + 1);
+}
+
+/** linkedin.com cubre mail.linkedin.com, pero no falso-linkedin.com. */
+function coincideDominio(dominio, base) {
+  return !!base && (dominio === base || dominio.endsWith('.' + base));
+}
+
+const PORTALES_EMPLEO = [
+  'linkedin.com', 'computrabajo.com', 'magneto365.com', 'elempleo.com', 'indeed.com', 'siigo.com',
+];
+
+const SENSIBLES = [
+  {
+    categoria: 'salud',
+    motivo: 'Trata de salud',
+    dominios: ['epssura.com', 'epssura.com.co', 'nuevaeps.com.co', 'saludtotal.com.co', 'famisanar.com.co',
+      'colsanitas.com', 'epssanitas.com', 'compensarsalud.com', 'coosalud.com'],
+    remitente: /\b(eps|laboratorio clinico|hospital|clinica)\b/,
+    texto: /\bcitas? (medica|de (medicina|odontologia|control|especialista))|historia clinica|resultados? de (tu |tus |la |los )?(laboratorio|examen|examenes|biopsia)|autorizacion de servicios|(formula|orden|incapacidad) medica|diagnostico medico/,
+  },
+  {
+    categoria: 'seguridad_cuentas',
+    motivo: 'Código o aviso de seguridad de una cuenta',
+    dominios: ['accounts.google.com', 'anthropic.com'],
+    texto: /codigo (unico )?(de|para) (\w+ ){0,2}(verificacion|seguridad|acceso|confirmacion|autenticacion|iniciar sesion)|\btu codigo( \w+){0,3}:? ?\d{4,8}\b|(verification|security|login|access|sign-in|one-time) (code|passcode|password)|\botp\b|(restablec|recuper|cambi)\w* (tu|la|su) contrasena|(reset|change) your password|nuevo inicio de sesion|inicio de sesion nuevo|new (sign-in|login)|enlace para iniciar sesion|alerta de seguridad|security alert|(ssh key|access token) (was|has been)|actividad (sospechosa|inusual)/,
+  },
+  {
+    categoria: 'pagos_compras',
+    motivo: 'Movimiento o extracto bancario',
+    dominios: ['bancolombia.com.co', 'notificacionesbancolombia.com', 'davivienda.com', 'nequi.com.co', 'nu.com.co',
+      'bbva.com.co', 'bancodebogota.com.co', 'daviplata.com'],
+    remitente: /^("|')?(alertas )?banco /,
+    texto: /extracto (bancario|de (tu|su) (cuenta|tarjeta))|(cuenta de ahorros|cuenta corriente|tarjeta de credito|tarjeta debito) (terminada|\*|numero|no\.)|(transferencia|retiro|compra) (desde|por|con) tu (cuenta|tarjeta)|clave dinamica|saldo disponible/,
+  },
+  {
+    categoria: 'por_revisar',
+    motivo: 'Trae datos de un documento de identidad',
+    dominios: [],
+    texto: /(cedula|documento de identidad|pasaporte|tarjeta de identidad)[^.\n]{0,40}\d[\d. -]{5,}|(foto|copia|fotocopia|escaneo) de (tu|la|su) (cedula|pasaporte|documento)/,
+  },
+];
+
+/** Devuelve {category, reason, source:'sensible'} o null. */
+function detectarSensible(correo) {
+  const texto = normalizar(correo.asunto + ' \n ' + correo.texto);
+  const remitente = normalizar(correo.de);
+  const dominio = correo.dominio || dominioDe(correo.de);
+  for (const s of SENSIBLES) {
+    if (s.dominios.some((d) => coincideDominio(dominio, d)) ||
+        (s.remitente && s.remitente.test(remitente)) || s.texto.test(texto)) {
+      return { category: s.categoria, reason: s.motivo, source: 'sensible' };
+    }
+  }
+  return null;
+}
+
+const PUBLICIDAD = /descuento|\boferta\b|\d ?% ?(de |off)|suscripcion|suscribete|\bcompra\b|date de baja|cupon/;
+
+const REGLAS = [
+  // LinkedIn usa los mismos remitentes para todo: decide el asunto.
+  { id: 'linkedin-solicitud', dominios: ['linkedin.com'], asunto: /tu solicitud (se envio|fue enviada|para)|your application was sent/, categoria: 'postulaciones_enviadas', motivo: 'Confirmación de solicitud en LinkedIn' },
+  { id: 'linkedin-alerta', dominios: ['linkedin.com'], asunto: /(nuevos?|new) (empleos?|jobs?)|alerta de empleo|job alert|esta(n)? contratando|is hiring/, categoria: 'alertas_empleo', motivo: 'Alerta de empleo de LinkedIn' },
+  { id: 'linkedin-red', dominios: ['linkedin.com'], asunto: /reacciono|comento|te menciono|invitacion(es)?|quiere conectar|vieron tu perfil|visitas a tu perfil|publico|felicita|reacted|commented/, categoria: 'promociones_redes', motivo: 'Actividad social de LinkedIn' },
+  // Encuesta automática: no es un proceso activo.
+  { id: 'computrabajo-encuesta', dominios: ['computrabajo.com'], asunto: /la empresa se comunico contigo/, categoria: 'postulaciones_enviadas', motivo: 'Encuesta automática de Computrabajo' },
+  { id: 'portal-postulacion', dominios: PORTALES_EMPLEO, asunto: /te postulaste|(recibimos|enviamos) tu postulacion|tu postulacion (fue|se|quedo)|postulacion (enviada|exitosa|recibida)/, categoria: 'postulaciones_enviadas', motivo: 'Confirmación de postulación en un portal' },
+  { id: 'portal-alerta', dominios: PORTALES_EMPLEO, asunto: /(ofertas?|vacantes?|empleos?) (de empleo|nuev|para ti|que coinciden|recomendad)|nuevas? (ofertas?|vacantes?)/, categoria: 'alertas_empleo', motivo: 'Alerta de vacantes de un portal' },
+  { id: 'pagos', excepto: PORTALES_EMPLEO, asunto: /\bfacturas?\b|recibo (de|del) |comprobante de (pago|compra)|pago (recibido|exitoso|aprobado)|\btu pedido\b|orden de compra/, categoria: 'pagos_compras', motivo: 'Factura, recibo o pedido' },
+  { id: 'redes', dominios: ['instagram.com', 'facebookmail.com', 'tiktok.com', 'pinterest.com', 'x.com'], categoria: 'promociones_redes', motivo: 'Aviso de una red social' },
+  { id: 'platzi', dominios: ['platzi.com'], categoria: 'promociones_redes', motivo: 'Publicidad de Platzi' },
+  { id: 'universidad', dominios: ['edu.co', 'edu', 'icetex.gov.co'], categoria: 'estudio_becas', motivo: 'Correo de una institución educativa' },
+  { id: 'becas', excepto: PORTALES_EMPLEO, asunto: /\bbecas?\b/, sinPublicidad: true, categoria: 'estudio_becas', motivo: 'Convocatoria de becas' },
+  { id: 'proceso', excepto: PORTALES_EMPLEO, asunto: /\bentrevista\b|prueba tecnica|technical interview/, sinPublicidad: true, categoria: 'proceso_activo', motivo: 'Entrevista o prueba técnica' },
+];
+
+/**
+ * extras: reglas de la hoja o aprobadas en el panel,
+ * {id, domain, subject_contains, category}. Van antes que las incluidas.
+ */
+function clasificarPorReglas(correo, extras) {
+  const asunto = normalizar(correo.asunto);
+  const texto = asunto + ' ' + normalizar(correo.texto);
+  const dominio = correo.dominio || dominioDe(correo.de);
+  for (const r of extras || []) {
+    if (!r.domain && !r.subject_contains) continue;
+    if (r.domain && !coincideDominio(dominio, normalizar(r.domain))) continue;
+    if (r.subject_contains && !asunto.includes(normalizar(r.subject_contains))) continue;
+    if (!categoriaPorId(r.category)) continue;
+    return { category: r.category, reason: 'Regla propia', source: 'regla', rule: String(r.id || '') };
+  }
+  for (const r of REGLAS) {
+    if (r.dominios && !r.dominios.some((d) => coincideDominio(dominio, d))) continue;
+    if (r.excepto && r.excepto.some((d) => coincideDominio(dominio, d))) continue;
+    if (r.asunto && !r.asunto.test(asunto)) continue;
+    if (r.sinPublicidad && PUBLICIDAD.test(texto)) continue;
+    return { category: r.categoria, reason: r.motivo, source: 'regla', rule: r.id };
+  }
+  return null;
+}
+
+/** Indicio de proceso activo: si el LLM quiere archivarlo, va a revisión. */
+function hayIndicioDeProceso(correo) {
+  const dominio = correo.dominio || dominioDe(correo.de);
+  const texto = normalizar(correo.asunto + ' ' + correo.texto);
+  if (PUBLICIDAD.test(texto)) return false;
+  return /\bentrevista\b|prueba tecnica|tu candidatura|que disponibilidad tienes|soy reclutador|avanzar contigo|siguiente fase/.test(texto) &&
+    !(coincideDominio(dominio, 'computrabajo.com') && /la empresa se comunico contigo/.test(texto));
+}
+
+/** Direcciones completas o dominios que nunca se archivan. */
+function estaProtegido(remitente, lista) {
+  const direccion = direccionDe(remitente);
+  const dominio = dominioDe(remitente);
+  return (lista || []).some((x) => {
+    const p = String(x || '').trim().toLowerCase().replace(/^@/, '');
+    return p && (p.includes('@') ? p === direccion : coincideDominio(dominio, p));
+  });
+}
+
+function categoriaPorId(id) {
+  return CATEGORIAS.find((c) => c.id === id) || null;
+}
+
+/** Decide si se archiva. Ante cualquier duda, el correo se queda (RNF05). */
+function debeArchivar(categoria, correo, listaProtegidos) {
+  const c = categoriaPorId(categoria);
+  return !!c && c.archivar === true && !correo.respondido && !correo.estrella &&
+    !estaProtegido(correo.de, listaProtegidos);
+}
+
+/**
+ * Enmascarado de datos personales. Funciones puras.
+ * Es una barrera, no una garantía: después se llama a quedanDatos() y,
+ * si queda algo sospechoso, el correo no se envía.
+ */
+
+const NOMBRES = ('Adriana Alba Alberto Alejandra Alejandro Alexander Alexandra Alfonso Alfredo Alicia Álvaro Amanda Ana Andrea ' +
+  'Andrés Ángela Angélica Antonio Armando Arturo Astrid Beatriz Bernardo Brayan Bryan Camila Camilo Carlos Carmen Carolina ' +
+  'Catalina Cecilia César Claudia Clara Cristian Cristina Dalia Daniel Daniela David Diana Diego Edgar Edison Eduardo Elena ' +
+  'Eliana Elizabeth Emilio Enrique Erika Esteban Esther Fabián Fabio Felipe Fernanda Fernando Francisco Gabriel Gabriela ' +
+  'Germán Gilberto Gina Gloria Gonzalo Guillermo Gustavo Harold Héctor Henry Hernán Hugo Ignacio Inés Irene Isabel Isabella ' +
+  'Iván Jaime Jairo James Javier Jenny Jennifer Jessica Jesús Jhon Joaquín Johana John Jonathan Jorge José Juan Juana Julia ' +
+  'Julián Juliana Julio Karen Karina Katherine Laura Leidy Leonardo Leticia Lina Liliana Lorena Lucas Lucía Luis Luisa Luz ' +
+  'Magdalena Manuel Manuela Marcela Marco Marcos Margarita María Mariana Mario Marta Martha Martín Mateo Mauricio Melissa ' +
+  'Mercedes Miguel Milena Mónica Nancy Natalia Nelson Nicolás Nicole Nora Olga Omar Orlando Óscar Pablo Paola Patricia Paula ' +
+  'Pedro Pilar Rafael Ramiro Ramón Raúl Ricardo Roberto Rocío Rodrigo Rosa Rubén Samuel Sandra Santiago Sara Sebastián ' +
+  'Sergio Silvia Simón Sofía Sonia Susana Tatiana Teresa Tomás Valentina Valeria Vanessa Verónica Vicente Víctor Viviana ' +
+  'Wilson Ximena Yolanda Yuliana').split(' ');
+
+const L = '\\p{L}';
+const CAP = '\\p{Lu}[\\p{L}’\'-]+';
+const APELLIDOS = '(?:[ \\t]+(?:(?:de|del|la|las|los|y)[ \\t]+){0,2}' + CAP + '){0,3}';
+
+function escaparRegex_(t) {
+  return String(t).replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+}
+
+function variantesNombre_(nombres) {
+  const salida = new Set();
+  nombres.forEach((n) => {
+    if (!n) return;
+    salida.add(n);
+    salida.add(n.normalize('NFD').replace(/[\u0300-\u036f]/g, ''));
+  });
+  [...salida].forEach((n) => salida.add(n.toUpperCase()));
+  return [...salida].sort((a, b) => b.length - a.length).map(escaparRegex_).join('|');
+}
+
+/**
+ * opciones.nombres: nombres del dueño y del remitente que siempre se ocultan.
+ * opciones.numerar: usa [PERSONA_1], [PERSONA_2]... y devuelve el mapa para
+ * restaurarlos dentro de Google (borradores).
+ */
+function enmascarar(texto, opciones) {
+  const op = opciones || {};
+  const mapa = {};
+  const cuenta = {};
+  const poner = (tipo, valor) => {
+    if (!op.numerar) return '[' + tipo + ']';
+    const previo = Object.keys(mapa).find((k) => mapa[k] === valor && k.startsWith('[' + tipo));
+    if (previo) return previo;
+    cuenta[tipo] = (cuenta[tipo] || 0) + 1;
+    const marca = '[' + tipo + '_' + cuenta[tipo] + ']';
+    mapa[marca] = valor;
+    return marca;
+  };
+  const cambiar = (t, regex, tipo) => t.replace(regex, (m) => poner(tipo, m));
+
+  let t = String(texto || '').replace(/[\u200b-\u200f\u2060\ufeff\u00ad\u034f]/g, '').replace(/\r/g, '');
+  t = cambiar(t, /(?:https?:\/\/|www\.)[^\s<>"')\]]+/gi, 'ENLACE');
+  t = cambiar(t, /[\p{L}\d._%+-]+@[\p{L}\d.-]+\.[\p{L}]{2,}/gu, 'CORREO');
+  t = cambiar(t, new RegExp('(?<!' + L + ')(?:calle|cll|cl|carrera|cra|kra|kr|avenida|av|diagonal|diag|dg|transversal|transv|tv|circular)\\.? *\\d+ *[a-z]?(?: *(?:bis|sur|norte|este|oeste))? *(?:#|n[o°º]\\.?|nro\\.?|con|-) *\\d+ *[a-z]?(?: *- *\\d+)?', 'giu'), 'DIRECCION');
+  t = cambiar(t, /(?:US|COP|EUR|USD)? ?[$€] ?\d[\d.,]*|\b\d[\d.,]* ?(?:COP|USD|EUR|pesos)\b/g, 'MONTO');
+  t = cambiar(t, /(?<!\d)(?:\+?\d{1,3}[ .-]?)?\(?\d{3}\)?[ .-]?\d{3}[ .-]?\d{2}[ .-]?\d{2}(?!\d)/g, 'TELEFONO');
+  t = cambiar(t, /\d(?:[ .,/-]?\d){4,}/g, 'NUMERO');
+  t = cambiar(t, /\b(?=[A-Z0-9-]*\d)(?=[A-Z0-9-]*[A-Z])[A-Z0-9][A-Z0-9-]{4,}[A-Z0-9]\b/g, 'CODIGO');
+
+  const propios = (op.nombres || []).map((n) => String(n || '').trim()).filter((n) => n.length > 2);
+  if (propios.length) {
+    t = cambiar(t, new RegExp('(?<!' + L + ')(?:' + variantesNombre_(propios) + ')(?!' + L + ')', 'giu'), 'PERSONA');
+  }
+  // Nombre frecuente y hasta tres apellidos.
+  t = cambiar(t, new RegExp('(?<!' + L + ')(?:' + variantesNombre_(NOMBRES) + ')(?!' + L + ')' + APELLIDOS, 'gu'), 'PERSONA');
+  // Saludos, tratamientos y presentaciones: el nombre viene después.
+  t = t.replace(new RegExp('((?<!' + L + ')(?:[Hh]ola|HOLA|[Ee]stimad[oa]|[Aa]preciad[oa]|[Qq]uerid[oa]|[Ss]e[ñn]ora?|[Ss]ra?\\.|[Dd]ra?\\.|[Mm]i nombre es|[Mm]e llamo|[Hh]i|[Dd]ear)[,:]?[ \\t]+)(' + CAP + APELLIDOS + ')', 'gu'),
+    (m, antes, nombre) => antes + poner('PERSONA', nombre));
+  // Firma: una línea con solo dos a cuatro palabras en mayúscula inicial.
+  t = t.replace(new RegExp('^([ \\t]*)(' + CAP + '(?:[ \\t]+' + CAP + '){1,3})([ \\t]*)$', 'gmu'),
+    (m, a, nombre, b) => a + poner('PERSONA', nombre) + b);
+  return { texto: t, mapa: mapa };
+}
+
+/** Devuelve el motivo por el que no se debe enviar, o '' si está limpio. */
+function quedanDatos(texto) {
+  const t = String(texto || '');
+  if (/@/.test(t)) return 'Queda una posible dirección de correo';
+  if (/https?:|www\./i.test(t)) return 'Queda un enlace';
+  if (/\d(?:[ .,-]?\d){4,}/.test(t)) return 'Queda un número largo';
+  if (/\b(cedula|pasaporte|contrasena|clave|historia clinica)\b/.test(normalizar(t))) return 'Menciona un dato delicado';
+  return '';
+}
+
+/** Vuelve a poner los datos reales en un borrador, dentro de Google. */
+function restaurar(texto, mapa) {
+  return String(texto || '').replace(/\[[A-Z]+_\d+\]/g, (m) => (Object.prototype.hasOwnProperty.call(mapa, m) ? mapa[m] : m));
+}
+
+/** Nombre visible del remitente, si parece una persona. */
+function nombreRemitente(remitente) {
+  const visible = String(remitente || '').replace(/<[^<>]*>\s*$/, '').replace(/["']/g, '').trim();
+  const primera = normalizar(visible.split(/\s+/)[0]);
+  const esPersona = NOMBRES.some((n) => normalizar(n) === primera);
+  return esPersona ? [visible].concat(visible.split(/\s+/)) : [];
+}
+
+/** Lo único que puede salir de Google: asunto y fragmento, ya enmascarados. */
+function prepararParaApi(correo, misNombres) {
+  const op = { nombres: (misNombres || []).concat(nombreRemitente(correo.de)) };
+  const asunto = enmascarar(correo.asunto, op).texto.slice(0, 200);
+  const fragmento = enmascarar(String(correo.texto || '').slice(0, 3000), op).texto.replace(/\s+/g, ' ').trim().slice(0, 500);
+  const problema = quedanDatos(asunto) || quedanDatos(fragmento);
+  return { subject: asunto, snippet: fragmento, problema: problema };
+}
+
+/** Hoja privada de la cuenta: configuración, estado y registro. */
+
+const HOJAS = {
+  Config: ['Clave', 'Valor', 'Qué hace'],
+  Protegidos: ['Dirección o dominio', 'Nota'],
+  Reglas: ['Dominio', 'El asunto contiene', 'Categoría (id)', 'Activa (SI/NO)'],
+  Simulacion: ['Fecha', 'Remitente', 'Asunto', 'Categoría', 'Qué haría', 'Origen', 'Motivo', 'Abrir'],
+  Registro: ['Fecha', 'Ejecución', 'Hilo', 'Hash', 'Remitente', 'Asunto', 'Categoría', 'Origen', 'Motivo', 'Prioridad',
+    'Etiqueta puesta', 'Etiquetas quitadas', 'Archivado', 'Situación'],
+  Estado: ['Hilo', 'Hash', 'Último mensaje', 'Categoría', 'Situación', 'Reintentar desde'],
+  Ejecuciones: ['Ejecución', 'Inicio', 'Fin', 'Modo', 'Revisados', 'Saltados', 'Errores', 'Detalle'],
+};
+
+const CONFIG_INICIAL = [
+  ['MODO', 'simulacion', 'simulacion o real. Se cambia desde el menú'],
+  ['LOTE', '50', 'Hilos por ejecución'],
+  ['MIS_NOMBRES', '', 'Tus nombres y apellidos separados por comas; siempre se ocultan'],
+  ['INTERESES', '', 'Palabras de los empleos que buscas, separadas por comas. Vacío: todos'],
+  ['EXCLUIR', 'practicante, pasante, aprendiz, practicas', 'Alertas de empleo que no entran al resumen'],
+  ['RESUMEN_DIARIO', 'SI', 'Envía un resumen a tu propio correo'],
+  ['HORA_RESUMEN', '7', 'Hora del resumen, de 0 a 23'],
+  ['USAR_API', 'NO', 'SI para consultar la API lo que las reglas no resuelven'],
+  ['API_URL', '', 'Por ejemplo https://tu-servicio.onrender.com'],
+  ['CUENTA', '', 'Nombre de esta cuenta en la API'],
+  ['ENVIAR_ENLACE', 'SI', 'SI para que el panel pueda abrir el hilo en Gmail'],
+  ['ADJUNTOS_PDF', 'NO', 'SI para leer con OCR de Google el texto de los PDF'],
+];
+
+function hoja_(nombre) {
+  const libro = SpreadsheetApp.getActive();
+  let h = libro.getSheetByName(nombre);
+  if (!h) {
+    h = libro.insertSheet(nombre);
+    h.getRange(1, 1, 1, HOJAS[nombre].length).setValues([HOJAS[nombre]]);
+    h.setFrozenRows(1);
+    if (nombre === 'Config') agregarFilas_('Config', CONFIG_INICIAL);
+  }
+  return h;
+}
+
+/** Un asunto que empieza por = no debe convertirse en fórmula. */
+function celdaSegura_(v) {
+  return typeof v === 'string' && /^[=+\-@\t]/.test(v) ? "'" + v : v;
+}
+
+function agregarFilas_(nombre, filas) {
+  if (!filas.length) return 0;
+  const h = hoja_(nombre);
+  const primera = h.getLastRow() + 1;
+  h.getRange(primera, 1, filas.length, filas[0].length).setValues(filas.map((f) => f.map(celdaSegura_)));
+  return primera;
+}
+
+function leerFilas_(nombre) {
+  const h = hoja_(nombre);
+  const n = h.getLastRow() - 1;
+  return n > 0 ? h.getRange(2, 1, n, HOJAS[nombre].length).getValues() : [];
+}
+
+function lista_(texto) {
+  return String(texto || '').split(',').map((x) => x.trim()).filter(String);
+}
+
+function leerConfig_() {
+  const v = {};
+  CONFIG_INICIAL.forEach((f) => { v[f[0]] = f[1]; });
+  leerFilas_('Config').forEach((f) => { if (f[0]) v[String(f[0]).trim()] = String(f[1]).trim(); });
+  const si = (k) => normalizar(v[k]) === 'si';
+  return {
+    real: normalizar(v.MODO) === 'real',
+    lote: Math.min(Math.max(parseInt(v.LOTE, 10) || 50, 1), 100),
+    misNombres: lista_(v.MIS_NOMBRES),
+    intereses: lista_(v.INTERESES),
+    excluir: lista_(v.EXCLUIR),
+    resumen: si('RESUMEN_DIARIO'),
+    horaResumen: Math.min(Math.max(parseInt(v.HORA_RESUMEN, 10) || 0, 0), 23),
+    usarApi: si('USAR_API') && !!v.API_URL && !!v.CUENTA,
+    apiUrl: v.API_URL.replace(/\/+$/, ''),
+    cuenta: v.CUENTA,
+    enviarEnlace: si('ENVIAR_ENLACE'),
+    pdf: si('ADJUNTOS_PDF'),
+    protegidos: leerFilas_('Protegidos').map((f) => String(f[0])).filter(String),
+    reglas: leerFilas_('Reglas')
+      .filter((f) => normalizar(f[3]) !== 'no' && f[2])
+      .map((f, i) => ({ id: 'hoja-' + (i + 2), domain: String(f[0]), subject_contains: String(f[1]), category: String(f[2]).trim() })),
+  };
+}
+
+function cambiarConfig_(clave, valor) {
+  const i = leerFilas_('Config').findIndex((f) => String(f[0]).trim() === clave);
+  if (i < 0) agregarFilas_('Config', [[clave, valor, '']]);
+  else hoja_('Config').getRange(i + 2, 2, 1, 1).setValues([[valor]]);
+}
+
+/** Estado por hilo: {id: {fila, hash, fecha, categoria, situacion, reintentar}} */
+function leerEstado_() {
+  const e = {};
+  leerFilas_('Estado').forEach((f, i) => {
+    e[f[0]] = { fila: i + 2, hash: f[1], fecha: Number(f[2]), categoria: f[3], situacion: f[4], reintentar: Number(f[5]) || 0 };
+  });
+  return e;
+}
+
+function guardarEstado_(estado, cambios) {
+  const nuevas = [];
+  cambios.forEach((c) => {
+    const fila = [c.id, c.hash || '', c.fecha, c.categoria, c.situacion, c.reintentar || ''];
+    const previo = estado[c.id];
+    if (previo) hoja_('Estado').getRange(previo.fila, 1, 1, 6).setValues([fila]);
+    else nuevas.push(fila);
+  });
+  const primera = agregarFilas_('Estado', nuevas);
+  cambios.forEach((c) => {
+    const i = nuevas.findIndex((f) => f[0] === c.id);
+    estado[c.id] = Object.assign({}, c, { fila: i >= 0 ? primera + i : estado[c.id].fila });
+  });
+}
+
+/** Lectura y acciones sobre Gmail. No hay ninguna llamada que borre correos (RNF01). */
+
+const PREFIJO = 'Tamiz/';
+
+function leerHilo_(hilo, cfg) {
+  const yo = String(Session.getEffectiveUser().getEmail()).toLowerCase();
+  const mensajes = hilo.getMessages().filter((m) => !m.isDraft());
+  const recibidos = mensajes.filter((m) => direccionDe(m.getFrom()) !== yo);
+  if (!recibidos.length) return null; // Hilos que solo tienen mensajes propios.
+  const ultimo = recibidos[recibidos.length - 1];
+  let texto = String(ultimo.getPlainBody() || '').slice(0, 5000);
+  if (cfg && cfg.pdf) texto += '\n' + textoDePdf_(ultimo);
+  return {
+    id: hilo.getId(),
+    fecha: hilo.getLastMessageDate().getTime(),
+    de: ultimo.getFrom(),
+    dominio: dominioDe(ultimo.getFrom()),
+    asunto: hilo.getFirstMessageSubject() || '',
+    texto: texto,
+    // Lo sensible puede estar en un mensaje anterior de la conversación.
+    todo: recibidos.slice(-5).map((m) => m.getSubject() + '\n' + String(m.getPlainBody() || '').slice(0, 5000)).join('\n') + '\n' + texto,
+    respondido: recibidos.length < mensajes.length,
+    estrella: hilo.hasStarredMessages(),
+  };
+}
+
+function etiqueta_(nombre, cache) {
+  const n = PREFIJO + nombre;
+  if (!cache[n]) cache[n] = GmailApp.getUserLabelByName(n) || GmailApp.createLabel(n);
+  return cache[n];
+}
+
+/** Calcula qué cambiaría, sin tocar nada. */
+function planear_(hilo, correo, decision, cfg) {
+  const objetivo = PREFIJO + categoriaPorId(decision.category).nombre;
+  const actuales = hilo.getLabels().map((l) => l.getName());
+  return {
+    poner: actuales.includes(objetivo) ? '' : objetivo,
+    quitar: actuales.filter((n) => n.startsWith(PREFIJO) && n !== objetivo && categorizaTamiz_(n)),
+    archivar: hilo.isInInbox() && debeArchivar(decision.category, correo, cfg.protegidos),
+  };
+}
+
+function categorizaTamiz_(nombreEtiqueta) {
+  return CATEGORIAS.some((c) => PREFIJO + c.nombre === nombreEtiqueta);
+}
+
+function aplicar_(hilo, plan, cache) {
+  if (plan.poner) hilo.addLabel(etiqueta_(plan.poner.slice(PREFIJO.length), cache));
+  plan.quitar.forEach((n) => hilo.removeLabel(etiqueta_(n.slice(PREFIJO.length), cache)));
+  if (plan.archivar) hilo.moveToArchive();
+}
+
+/** Deshace una ejecución completa. Repetirlo no cambia nada más. */
+function deshacerEjecucion_(run) {
+  const filas = leerFilas_('Registro');
+  const estado = leerEstado_();
+  const cache = {};
+  const hechos = [];
+  const errores = [];
+  for (let i = filas.length - 1; i >= 0; i--) {
+    const f = filas[i];
+    if (f[1] !== run || (f[13] !== 'aplicada' && f[13] !== 'planeada')) continue;
+    try {
+      const hilo = GmailApp.getThreadById(f[2]);
+      if (hilo) {
+        if (f[10]) hilo.removeLabel(etiqueta_(String(f[10]).slice(PREFIJO.length), cache));
+        lista_(f[11]).forEach((n) => hilo.addLabel(etiqueta_(n.slice(PREFIJO.length), cache)));
+        if (f[12] === 'SI') hilo.moveToInbox();
+      }
+      hoja_('Registro').getRange(i + 2, 14, 1, 1).setValues([['deshecha']]);
+      const e = estado[f[2]];
+      // Queda marcado para que la siguiente ejecución no repita lo deshecho.
+      if (e) guardarEstado_(estado, [Object.assign({}, e, { id: f[2], situacion: 'deshecho', reintentar: '' })]);
+      hechos.push({ thread_hash: f[3], archived: f[12] === 'SI' });
+    } catch (err) {
+      errores.push(String(err && err.message || err));
+    }
+  }
+  return { hechos: hechos, errores: errores };
+}
+
+/** Cliente de la API. Cada petición va firmada con la clave de esta cuenta. */
+
+function hex_(bytes) {
+  return bytes.map((b) => ('0' + (b & 0xff).toString(16)).slice(-2)).join('');
+}
+
+function claveApi_() {
+  const k = PropertiesService.getScriptProperties().getProperty('API_CLAVE');
+  if (!k) throw new Error('Falta la clave de la API. Usa el menú Tamiz > Guardar clave de la API.');
+  return k;
+}
+
+function hmac_(texto, clave) {
+  return hex_(Utilities.computeHmacSha256Signature(texto, clave, Utilities.Charset.UTF_8));
+}
+
+/** Seudónimo estable del hilo; con otra clave da otro valor. */
+function hashHilo_(id) {
+  return hmac_('hilo:' + id, claveApi_()).slice(0, 40);
+}
+
+function llamarApi_(cfg, metodo, ruta, datos) {
+  const cuerpo = datos === undefined ? '' : JSON.stringify(datos);
+  let ultimo = '';
+  // Render tarda cerca de un minuto en despertar: por eso hay reintentos.
+  for (let intento = 0; intento < 3; intento++) {
+    if (intento) Utilities.sleep(intento * 15000);
+    const ts = String(Math.floor(Date.now() / 1000));
+    let r;
+    try {
+      r = UrlFetchApp.fetch(cfg.apiUrl + ruta, {
+        method: metodo.toLowerCase(),
+        contentType: 'application/json',
+        payload: cuerpo || undefined,
+        muteHttpExceptions: true,
+        followRedirects: false,
+        headers: {
+          'X-Tamiz-Account': cfg.cuenta,
+          'X-Tamiz-Timestamp': ts,
+          'X-Tamiz-Signature': hmac_([ts, metodo, ruta, cuerpo].join('\n'), claveApi_()),
+        },
+      });
+    } catch (e) {
+      ultimo = 'sin conexión';
+      continue;
+    }
+    const codigo = r.getResponseCode();
+    if (codigo >= 200 && codigo < 300) {
+      try {
+        return JSON.parse(r.getContentText());
+      } catch (e) {
+        ultimo = 'respuesta que no es JSON';
+        continue;
+      }
+    }
+    ultimo = 'código ' + codigo;
+    if (codigo < 500 && codigo !== 429) break;
+  }
+  throw new Error('La API no respondió bien (' + ultimo + ')');
+}
+
+/** Flujo principal: lee, decide, registra y aplica. */
+
+const LIMITE_MS = 4.5 * 60 * 1000; // Apps Script corta a los 6 minutos.
+const LOTE_API = 10;
+
+/** La llama el activador cada hora y también el menú. */
+function ejecutar() {
+  return conCandado_(() => {
+    const cfg = leerConfig_();
+    const ctx = nuevaEjecucion_(cfg);
+    try {
+      if (cfg.usarApi) sincronizar_(ctx);
+      reintentarPendientes_(ctx);
+      procesarHilos_(GmailApp.getInboxThreads(0, cfg.lote), ctx);
+      if (cfg.real) limpiarAcumulado_(ctx);
+    } catch (e) {
+      ctx.errores.push(String(e && e.message || e));
+    }
+    return cerrarEjecucion_(ctx);
+  });
+}
+
+function conCandado_(f) {
+  const candado = LockService.getScriptLock();
+  if (!candado.tryLock(1000)) return 'Ya hay una ejecución en curso.';
+  try {
+    return f();
+  } finally {
+    candado.releaseLock();
+  }
+}
+
+function nuevaEjecucion_(cfg) {
+  return {
+    cfg: cfg, run: Utilities.getUuid(), inicio: Date.now(), limite: Date.now() + LIMITE_MS,
+    estado: leerEstado_(), etiquetas: {}, vistos: {}, reglasApi: [], reintentarHashes: {}, archivados: {},
+    total: 0, saltados: 0, sensibles: 0, errores: [], decisiones: [], acciones: [], simuladas: [],
+  };
+}
+
+function hayTiempo_(ctx) {
+  return Date.now() < ctx.limite;
+}
+
+/** Ya procesado: mismo último mensaje y una situación final. */
+function yaProcesado_(ctx, id, fecha) {
+  const e = ctx.estado[id];
+  if (!e || e.fecha < fecha) return false;
+  if (e.situacion === 'sin_ia') return !ctx.cfg.usarApi;
+  if (e.situacion === 'pendiente') return !ctx.reintentarHashes[e.hash] && e.reintentar > Date.now();
+  return true;
+}
+
+function procesarHilos_(hilos, ctx) {
+  const listos = [];
+  const paraApi = [];
+  for (const hilo of hilos) {
+    if (!hayTiempo_(ctx)) break;
+    const id = hilo.getId();
+    if (ctx.vistos[id]) continue;
+    ctx.vistos[id] = true;
+    if (ctx.cfg.real && yaProcesado_(ctx, id, hilo.getLastMessageDate().getTime())) {
+      ctx.saltados++;
+      continue;
+    }
+    try {
+      const correo = leerHilo_(hilo, ctx.cfg);
+      if (!correo) { ctx.saltados++; continue; }
+      ctx.total++;
+      const d = decidirSinIa_(correo, ctx);
+      if (d) {
+        if (d.source === 'sensible') ctx.sensibles++;
+        listos.push({ hilo: hilo, correo: correo, decision: d });
+        continue;
+      }
+      if (!ctx.cfg.usarApi) {
+        listos.push({ hilo: hilo, correo: correo, situacion: 'sin_ia', decision: revision_('Ninguna regla lo reconoce') });
+        continue;
+      }
+      const envio = prepararParaApi(correo, ctx.cfg.misNombres);
+      if (envio.problema) {
+        listos.push({ hilo: hilo, correo: correo, decision: revision_('No se envió: ' + envio.problema.toLowerCase()) });
+      } else {
+        paraApi.push({ hilo: hilo, correo: correo, envio: envio });
+      }
+    } catch (e) {
+      ctx.errores.push('Hilo ' + id + ': ' + String(e && e.message || e));
+    }
+  }
+  aplicarDecisiones_(listos, ctx);
+  for (let i = 0; i < paraApi.length && hayTiempo_(ctx); i += LOTE_API) {
+    aplicarDecisiones_(consultarApi_(paraApi.slice(i, i + LOTE_API), ctx), ctx);
+  }
+}
+
+function revision_(motivo) {
+  return { category: 'por_revisar', reason: motivo, source: 'revision' };
+}
+
+function decidirSinIa_(correo, ctx) {
+  return detectarSensible({ de: correo.de, dominio: correo.dominio, asunto: correo.asunto, texto: correo.todo }) ||
+    clasificarPorReglas(correo, ctx.cfg.reglas.concat(ctx.reglasApi));
+}
+
+function consultarApi_(lote, ctx) {
+  let respuesta;
+  const porHash = {};
+  const items = lote.map((x) => {
+    const hash = hashHilo_(x.correo.id);
+    porHash[hash] = x;
+    return {
+      thread_hash: hash,
+      last_message_at: new Date(x.correo.fecha).toISOString(),
+      gmail_ref: ctx.cfg.enviarEnlace ? x.correo.id : null,
+      domain: x.correo.dominio,
+      subject: x.envio.subject,
+      snippet: x.envio.snippet,
+      active_signal: hayIndicioDeProceso(x.correo),
+    };
+  });
+  try {
+    respuesta = llamarApi_(ctx.cfg, 'POST', '/v1/classify', {
+      run: { id: ctx.run, mode: ctx.cfg.real ? 'real' : 'simulacion', started_at: new Date(ctx.inicio).toISOString() },
+      items: items,
+    });
+  } catch (e) {
+    ctx.errores.push(String(e.message || e));
+    // El correo no se pierde: queda en la bandeja y se reintenta.
+    items.forEach((it) => dejarPendiente_(ctx, porHash[it.thread_hash], it.thread_hash, Date.now() + 15 * 60 * 1000));
+    return [];
+  }
+  const salida = [];
+  items.forEach((it) => {
+    const x = porHash[it.thread_hash];
+    const r = (respuesta.results || []).find((y) => y.thread_hash === it.thread_hash);
+    if (!r || r.status === 'pending') {
+      dejarPendiente_(ctx, x, it.thread_hash, r && r.retry_at ? Date.parse(r.retry_at) : Date.now() + 15 * 60 * 1000);
+      return;
+    }
+    const c = categoriaPorId(r.category);
+    // La API no puede usar una categoría que solo se decide con reglas.
+    const valida = c && !c.solo_reglas && r.status === 'classified';
+    salida.push({
+      hilo: x.hilo, correo: x.correo, desdeApi: true,
+      decision: valida ? { category: r.category, reason: r.reason, source: r.source } : revision_(r.reason || 'Respuesta no válida'),
+    });
+  });
+  return salida;
+}
+
+function dejarPendiente_(ctx, x, hash, cuando) {
+  if (ctx.cfg.real) {
+    guardarEstado_(ctx.estado, [{ id: x.correo.id, hash: hash, fecha: x.correo.fecha, categoria: '', situacion: 'pendiente', reintentar: cuando }]);
+  } else {
+    ctx.simuladas.push(filaSimulada_(x.correo, revision_('Pendiente: el servicio de IA no respondió'), 'Nada, se reintenta'));
+  }
+}
+
+function filaSimulada_(correo, d, accion) {
+  return [new Date(correo.fecha), correo.de, correo.asunto, categoriaPorId(d.category).nombre, accion, d.source, d.reason, enlace_(correo.id)];
+}
+
+function enlace_(id) {
+  return 'https://mail.google.com/mail/#all/' + id;
+}
+
+/** Primero registra el plan y después lo aplica: así un corte a mitad se puede deshacer. */
+function aplicarDecisiones_(items, ctx) {
+  if (!items.length) return;
+  const planes = items.map((x) => planear_(x.hilo, x.correo, x.decision, ctx.cfg));
+  if (!ctx.cfg.real) {
+    items.forEach((x, i) => {
+      ctx.simuladas.push(filaSimulada_(x.correo, x.decision, planes[i].archivar ? 'Etiquetar y archivar' : 'Etiquetar y dejar en bandeja'));
+      anotarParaApi_(ctx, x, planes[i], false);
+    });
+    return;
+  }
+  const hashes = items.map((x) => (ctx.cfg.usarApi ? hashHilo_(x.correo.id) : ''));
+  const primera = agregarFilas_('Registro', items.map((x, i) => [
+    new Date(), ctx.run, x.correo.id, hashes[i], x.correo.de, x.correo.asunto, x.decision.category, x.decision.source,
+    x.decision.reason, categoriaPorId(x.decision.category).prioridad, planes[i].poner, planes[i].quitar.join(', '),
+    planes[i].archivar ? 'SI' : 'NO', 'planeada',
+  ]));
+  SpreadsheetApp.flush();
+  const situaciones = items.map((x, i) => {
+    try {
+      aplicar_(x.hilo, planes[i], ctx.etiquetas);
+      if (planes[i].archivar) ctx.archivados[x.correo.id] = true;
+      anotarParaApi_(ctx, x, planes[i], true);
+      return ['aplicada'];
+    } catch (e) {
+      ctx.errores.push('Hilo ' + x.correo.id + ': ' + String(e && e.message || e));
+      return ['planeada'];
+    }
+  });
+  hoja_('Registro').getRange(primera, 14, situaciones.length, 1).setValues(situaciones);
+  guardarEstado_(ctx.estado, items.filter((x, i) => situaciones[i][0] === 'aplicada').map((x) => ({
+    id: x.correo.id, hash: ctx.cfg.usarApi ? hashHilo_(x.correo.id) : '', fecha: x.correo.fecha,
+    categoria: x.decision.category, situacion: x.situacion || 'lista',
+  })));
+}
+
+/** De lo sensible la API solo recibe la cantidad, nunca el hilo. */
+function anotarParaApi_(ctx, x, plan, aplicada) {
+  if (!ctx.cfg.usarApi || x.decision.source === 'sensible') return;
+  const hash = hashHilo_(x.correo.id);
+  if (!x.desdeApi) {
+    ctx.decisiones.push({
+      thread_hash: hash, last_message_at: new Date(x.correo.fecha).toISOString(), domain: x.correo.dominio,
+      gmail_ref: ctx.cfg.enviarEnlace ? x.correo.id : null,
+      category: x.decision.category, source: x.decision.source, reason: x.decision.reason,
+    });
+  }
+  ctx.acciones.push({ thread_hash: hash, type: 'label', applied: aplicada });
+  if (plan.archivar) ctx.acciones.push({ thread_hash: hash, type: 'archive', applied: aplicada });
+}
+
+function reintentarPendientes_(ctx) {
+  if (!ctx.cfg.real || !ctx.cfg.usarApi) return;
+  const ids = Object.keys(ctx.estado)
+    .filter((id) => ctx.estado[id].situacion === 'pendiente' && !yaProcesado_(ctx, id, ctx.estado[id].fecha))
+    .slice(0, 20);
+  procesarHilos_(ids.map((id) => GmailApp.getThreadById(id)).filter(Boolean), ctx);
+}
+
+/**
+ * Correo acumulado: recorre la bandeja anterior a la fecha de inicio.
+ * Solo avanza por los hilos que siguen en la bandeja, porque los archivados
+ * salen de la búsqueda. Repite la vuelta hasta que ya no haya nada nuevo.
+ */
+function limpiarAcumulado_(ctx) {
+  const props = PropertiesService.getScriptProperties();
+  const crudo = props.getProperty('ACUMULADO');
+  if (!crudo) return;
+  const a = JSON.parse(crudo);
+  while (hayTiempo_(ctx)) {
+    const hilos = GmailApp.search('in:inbox before:' + a.antes, a.desde, ctx.cfg.lote);
+    if (!hilos.length) {
+      if (!a.nuevos) {
+        props.deleteProperty('ACUMULADO');
+        return;
+      }
+      a.desde = 0;
+      a.nuevos = 0;
+    } else {
+      const antes = ctx.total;
+      procesarHilos_(hilos, ctx);
+      a.nuevos += ctx.total - antes;
+      a.desde += hilos.filter((h) => !ctx.archivados[h.getId()]).length;
+    }
+    props.setProperty('ACUMULADO', JSON.stringify(a));
+  }
+}
+
+/** Órdenes del panel: deshacer, correcciones y reglas aprobadas. */
+function sincronizar_(ctx) {
+  const s = llamarApi_(ctx.cfg, 'GET', '/v1/sync');
+  ctx.reglasApi = s.rules || [];
+  (s.retry || []).forEach((h) => { ctx.reintentarHashes[h] = true; });
+  if (!ctx.cfg.real) return;
+  const hechos = { undone_runs: [], corrections: [] };
+  (s.undo_runs || []).forEach((run) => {
+    const r = deshacerEjecucion_(run);
+    if (r.errores.length) ctx.errores.push('Deshacer: ' + r.errores[0]);
+    else hechos.undone_runs.push(run);
+  });
+  ctx.estado = leerEstado_();
+  const porHash = {};
+  Object.keys(ctx.estado).forEach((id) => { if (ctx.estado[id].hash) porHash[ctx.estado[id].hash] = id; });
+  (s.corrections || []).forEach((c) => {
+    const id = porHash[c.thread_hash];
+    const hilo = id && GmailApp.getThreadById(id);
+    if (hilo && categoriaPorId(c.category)) corregir_(hilo, c.category, ctx);
+    hechos.corrections.push(c.id);
+  });
+  if (hechos.undone_runs.length || hechos.corrections.length) llamarApi_(ctx.cfg, 'POST', '/v1/sync/ack', hechos);
+}
+
+function corregir_(hilo, categoria, ctx) {
+  const correo = leerHilo_(hilo, ctx.cfg);
+  if (!correo) return;
+  if (!categoriaPorId(categoria).archivar && !hilo.isInInbox()) hilo.moveToInbox();
+  aplicarDecisiones_([{ hilo: hilo, correo: correo, desdeApi: true, decision: { category: categoria, reason: 'Corregido en el panel', source: 'correccion' } }], ctx);
+  ctx.vistos[correo.id] = true;
+  aprenderDe_(correo, categoria, ctx);
+}
+
+function cerrarEjecucion_(ctx) {
+  const modo = ctx.cfg.real ? 'real' : 'simulacion';
+  if (!ctx.cfg.real) {
+    const h = hoja_('Simulacion');
+    if (h.getLastRow() > 1) h.getRange(2, 1, h.getLastRow() - 1, HOJAS.Simulacion.length).clearContent();
+    agregarFilas_('Simulacion', ctx.simuladas);
+  }
+  if (ctx.cfg.usarApi) {
+    try {
+      llamarApi_(ctx.cfg, 'POST', '/v1/actions', {
+        run: {
+          id: ctx.run, mode: modo, started_at: new Date(ctx.inicio).toISOString(), finished_at: new Date().toISOString(),
+          total: ctx.total, skipped: ctx.saltados, sensitive: ctx.sensibles, errors: ctx.errores.length,
+        },
+        decisions: ctx.decisiones,
+        actions: ctx.acciones,
+      });
+    } catch (e) {
+      ctx.errores.push('No se pudo informar a la API: ' + String(e.message || e));
+    }
+  }
+  agregarFilas_('Ejecuciones', [[ctx.run, new Date(ctx.inicio), new Date(), modo, ctx.total, ctx.saltados, ctx.errores.length, ctx.errores.slice(0, 5).join(' | ')]]);
+  return (ctx.cfg.real ? 'Listo' : 'Simulación lista, no se movió nada') + ': ' + ctx.total + ' revisados, ' +
+    ctx.saltados + ' sin cambios, errores: ' + ctx.errores.length + '.';
+}
+
+/** Resumen diario, enviado solo al propio dueño de la cuenta. */
+
+/** Descarta practicantes y, si hay intereses, exige que aparezca alguno. */
+function alertaEncaja(asunto, intereses, excluir) {
+  const t = normalizar(asunto);
+  if ((excluir || []).some((x) => t.includes(normalizar(x)))) return false;
+  return !(intereses || []).length || intereses.some((x) => t.includes(normalizar(x)));
+}
+
+function escaparHtml_(t) {
+  return String(t).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+}
+
+function armarResumen_(registro, ejecuciones, cfg, desde) {
+  const filas = registro.filter((f) => new Date(f[0]).getTime() >= desde && f[13] === 'aplicada');
+  const importantes = filas.filter((f) => f[9] === 'alta');
+  const alertas = filas.filter((f) => f[6] === 'alertas_empleo');
+  const encajan = alertas.filter((f) => alertaEncaja(f[5], cfg.intereses, cfg.excluir));
+  const revisar = filas.filter((f) => f[6] === 'por_revisar');
+  const fallas = ejecuciones.filter((f) => new Date(f[1]).getTime() >= desde && Number(f[6]) > 0);
+  const bloque = (titulo, xs) => (xs.length ? '<h3>' + titulo + ' (' + xs.length + ')</h3><ul>' + xs.slice(0, 20).map((f) =>
+    '<li><a href="' + enlace_(f[2]) + '">' + escaparHtml_(f[5] || '(sin asunto)') + '</a> · ' + escaparHtml_(f[4]) + '</li>').join('') + '</ul>' : '');
+  const errores = fallas.length ? '<h3>Errores</h3><ul>' + fallas.map((f) => '<li>' + escaparHtml_(f[7]) + '</li>').join('') + '</ul>' : '<p>Sin errores.</p>';
+  return {
+    hay: filas.length > 0 || fallas.length > 0,
+    asunto: 'Tamiz: ' + importantes.length + ' importantes y ' + encajan.length + ' alertas que encajan',
+    html: bloque('Importantes', importantes) + bloque('Alertas de empleo que encajan', encajan) + bloque('Por revisar', revisar) +
+      '<p>' + filas.length + ' correos ordenados, ' + filas.filter((f) => f[12] === 'SI').length + ' archivados.</p>' + errores,
+  };
+}
+
+function enviarResumen() {
+  const cfg = leerConfig_();
+  if (!cfg.resumen || !cfg.real) return;
+  const r = armarResumen_(leerFilas_('Registro'), leerFilas_('Ejecuciones'), cfg, Date.now() - 24 * 60 * 60 * 1000);
+  if (r.hay) MailApp.sendEmail({ to: Session.getEffectiveUser().getEmail(), subject: r.asunto, htmlBody: r.html });
+}
+
+/** Fase 5: PDF, borradores con contexto y aprendizaje. Todo es opcional. */
+
+const MAX_PDF = 5 * 1024 * 1024;
+
+/** Lee el texto con el OCR de Google. El PDF original nunca sale de la cuenta. */
+function textoDePdf_(mensaje) {
+  const partes = [];
+  mensaje.getAttachments({ includeInlineImages: false }).slice(0, 2).forEach((a) => {
+    if (a.getContentType() !== 'application/pdf' || a.getSize() > MAX_PDF) return;
+    let temporal = null;
+    try {
+      temporal = Drive.Files.create({ name: 'tamiz-temporal', mimeType: 'application/vnd.google-apps.document' }, a.copyBlob(), { ocrLanguage: 'es' });
+      const r = UrlFetchApp.fetch('https://www.googleapis.com/drive/v3/files/' + temporal.id + '/export?mimeType=text/plain', {
+        headers: { Authorization: 'Bearer ' + ScriptApp.getOAuthToken() }, muteHttpExceptions: true,
+      });
+      if (r.getResponseCode() === 200) partes.push(r.getContentText().slice(0, 3000));
+    } catch (e) {
+      console.warn('No se pudo leer un PDF');
+    } finally {
+      // Solo elimina la copia temporal que acaba de crear en Drive.
+      if (temporal) Drive.Files.remove(temporal.id);
+    }
+  });
+  return partes.join('\n');
+}
+
+/** El texto enmascarado se usa para ajustar el modelo y la API lo descarta. */
+function aprenderDe_(correo, categoria, ctx) {
+  if (detectarSensible({ de: correo.de, dominio: correo.dominio, asunto: correo.asunto, texto: correo.todo })) return;
+  const envio = prepararParaApi(correo, ctx.cfg.misNombres);
+  if (envio.problema) return;
+  try {
+    llamarApi_(ctx.cfg, 'POST', '/v1/learn', { domain: correo.dominio, subject: envio.subject, snippet: envio.snippet, category: categoria });
+  } catch (e) {
+    ctx.errores.push('Aprendizaje: ' + String(e.message || e));
+  }
+}
+
+/** Crea borradores para los hilos con la etiqueta Tamiz/Responder. Nunca envía. */
+function crearBorradores() {
+  return conCandado_(() => {
+    const cfg = leerConfig_();
+    if (!cfg.usarApi) return 'Los borradores necesitan la API.';
+    const etiqueta = GmailApp.getUserLabelByName(PREFIJO + 'Responder') || GmailApp.createLabel(PREFIJO + 'Responder');
+    const porHash = {};
+    const estado = leerEstado_();
+    Object.keys(estado).forEach((id) => { if (estado[id].hash) porHash[estado[id].hash] = id; });
+    let hechos = 0;
+    let omitidos = 0;
+    etiqueta.getThreads(0, 5).forEach((hilo) => {
+      const correo = leerHilo_(hilo, cfg);
+      if (!correo || detectarSensible({ de: correo.de, dominio: correo.dominio, asunto: correo.asunto, texto: correo.todo })) { omitidos++; return; }
+      const op = { nombres: cfg.misNombres.concat(nombreRemitente(correo.de)), numerar: true };
+      const m = enmascarar(correo.asunto + '\n' + correo.texto.slice(0, 2000), op);
+      if (quedanDatos(m.texto)) { omitidos++; return; }
+      const similares = llamarApi_(cfg, 'POST', '/v1/search', { text: m.texto.slice(0, 700), limit: 3 }).results
+        .map((r) => porHash[r.thread_hash]).filter((id) => id && id !== correo.id);
+      const contexto = similares.map((id) => {
+        const otro = leerHilo_(GmailApp.getThreadById(id), cfg);
+        const e = otro && prepararParaApi(otro, cfg.misNombres);
+        return e && !e.problema && !detectarSensible({ de: otro.de, asunto: otro.asunto, texto: otro.todo }) ? e.subject + '\n' + e.snippet : '';
+      }).filter(String);
+      const r = llamarApi_(cfg, 'POST', '/v1/draft', { text: m.texto, context: contexto });
+      hilo.createDraftReply(restaurar(r.draft, m.mapa));
+      hilo.removeLabel(etiqueta);
+      hechos++;
+    });
+    return hechos + ' borradores creados y ' + omitidos + ' omitidos por tener datos sensibles. Revísalos antes de enviar.';
+  });
+}
+
+/** Menú de la hoja, asistente inicial y activadores. */
+
+function onOpen() {
+  SpreadsheetApp.getUi().createMenu('Tamiz')
+    .addItem('1. Preparar la hoja', 'prepararHoja')
+    .addItem('2. Elegir remitentes protegidos', 'asistenteProtegidos')
+    .addItem('3. Ejecutar ahora', 'ejecutarDesdeMenu')
+    .addItem('4. Activar modo real', 'activarModoReal')
+    .addSeparator()
+    .addItem('Limpiar el correo acumulado', 'iniciarAcumulado')
+    .addItem('Deshacer la última ejecución', 'deshacerUltima')
+    .addItem('Volver a simulación', 'volverASimulacion')
+    .addSeparator()
+    .addItem('Activar ejecución cada hora', 'activarHorario')
+    .addItem('Pausar ejecución automática', 'pausarHorario')
+    .addItem('Guardar clave de la API', 'guardarClaveApi')
+    .addItem('Crear borradores (etiqueta Tamiz/Responder)', 'crearBorradoresDesdeMenu')
+    .addToUi();
+}
+
+function avisar_(texto) {
+  SpreadsheetApp.getUi().alert('Tamiz', String(texto), SpreadsheetApp.getUi().ButtonSet.OK);
+}
+
+function confirmar_(texto) {
+  const ui = SpreadsheetApp.getUi();
+  return ui.alert('Tamiz', texto, ui.ButtonSet.YES_NO) === ui.Button.YES;
+}
+
+function prepararHoja() {
+  Object.keys(HOJAS).forEach(hoja_);
+  avisar_('Hoja lista. Revisa la pestaña Config y sigue con el paso 2.');
+}
+
+/** Remitentes más frecuentes de la bandeja, para decidir cuáles proteger. */
+function contarRemitentes_(maximo) {
+  const cuenta = {};
+  GmailApp.getInboxThreads(0, maximo).forEach((h) => {
+    const m = h.getMessages();
+    const d = direccionDe(m[m.length - 1].getFrom());
+    if (d) cuenta[d] = (cuenta[d] || 0) + 1;
+  });
+  return Object.keys(cuenta).map((d) => [d, cuenta[d]]).sort((a, b) => b[1] - a[1]);
+}
+
+function asistenteProtegidos() {
+  const top = contarRemitentes_(200).slice(0, 25);
+  const ui = SpreadsheetApp.getUi();
+  const r = ui.prompt('Remitentes más frecuentes',
+    top.map((x, i) => (i + 1) + '. ' + x[0] + ' (' + x[1] + ')').join('\n') +
+    '\n\nEscribe los números de los que nunca se deben archivar, separados por comas. Puedes dejarlo vacío.', ui.ButtonSet.OK_CANCEL);
+  if (r.getSelectedButton() !== ui.Button.OK) return;
+  const ya = leerFilas_('Protegidos').map((f) => String(f[0]).toLowerCase());
+  const nuevos = lista_(r.getResponseText()).map((n) => top[parseInt(n, 10) - 1]).filter(Boolean).filter((x) => !ya.includes(x[0]));
+  agregarFilas_('Protegidos', nuevos.map((x) => [x[0], 'Elegido en el asistente']));
+  PropertiesService.getScriptProperties().setProperty('ASISTENTE', 'listo');
+  avisar_(nuevos.length + ' remitentes protegidos. Puedes añadir más direcciones o dominios en la pestaña Protegidos.');
+}
+
+function ejecutarDesdeMenu() {
+  avisar_(ejecutar());
+}
+
+function activarModoReal() {
+  if (PropertiesService.getScriptProperties().getProperty('ASISTENTE') !== 'listo') {
+    return avisar_('Primero completa el paso 2: elegir remitentes protegidos.');
+  }
+  if (!leerFilas_('Simulacion').length) return avisar_('Primero ejecuta una simulación y revisa el resultado.');
+  if (!confirmar_('Desde ahora Tamiz va a etiquetar y archivar correos. Nunca borra y se puede deshacer. ¿Activar?')) return;
+  cambiarConfig_('MODO', 'real');
+  avisar_('Modo real activo.');
+}
+
+function volverASimulacion() {
+  cambiarConfig_('MODO', 'simulacion');
+  avisar_('Tamiz vuelve a simular: no moverá nada.');
+}
+
+function iniciarAcumulado() {
+  if (!leerConfig_().real) return avisar_('Activa primero el modo real.');
+  PropertiesService.getScriptProperties().setProperty('ACUMULADO', JSON.stringify({ antes: Math.floor(Date.now() / 1000), desde: 0, nuevos: 0 }));
+  avisar_(ejecutar() + ' Si falta correo, las siguientes ejecuciones continúan.');
+}
+
+function deshacerUltima() {
+  const filas = leerFilas_('Registro').filter((f) => f[13] === 'aplicada' || f[13] === 'planeada');
+  if (!filas.length) return avisar_('No hay nada que deshacer.');
+  const run = filas[filas.length - 1][1];
+  const n = filas.filter((f) => f[1] === run).length;
+  if (!confirmar_('Se van a deshacer ' + n + ' cambios de la última ejecución. ¿Continuar?')) return;
+  const r = conCandado_(() => {
+    const s = deshacerEjecucion_(run);
+    const cfg = leerConfig_();
+    if (cfg.usarApi) {
+      try { llamarApi_(cfg, 'POST', '/v1/sync/ack', { undone_runs: [run], corrections: [] }); } catch (e) { s.errores.push(e.message); }
+    }
+    return s;
+  });
+  avisar_(typeof r === 'string' ? r : r.hechos.length + ' cambios deshechos y ' + r.errores.length + ' errores.');
+}
+
+function pausarHorario() {
+  borrarActivadores_();
+  avisar_('Ejecución automática en pausa.');
+}
+
+function borrarActivadores_() {
+  ScriptApp.getProjectTriggers().forEach((t) => {
+    if (['ejecutar', 'enviarResumen'].includes(t.getHandlerFunction())) ScriptApp.deleteTrigger(t);
+  });
+}
+
+function activarHorario() {
+  borrarActivadores_();
+  ScriptApp.newTrigger('ejecutar').timeBased().everyHours(1).create();
+  ScriptApp.newTrigger('enviarResumen').timeBased().everyDays(1).atHour(leerConfig_().horaResumen).create();
+  avisar_('Tamiz se ejecutará cada hora y enviará el resumen diario.');
+}
+
+function guardarClaveApi() {
+  const ui = SpreadsheetApp.getUi();
+  const r = ui.prompt('Clave de la API', 'Pega la clave de esta cuenta. Se guarda en las propiedades del script, no en la hoja.', ui.ButtonSet.OK_CANCEL);
+  if (r.getSelectedButton() !== ui.Button.OK || r.getResponseText().trim().length < 32) return avisar_('No se guardó: la clave debe tener al menos 32 caracteres.');
+  PropertiesService.getScriptProperties().setProperty('API_CLAVE', r.getResponseText().trim());
+  avisar_('Clave guardada.');
+}
+
+function crearBorradoresDesdeMenu() {
+  avisar_(crearBorradores());
+}
