@@ -149,3 +149,12 @@ def test_acciones_repetidas_no_se_duplican(api, ia):
     m = api.entrar().get("/v1/metrics").json()
     assert (m["total"], m["sensitive"], m["by_source"]) == (5, 3, {"llm": 1, "regla": 1})
     assert api.c.get("/v1/runs").json()["runs"][0]["archived"] == 2
+
+
+def test_los_dias_se_cuentan_en_hora_local(api, ia):
+    api.clasificar([item()])
+    with Session(db.motor()) as s:
+        s.scalar(select(db.Decision)).created_at = (db.ahora() - timedelta(days=2)).replace(hour=2, minute=0)
+        esperado = (db.ahora() - timedelta(days=3)).date().isoformat()
+        s.commit()
+    assert [d["day"] for d in api.entrar().get("/v1/metrics").json()["by_day"]] == [esperado]

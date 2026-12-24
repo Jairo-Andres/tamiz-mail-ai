@@ -1,10 +1,12 @@
 """Métricas del panel."""
 from datetime import timedelta
+from zoneinfo import ZoneInfo
 
-from sqlalchemy import case, func, select
+from sqlalchemy import func, select
 from sqlalchemy.orm import Session
 
 from .categorias import REVISAR, categorias
+from .config import ajustes
 from .db import Action, Correction, Decision, Run, Thread, ahora
 
 
@@ -25,9 +27,12 @@ def calcular(s: Session, cuenta: str | None, dias: int) -> dict:
         select(func.coalesce(func.sum(Run.sensitive), 0), func.coalesce(func.sum(Run.errors), 0), func.count())
         .where(*filtro_run, Run.mode == "real")).one()
 
-    dia = func.date(Decision.created_at)
-    por_dia = s.execute(select(dia, func.count(), func.sum(case((Decision.source == "llm", 1), else_=0)))
-                        .select_from(Decision).join(Thread).where(*filtro).group_by(dia).order_by(dia)).all()
+    # Los días se cuentan en la hora local, no en UTC: a las 7 p. m. en Bogotá ya es otro día en UTC.
+    zona, por_dia = ZoneInfo(ajustes().zona), {}
+    for creada, fuente in s.execute(select(Decision.created_at, Decision.source).select_from(Decision).join(Thread).where(*filtro)):
+        d = por_dia.setdefault(creada.astimezone(zona).date().isoformat(), {"total": 0, "llm": 0})
+        d["total"] += 1
+        d["llm"] += fuente == "llm"
 
     # Vale la última revisión de cada decisión frente a lo que decidió el sistema.
     primera = select(func.min(Correction.id).label("a"), func.max(Correction.id).label("b"), Correction.decision_id).group_by(Correction.decision_id).subquery()
@@ -53,7 +58,7 @@ def calcular(s: Session, cuenta: str | None, dias: int) -> dict:
     return {
         "total": vistos, "sensitive": sensibles, "errors": errores, "runs": ejecuciones,
         "by_category": categoria, "by_source": origen, "by_sentiment": sentimiento,
-        "by_day": [{"day": str(d), "total": n, "llm": int(x or 0)} for d, n, x in por_dia],
+        "by_day": [{"day": d, **v} for d, v in sorted(por_dia.items())],
         "precision": precision, "reviewed": len(revisadas), "important_archived": importantes,
         "rules_share": (origen.get("regla", 0) + sensibles) / vistos if vistos else 0,
         "review_share": a_revision / vistos if vistos else 0,

@@ -21,6 +21,7 @@ class Ajustes(BaseSettings):
     database_url: str = "sqlite:///tamiz.db"
     tamiz_accounts: dict[str, Cuenta] = {}
     tamiz_categorias: Path = RAIZ / "config" / "categorias.json"
+    zona: str = "America/Bogota"
     datos: Path = RAIZ / "datos"
     panel_dist: Path = RAIZ / "panel" / "dist"
 
