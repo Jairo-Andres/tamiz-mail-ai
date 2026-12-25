@@ -77,8 +77,8 @@ def crear_app() -> FastAPI:
         def panel(ruta: str):
             if ruta.startswith(("v1/", "mcp")):
                 return JSONResponse({"detail": "No existe"}, 404)
-            if ruta == "favicon.svg":
-                return FileResponse(a.panel_dist / "favicon.svg")
+            if ruta in ("favicon.svg", "compartir.jpg"):
+                return FileResponse(a.panel_dist / ruta)
             return FileResponse(a.panel_dist / "index.html", headers={"Cache-Control": "no-cache"})
     return app
 
