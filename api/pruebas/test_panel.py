@@ -157,3 +157,13 @@ def test_cada_ejecucion_sustituye_a_las_simulaciones_anteriores(api, ia):
     assert [x["gmail_ref"] for x in c.get("/v1/review?account=personal").json()["items"]] == [f"abc{quedan[0]}"]
     assert len(c.get("/v1/review?account=otra").json()["items"]) == 1, "no toca otra cuenta"
     assert len(api.firmado("GET", "/v1/sync").json()["corrections"]) == 1, "lo corregido se conserva"
+
+
+def test_el_panel_entrega_la_imagen_para_compartir(entorno, tmp_path):
+    (tmp_path / "assets").mkdir()
+    (tmp_path / "index.html").write_text("<p>panel</p>")
+    (tmp_path / "compartir.jpg").write_bytes(b"imagen")
+    c = entorno(panel_dist=str(tmp_path)).c
+    r = c.get("/compartir.jpg")
+    assert r.headers["content-type"] == "image/jpeg" and r.content == b"imagen"
+    assert c.get("/cualquier-ruta").text == "<p>panel</p>"
