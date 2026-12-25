@@ -1,12 +1,13 @@
 # Tamiz Mail AI
 
 [![CI](https://github.com/Jairo-Andres/tamiz-mail-ai/actions/workflows/ci.yml/badge.svg)](https://github.com/Jairo-Andres/tamiz-mail-ai/actions/workflows/ci.yml)
+[![Licencia MIT](https://img.shields.io/badge/licencia-MIT-1A7F37)](LICENSE)
 
 Ordena tu Gmail con reglas e IA sin sacar de Google los correos sensibles. Etiqueta, archiva lo que no necesitas ver y deja en la bandeja todo lo dudoso. Nunca borra y todo se puede deshacer.
 
 **[Abrir la demo](https://tamiz-mail-demo.onrender.com)**: usa solo correos inventados. El plan gratuito se duerme, así que la primera carga puede tardar cerca de un minuto.
 
-**[Ver el video de 90 segundos](docs/demo.mp4)**
+**[Ver el video de 90 segundos](docs/demo.mp4)** · [English](#english)
 
 ![Resumen del panel con la capa que decidió cada correo](docs/img/resumen-claro.png)
 
@@ -51,6 +52,18 @@ flowchart TD
     B --> P[Panel: revisar y corregir]
     P -- "Reglas aprobadas" --> R
 ```
+
+## Tecnologías
+
+| Parte | Con qué |
+| --- | --- |
+| Gmail | Google Apps Script (JavaScript) |
+| API | Python · FastAPI · Pydantic · SQLAlchemy |
+| IA | Claude o Gemini · scikit-learn como modelo local · conector MCP |
+| Datos | PostgreSQL con pgvector en Supabase · SQLite en local y en la demo |
+| Panel | React 19 · Vite · Tailwind CSS 4 |
+| Calidad | pytest · Gherkin con pytest-bdd · pruebas de Node · Playwright · Ruff |
+| Infraestructura | Docker · GitHub Actions · Render · plantilla para AWS (Lambda y SQS) · n8n |
 
 ## Cómo se protegen los datos
 
@@ -145,3 +158,21 @@ GitHub Actions repite las de la API en SQLite y en PostgreSQL con pgvector.
 ## Licencia
 
 [MIT](LICENSE)
+
+---
+
+## English
+
+**Tamiz sorts your Gmail with rules and AI while keeping sensitive emails inside Google.** It labels, archives what you don't need to see and leaves anything doubtful in the inbox. It never deletes, and everything can be undone. The interface is in Spanish.
+
+- **Privacy first:** security, banking and health emails are detected inside Google Apps Script. For the rest, only the domain, the subject and a snippet are sent, with personal data masked.
+- **Rules before AI:** clear cases are solved by rules. The API, built with FastAPI, asks Claude or Gemini only about what is left, and any invalid answer goes to manual review.
+- **Job search tracking:** company, role, status and upcoming interviews are read from emails and kept in your own spreadsheet.
+- **Measured with made-up emails, not real mail:** on an 85-email holdout, rules archived 0 of 54 important emails by mistake. Detection is not perfect: 5 of 30 health or security emails still reached the AI in the privacy test. See the [full evaluation](docs/evaluacion.md) (in Spanish).
+- **Stack:** Google Apps Script, Python, FastAPI, PostgreSQL, React, scikit-learn, MCP, Docker, GitHub Actions.
+
+Try the [demo](https://tamiz-mail-demo.onrender.com), which only uses made-up emails. It may take about a minute to wake up.
+
+---
+
+Hecho por [Jairo Sierra](https://www.linkedin.com/in/jairo-andres31-analyst) · parte de su [portafolio](https://portafolio-jairo-sierra.vercel.app)
