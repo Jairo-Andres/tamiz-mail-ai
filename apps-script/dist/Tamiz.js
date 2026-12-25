@@ -1,14 +1,15 @@
 /** Tamiz Mail AI: todos los archivos en uno, para pegar en el editor. Generado. */
 
-/** Archivo generado desde config/categorias.json. No lo edites a mano. */
-const CATEGORIAS = [
+/** Archivo generado desde config/. No lo edites a mano. */
+const CATEGORIAS_BASE = [
   {
     "id": "proceso_activo",
     "nombre": "Proceso activo",
     "descripcion": "Entrevistas, pruebas técnicas y respuestas personales de empresas sobre una candidatura",
     "archivar": false,
     "prioridad": "alta",
-    "solo_reglas": false
+    "solo_reglas": false,
+    "recordar": true
   },
   {
     "id": "postulaciones_enviadas",
@@ -24,7 +25,8 @@ const CATEGORIAS = [
     "descripcion": "Listas automáticas de vacantes nuevas de portales de empleo",
     "archivar": true,
     "prioridad": "media",
-    "solo_reglas": false
+    "solo_reglas": false,
+    "resumen": "lista"
   },
   {
     "id": "seguridad_cuentas",
@@ -72,9 +74,154 @@ const CATEGORIAS = [
     "descripcion": "Casos dudosos",
     "archivar": false,
     "prioridad": "media",
+    "solo_reglas": false,
+    "resumen": "lista"
+  }
+];
+const CATEGORIAS_EXTRA = [
+  {
+    "id": "personas",
+    "nombre": "Personas",
+    "descripcion": "Mensajes escritos por una persona conocida: familia, amistades o conocidos",
+    "archivar": false,
+    "prioridad": "alta",
+    "solo_reglas": false,
+    "recordar": true
+  },
+  {
+    "id": "facturas_servicios",
+    "nombre": "Facturas y servicios",
+    "descripcion": "Recibos por pagar de luz, agua, gas, internet, telefonía, arriendo o administración, con fecha límite",
+    "archivar": false,
+    "prioridad": "alta",
+    "solo_reglas": false
+  },
+  {
+    "id": "tramites_documentos",
+    "nombre": "Trámites y documentos",
+    "descripcion": "Impuestos, seguros, contratos, entidades públicas, vehículos y otros papeles con plazo",
+    "archivar": false,
+    "prioridad": "alta",
+    "solo_reglas": false
+  },
+  {
+    "id": "compras_envios",
+    "nombre": "Compras y envíos",
+    "descripcion": "Pedidos, entregas, cambios y garantías de compras en línea",
+    "archivar": false,
+    "prioridad": "media",
+    "solo_reglas": false
+  },
+  {
+    "id": "viajes_eventos",
+    "nombre": "Viajes y eventos",
+    "descripcion": "Reservas, tiquetes, boletas e invitaciones con fecha",
+    "archivar": false,
+    "prioridad": "media",
+    "solo_reglas": false
+  },
+  {
+    "id": "boletines",
+    "nombre": "Boletines y lecturas",
+    "descripcion": "Boletines y resúmenes de contenido a los que la persona se suscribió para leer",
+    "archivar": false,
+    "prioridad": "baja",
+    "solo_reglas": false
+  },
+  {
+    "id": "clases_entregas",
+    "nombre": "Clases y entregas",
+    "descripcion": "Avisos de cursos en marcha: tareas, notas, horarios y mensajes de docentes",
+    "archivar": false,
+    "prioridad": "alta",
+    "solo_reglas": false,
+    "recordar": true
+  },
+  {
+    "id": "clientes",
+    "nombre": "Clientes",
+    "descripcion": "Preguntas, pedidos y respuestas de clientes o personas interesadas en comprar",
+    "archivar": false,
+    "prioridad": "alta",
+    "solo_reglas": false,
+    "recordar": true
+  },
+  {
+    "id": "proveedores",
+    "nombre": "Proveedores",
+    "descripcion": "Cotizaciones, cuentas de cobro y mensajes de proveedores o contratistas",
+    "archivar": false,
+    "prioridad": "media",
+    "solo_reglas": false,
+    "recordar": true
+  },
+  {
+    "id": "reuniones",
+    "nombre": "Reuniones y agenda",
+    "descripcion": "Invitaciones, cambios y notas de reuniones",
+    "archivar": false,
+    "prioridad": "alta",
     "solo_reglas": false
   }
 ];
+const PERFILES = {
+  "empleo": {
+    "nombre": "Búsqueda de empleo",
+    "categorias": [
+      "proceso_activo",
+      "postulaciones_enviadas",
+      "alertas_empleo",
+      "estudio_becas",
+      "pagos_compras",
+      "promociones_redes"
+    ]
+  },
+  "personal": {
+    "nombre": "Personal",
+    "categorias": [
+      "personas",
+      "facturas_servicios",
+      "tramites_documentos",
+      "pagos_compras",
+      "compras_envios",
+      "viajes_eventos",
+      "boletines",
+      "promociones_redes"
+    ]
+  },
+  "estudio": {
+    "nombre": "Estudio",
+    "categorias": [
+      "clases_entregas",
+      "estudio_becas",
+      "personas",
+      "pagos_compras",
+      "boletines",
+      "promociones_redes"
+    ]
+  },
+  "negocio": {
+    "nombre": "Trabajo o negocio",
+    "categorias": [
+      "clientes",
+      "reuniones",
+      "proveedores",
+      "pagos_compras",
+      "tramites_documentos",
+      "boletines",
+      "promociones_redes"
+    ]
+  },
+  "vacio": {
+    "nombre": "Vacío, para que el análisis sugiera todo",
+    "categorias": [
+      "pagos_compras",
+      "promociones_redes"
+    ]
+  }
+};
+// Las de esta cuenta. leerConfig_() las cambia por las de la pestaña Categorias.
+let CATEGORIAS = CATEGORIAS_BASE;
 
 /**
  * Reglas de clasificación. Funciones puras: no llaman a Gmail ni a la red.
@@ -152,7 +299,8 @@ function detectarSensible(correo) {
   for (const s of SENSIBLES) {
     if (s.dominios.some((d) => coincideDominio(dominio, d)) ||
         (s.remitente && s.remitente.test(remitente)) || s.texto.test(texto)) {
-      return { category: s.categoria, reason: s.motivo, source: 'sensible' };
+      // Lo sensible no sale de Google aunque su categoría esté desactivada.
+      return { category: categoriaActiva(s.categoria) ? s.categoria : 'por_revisar', reason: s.motivo, source: 'sensible' };
     }
   }
   return null;
@@ -228,18 +376,20 @@ function clasificarPorReglas(correo, extras) {
     if (!r.domain && !r.subject_contains) continue;
     if (r.domain && !coincideDominio(dominio, normalizar(r.domain))) continue;
     if (r.subject_contains && !asunto.includes(normalizar(r.subject_contains))) continue;
-    const c = categoriaPorId(r.category);
+    const c = categoriaActiva(r.category);
     if (!c) continue;
     if (c.archivar && pideAtencion) return null;
     return { category: r.category, reason: 'Regla propia', source: 'regla', rule: String(r.id || '') };
   }
   for (const r of REGLAS) {
+    const c = categoriaActiva(r.categoria);
+    if (!c) continue; // Esta cuenta no usa esa categoría: decide la IA con las que sí tiene.
     if (r.dominios && !r.dominios.some((d) => coincideDominio(dominio, d))) continue;
     if (r.remitentes && !r.remitentes.includes(direccionDe(correo.de))) continue;
     if (r.excepto && r.excepto.some((d) => coincideDominio(dominio, d))) continue;
     if (r.asunto && !r.asunto.test(asunto)) continue;
     if (r.sinPublicidad && PUBLICIDAD.test(texto)) continue;
-    if (categoriaPorId(r.categoria).archivar && pideAtencion) return null;
+    if (c.archivar && pideAtencion) return null;
     return { category: r.categoria, reason: r.motivo, source: 'regla', rule: r.id };
   }
   return null;
@@ -277,9 +427,14 @@ function categoriaPorId(id) {
   return CATEGORIAS.find((c) => c.id === id) || null;
 }
 
+function categoriaActiva(id) {
+  const c = categoriaPorId(id);
+  return c && c.activa !== false ? c : null;
+}
+
 /** Decide si se archiva. Ante cualquier duda, el correo se queda (RNF05). */
 function debeArchivar(categoria, correo, listaProtegidos) {
-  const c = categoriaPorId(categoria);
+  const c = categoriaActiva(categoria);
   return !!c && c.archivar === true && !correo.respondido && !correo.estrella &&
     !estaProtegido(correo.de, listaProtegidos);
 }
@@ -435,7 +590,10 @@ function prepararParaApi(correo, misNombres) {
 const HOJAS = {
   Config: ['Clave', 'Valor', 'Qué hace'],
   Protegidos: ['Dirección o dominio', 'Nota'],
-  Reglas: ['Dominio', 'El asunto contiene', 'Categoría (id)', 'Activa (SI/NO)'],
+  Categorias: ['Categoría', 'Qué correos van aquí', 'Prioridad', 'Archivar', 'En el resumen', 'Recordar si no respondo', 'Quién decide', 'Activa', 'Id'],
+  Reglas: ['Dominio', 'El asunto contiene', 'Categoría', 'Activa (SI/NO)'],
+  Sugerencias: ['Qué hacer', 'Categoría', 'Qué correos van aquí', 'Prioridad', 'Archivar', 'Unir con', 'Correos', 'Remitentes de ejemplo', 'Reglas por dominio'],
+  Suscripciones: ['Remitente', 'Dirección', 'Últimos 30 días', 'Leídos', 'Último correo', 'Categoría por reglas', 'Darte de baja', 'Ver en Gmail'],
   Postulaciones: ['Empresa', 'Cargo', 'Estado', 'Siguiente paso', 'Enviada', 'Última novedad', 'Entrevista', 'Añadir al calendario', 'Canal',
     'Abrir', 'Notas', 'Estado leído', 'Hilos'],
   Simulacion: ['Fecha', 'Remitente', 'Asunto', 'Categoría', 'Qué haría', 'Origen', 'Motivo', 'Abrir'],
@@ -470,6 +628,7 @@ function hoja_(nombre) {
     h.getRange(1, 1, 1, HOJAS[nombre].length).setValues([HOJAS[nombre]]);
     h.setFrozenRows(1);
     if (nombre === 'Config') agregarFilas_('Config', CONFIG_INICIAL);
+    if (nombre === 'Categorias') agregarFilas_('Categorias', CATEGORIAS_BASE.map(filaDeCategoria_));
     try {
       darFormato_(h, nombre);
     } catch (e) {
@@ -532,11 +691,13 @@ function lista_(texto) {
 }
 
 function leerConfig_() {
+  const categorias = usarCategorias_();
   const v = {};
   CONFIG_INICIAL.forEach((f) => { v[f[0]] = f[1]; });
   leerFilas_('Config').forEach((f) => { if (f[0]) v[String(f[0]).trim()] = String(f[1]).trim(); });
   const si = (k) => normalizar(v[k]) === 'si';
   return {
+    problemas: categorias.problemas,
     real: normalizar(v.MODO) === 'real',
     lote: Math.min(Math.max(parseInt(v.LOTE, 10) || 50, 1), 100),
     misNombres: lista_(v.MIS_NOMBRES),
@@ -554,7 +715,7 @@ function leerConfig_() {
     protegidos: leerFilas_('Protegidos').map((f) => String(f[0])).filter(String),
     reglas: leerFilas_('Reglas')
       .filter((f) => normalizar(f[3]) !== 'no' && f[2])
-      .map((f, i) => ({ id: 'hoja-' + (i + 2), domain: String(f[0]), subject_contains: String(f[1]), category: String(f[2]).trim() })),
+      .map((f, i) => ({ id: 'hoja-' + (i + 2), domain: String(f[0]), subject_contains: String(f[1]), category: idDeCategoria_(f[2]) })),
   };
 }
 
@@ -588,6 +749,270 @@ function guardarEstado_(estado, cambios) {
   });
 }
 
+/**
+ * Categorías de esta cuenta. La pestaña Categorias manda: aquí se lee, se
+ * corrige lo que rompería un control de seguridad y se avisa a la API.
+ */
+
+const PRIORIDADES = { alta: 'Alta', media: 'Media', baja: 'Baja' };
+const ARCHIVAR = { nunca: 'Nunca', ya: 'Al llegar', 3: 'A los 3 días', 7: 'A los 7 días', 15: 'A los 15 días', 30: 'A los 30 días' };
+const RESUMEN = { lista: 'Lista', cantidad: 'Solo cantidad', no: 'No' };
+const DECIDE = { ia: 'Reglas e IA', reglas: 'Solo reglas' };
+const FIJAS = ['seguridad_cuentas', 'salud', 'por_revisar']; // No se quitan ni archivan.
+const MAX_CATEGORIAS = 40;
+
+const claveDe_ = (opciones, texto, defecto) => {
+  const t = normalizar(texto);
+  return Object.keys(opciones).find((k) => normalizar(opciones[k]) === t) || defecto;
+};
+
+function filaDeCategoria_(c) {
+  const resumen = c.resumen || (c.prioridad === 'alta' ? 'lista' : 'cantidad');
+  return [c.nombre, c.descripcion, PRIORIDADES[c.prioridad], ARCHIVAR[c.archivar ? c.dias || 'ya' : 'nunca'], RESUMEN[resumen],
+    c.recordar ? 'SI' : 'NO', c.solo_reglas ? DECIDE.reglas : DECIDE.ia, c.activa === false ? 'NO' : 'SI', c.id];
+}
+
+/** Sirve como etiqueta de Gmail: “/” crearía otra etiqueta dentro y la coma separa listas en el Registro. */
+function limpiarNombre_(texto) {
+  return String(texto || '').replace(/[/,\r\n\t]+/g, ' ').replace(/\s+/g, ' ').trim().slice(0, 60).trim();
+}
+
+function crearId_(nombre, usados) {
+  const base = normalizar(nombre).replace(/[^a-z0-9]+/g, '_').replace(/^_+|_+$/g, '').slice(0, 34).replace(/_+$/, '');
+  const raiz = base.length > 1 && base !== 'no_se' ? base : 'categoria';
+  let id = raiz;
+  for (let n = 2; usados.includes(id); n++) id = raiz + '_' + n;
+  return id;
+}
+
+/** De las filas de la hoja a categorías válidas. No escribe nada. */
+function interpretarCategorias_(filas) {
+  const lista = [];
+  const problemas = [];
+  const ids = filas.map((f) => String(f[8] || '').trim()).filter(String);
+  const vistos = {};
+  filas.forEach((f, i) => {
+    const nombre = limpiarNombre_(f[0]);
+    if (!nombre) return;
+    let id = String(f[8] || '').trim();
+    if (!/^[a-z0-9_]{2,40}$/.test(id) || lista.some((c) => c.id === id)) {
+      id = crearId_(nombre, ids);
+      ids.push(id);
+    }
+    if (vistos[normalizar(nombre)]) {
+      problemas.push('“' + nombre + '” está repetida; se usa solo la primera');
+      return;
+    }
+    if (lista.length >= MAX_CATEGORIAS) {
+      if (lista.length === MAX_CATEGORIAS && !problemas.some((p) => p.startsWith('Hay más'))) problemas.push('Hay más de ' + MAX_CATEGORIAS + '; sobran las últimas');
+      return;
+    }
+    vistos[normalizar(nombre)] = true;
+    const fija = FIJAS.includes(id);
+    const archivar = fija ? 'nunca' : claveDe_(ARCHIVAR, f[3], 'nunca');
+    const prioridad = claveDe_(PRIORIDADES, f[2], 'media');
+    lista.push({
+      id: id, nombre: nombre, descripcion: String(f[1] || '').replace(/\s+/g, ' ').trim().slice(0, 300), prioridad: prioridad,
+      archivar: archivar !== 'nunca', dias: Number(archivar) || 0,
+      resumen: claveDe_(RESUMEN, f[4], prioridad === 'alta' ? 'lista' : 'cantidad'), recordar: normalizar(f[5]) === 'si',
+      solo_reglas: id === 'por_revisar' ? false : fija || claveDe_(DECIDE, f[6], 'ia') === 'reglas',
+      activa: fija || normalizar(f[7]) !== 'no', fila: i + 2,
+    });
+  });
+  FIJAS.filter((id) => !lista.some((c) => c.id === id)).forEach((id) => {
+    const base = Object.assign({ dias: 0, activa: true, nueva: true }, CATEGORIAS_BASE.find((c) => c.id === id));
+    // Si alguien llamó igual a otra categoría, la fija se distingue.
+    if (vistos[normalizar(base.nombre)]) base.nombre += ' (Tamiz)';
+    lista.push(Object.assign({ resumen: 'lista', recordar: false }, base));
+  });
+  return { lista: lista, problemas: problemas };
+}
+
+/** Carga las categorías de la hoja en CATEGORIAS y completa los identificadores que falten. */
+function usarCategorias_() {
+  const filas = leerFilas_('Categorias');
+  const r = interpretarCategorias_(filas);
+  r.lista.filter((c) => c.fila && String(filas[c.fila - 2][8]).trim() !== c.id)
+    .forEach((c) => hoja_('Categorias').getRange(c.fila, 9, 1, 1).setValues([[c.id]]));
+  agregarFilas_('Categorias', r.lista.filter((c) => c.nueva).map(filaDeCategoria_));
+  CATEGORIAS = r.lista;
+  return r;
+}
+
+/** Acepta el nombre que se ve en la hoja, uno anterior o el identificador. */
+function idDeCategoria_(texto) {
+  const t = normalizar(texto);
+  const c = CATEGORIAS.find((x) => x.id === String(texto).trim()) || CATEGORIAS.find((x) => normalizar(x.nombre) === t);
+  return c ? c.id : etiquetasUsadas_()[String(texto).trim()] || String(texto).trim();
+}
+
+function versionCategorias_() {
+  const texto = JSON.stringify(CATEGORIAS.map((c) => [c.id, c.nombre, c.descripcion, c.prioridad, c.archivar, c.solo_reglas, c.activa !== false]));
+  return hmac_(texto, 'version').slice(0, 32);
+}
+
+/** La API solo recibe las categorías cuando son distintas de las que ya tiene. */
+function enviarCategorias_(cfg, versionApi) {
+  const version = versionCategorias_();
+  if (versionApi === version) return false;
+  llamarApi_(cfg, 'PUT', '/v1/categories', {
+    version: version,
+    categories: CATEGORIAS.map((c) => ({
+      id: c.id, nombre: c.nombre, descripcion: c.descripcion, archivar: c.archivar, prioridad: c.prioridad,
+      solo_reglas: c.solo_reglas, activa: c.activa !== false,
+    })),
+  });
+  return true;
+}
+
+/** Nombres de etiqueta que Tamiz ha usado y a qué categoría pertenecen: {nombre: id}. */
+function etiquetasUsadas_() {
+  return JSON.parse(PropertiesService.getScriptProperties().getProperty('ETIQUETAS') || '{}');
+}
+
+/** Si la categoría cambió de nombre, el nombre que tiene ahora. */
+function nombreActual_(nombre) {
+  if (CATEGORIAS.some((c) => c.nombre === nombre)) return nombre;
+  const c = categoriaPorId(etiquetasUsadas_()[nombre]);
+  return c ? c.nombre : nombre;
+}
+
+/** Pone al día lo que depende de las categorías: listas desplegables, colores y nombres usados. */
+function alCambiarCategorias_() {
+  const props = PropertiesService.getScriptProperties();
+  const huella = hmac_(JSON.stringify(CATEGORIAS.map((c) => [c.id, c.nombre, c.prioridad, c.activa])), 'version').slice(0, 16);
+  if (props.getProperty('CATEGORIAS_VISTAS') === huella) return;
+  const usadas = etiquetasUsadas_();
+  CATEGORIAS.forEach((c) => { usadas[c.nombre] = c.id; });
+  props.setProperty('ETIQUETAS', JSON.stringify(usadas));
+  try {
+    ponerListas_();
+  } catch (e) {
+    console.warn('No se pudieron actualizar las listas: ' + e.message);
+  }
+  props.setProperty('CATEGORIAS_VISTAS', huella);
+}
+
+/** Trabajo de fondo en modo real: mover etiquetas renombradas y archivar lo que ya cumplió su plazo. */
+function mantenerCategorias_(ctx) {
+  const props = PropertiesService.getScriptProperties();
+  try {
+    moverEtiquetas_(ctx);
+    const hoy = new Date().toDateString();
+    if (props.getProperty('DIA_ARCHIVO') !== hoy && archivarVencidos_(ctx)) props.setProperty('DIA_ARCHIVO', hoy);
+  } catch (e) {
+    ctx.errores.push('Categorias: ' + String(e && e.message || e));
+  }
+}
+
+/** Al renombrar una categoría, los correos que ya tenían la etiqueta anterior pasan a la nueva. */
+function moverEtiquetas_(ctx) {
+  const usadas = etiquetasUsadas_();
+  Object.keys(usadas).filter((n) => !CATEGORIAS.some((c) => c.nombre === n) && categoriaPorId(usadas[n])).forEach((viejo) => {
+    const etiqueta = GmailApp.getUserLabelByName(PREFIJO + viejo);
+    if (!etiqueta) return;
+    const nueva = etiqueta_(categoriaPorId(usadas[viejo]).nombre, ctx.etiquetas);
+    while (hayTiempo_(ctx)) {
+      const hilos = etiqueta.getThreads(0, 100);
+      if (!hilos.length) return;
+      nueva.addToThreads(hilos);
+      etiqueta.removeFromThreads(hilos);
+    }
+  });
+}
+
+const MARGEN_ARCHIVO = 15; // Días que se sigue intentando después del plazo.
+
+/** Archiva lo que ya pasó sus días en la bandeja. Queda en el Registro y se puede deshacer. */
+function archivarVencidos_(ctx) {
+  if (!CATEGORIAS.some((c) => c.dias && c.activa !== false)) return true;
+  const dia = 24 * 60 * 60 * 1000;
+  const vistos = {};
+  const listos = [];
+  const filas = leerFilas_('Registro');
+  for (let i = filas.length - 1; i >= 0; i--) {
+    const f = filas[i];
+    if (vistos[f[2]]) continue;
+    vistos[f[2]] = true;
+    const c = categoriaActiva(f[6]);
+    const e = ctx.estado[f[2]];
+    if (!c || !c.archivar || !c.dias || f[12] === 'SI' || f[13] !== 'aplicada' || !e || e.situacion !== 'lista') continue;
+    const edad = (Date.now() - new Date(f[0]).getTime()) / dia;
+    if (edad < c.dias || edad > c.dias + MARGEN_ARCHIVO) continue;
+    if (!hayTiempo_(ctx) || listos.length >= 200) break;
+    const hilo = GmailApp.getThreadById(f[2]);
+    // Con un mensaje nuevo, el plazo empieza otra vez.
+    if (!hilo || !hilo.isInInbox() || hilo.getLastMessageDate().getTime() > e.fecha) continue;
+    const correo = leerHilo_(hilo, ctx.cfg);
+    if (!correo || haySenalFuerte(correo) || !debeArchivar(c.id, correo, ctx.cfg.protegidos)) continue;
+    listos.push({ hilo: hilo, correo: correo, desdeApi: true, decision: { category: c.id, source: 'regla', reason: 'Cumplió ' + c.dias + ' días en la bandeja', vencido: true } });
+  }
+  aplicarDecisiones_(listos, ctx);
+  return hayTiempo_(ctx) && listos.length < 200;
+}
+
+/** Categorías conocidas que esta cuenta no usa: apagadas en la hoja o de otros perfiles. */
+function categoriasSinUsar_() {
+  return CATEGORIAS.filter((c) => c.activa === false)
+    .concat(CATEGORIAS_BASE.concat(CATEGORIAS_EXTRA).filter((c) => !categoriaPorId(c.id) && !CATEGORIAS.some((x) => normalizar(x.nombre) === normalizar(c.nombre))));
+}
+
+function comprobarCategorias() {
+  const cfg = leerConfig_();
+  alCambiarCategorias_();
+  let api = 'Se usarán desde la próxima ejecución.';
+  if (cfg.usarApi) {
+    try {
+      const s = llamarApi_(cfg, 'GET', '/v1/sync');
+      enviarCategorias_(cfg, s.categories_version);
+      api = 'La IA ya las tiene.';
+    } catch (e) {
+      api = 'No se pudieron enviar a la IA todavía: ' + e.message + ' Se reintenta en la próxima ejecución.';
+    }
+  }
+  const activas = CATEGORIAS.filter((c) => c.activa !== false);
+  avisar_(activas.length + ' categorías activas, de mayor a menor prioridad:\n' + porPrioridad_(activas).map((c) =>
+    '• ' + c.nombre + ' (' + PRIORIDADES[c.prioridad].toLowerCase() + '): ' + (c.archivar ? c.dias ? 'archiva a los ' + c.dias + ' días' : 'archiva al llegar' : 'se queda en la bandeja')).join('\n') +
+    (cfg.problemas.length ? '\n\nRevisa esto:\n' + cfg.problemas.join('\n') : '') + '\n\n' + api);
+}
+
+function porPrioridad_(lista) {
+  const orden = Object.keys(PRIORIDADES);
+  return lista.map((c, i) => [c, i]).sort((a, b) => orden.indexOf(a[0].prioridad) - orden.indexOf(b[0].prioridad) || a[1] - b[1]).map((x) => x[0]);
+}
+
+/** Activa las categorías de un perfil. Las demás se desactivan, no se borran. */
+function ponerPerfil_(clave) {
+  const quiere = PERFILES[clave].categorias.concat(FIJAS);
+  const todas = CATEGORIAS_BASE.concat(CATEGORIAS_EXTRA);
+  usarCategorias_();
+  CATEGORIAS.filter((c) => !c.nueva).forEach((c) => {
+    hoja_('Categorias').getRange(c.fila, 8, 1, 1).setValues([[quiere.includes(c.id) ? 'SI' : 'NO']]);
+  });
+  const faltan = quiere.filter((id) => !CATEGORIAS.some((c) => c.id === id)).map((id) => todas.find((c) => c.id === id));
+  agregarFilas_('Categorias', faltan.map(filaDeCategoria_));
+  usarCategorias_();
+  alCambiarCategorias_();
+}
+
+/** Devuelve la clave elegida o '' si se canceló. */
+function preguntarPerfil_() {
+  const ui = SpreadsheetApp.getUi();
+  const claves = Object.keys(PERFILES);
+  const r = ui.prompt('¿Para qué usas este correo?',
+    claves.map((k, i) => (i + 1) + '. ' + PERFILES[k].nombre).join('\n') +
+    '\n\nEscribe un número. Define las categorías iniciales y puedes cambiarlas cuando quieras en la pestaña Categorias.', ui.ButtonSet.OK_CANCEL);
+  return r.getSelectedButton() === ui.Button.OK ? claves[Number(String(r.getResponseText()).trim()) - 1] || '' : '';
+}
+
+function elegirPerfil() {
+  const clave = preguntarPerfil_();
+  if (!clave) return avisar_('No cambió nada. Escribe el número de un perfil.');
+  if (!confirmar_('Se activan las categorías de “' + PERFILES[clave].nombre + '”. Las que no están en ese perfil se desactivan, pero no se borran. ¿Continuar?')) return;
+  ponerPerfil_(clave);
+  comprobarCategorias();
+}
+
 /** Diseño de las pestañas. Solo se aplica al crearlas: no pisa lo que cambies después. */
 
 const COLOR = {
@@ -597,6 +1022,9 @@ const COLOR = {
 
 const FORMATO = {
   Config: { pestana: '#16314d', anchos: [160, 300, 460] },
+  Categorias: { pestana: '#00b893', anchos: [200, 420, 100, 130, 130, 170, 130, 80, 160], ocultas: [9, 1] },
+  Sugerencias: { pestana: '#7a5cc4', anchos: [120, 210, 380, 100, 130, 180, 90, 320, 260] },
+  Suscripciones: { pestana: '#7a5cc4', anchos: [220, 280, 130, 90, 130, 190, 330, 330], fechas: [5], recortar: true },
   Protegidos: { pestana: '#00b893', anchos: [300, 300] },
   Reglas: { pestana: '#00b893', anchos: [230, 230, 230, 130] },
   Postulaciones: { pestana: '#00b893', anchos: [190, 220, 120, 260, 110, 120, 140, 150, 160, 110, 260, 110, 160], fechas: [7], dias: [5, 6], recortar: true, ocultas: [12, 2] },
@@ -626,9 +1054,8 @@ function darFormato_(h, nombre) {
   (f.dias || []).forEach((c) => cuerpo(c).setNumberFormat('dd/mm/yyyy').setHorizontalAlignment('left'));
   if (f.ocultas) h.hideColumns(f.ocultas[0], f.ocultas[1]);
 
-  const lista = (rango, valores) => rango.setDataValidation(
-    SpreadsheetApp.newDataValidation().requireValueInList(valores, true).setAllowInvalid(false).build());
-  const resaltar = (regla, rango, color) => regla.setBackground(color[0]).setFontColor(color[1]).setBold(true).setRanges([rango]).build();
+  const lista = ponerLista_;
+  const resaltar = resaltar_;
   const nueva = () => SpreadsheetApp.newConditionalFormatRule();
 
   if (nombre === 'Config') {
@@ -645,8 +1072,27 @@ function darFormato_(h, nombre) {
     h.setConditionalFormatRules([
       resaltar(nueva().whenTextEqualTo('simulacion'), modo, COLOR.ambar), resaltar(nueva().whenTextEqualTo('real'), modo, COLOR.verde)]);
   } else if (nombre === 'Reglas') {
-    lista(cuerpo(3), CATEGORIAS.map((c) => c.id));
+    lista(cuerpo(3), nombresActivos_());
     lista(cuerpo(4), ['SI', 'NO']);
+  } else if (nombre === 'Categorias') {
+    cuerpo(2).setWrap(true).setFontColor(COLOR.gris);
+    cuerpo(1).setFontWeight('bold').setFontColor(COLOR.marino);
+    [[3, PRIORIDADES], [5, RESUMEN], [7, DECIDE]].forEach((x) => lista(cuerpo(x[0]), Object.values(x[1])));
+    lista(cuerpo(4), opcionesArchivar_());
+    [6, 8].forEach((c) => lista(cuerpo(c), ['SI', 'NO']));
+    h.setConditionalFormatRules([
+      resaltar(nueva().whenTextEqualTo(PRIORIDADES.alta), cuerpo(3), COLOR.verde), resaltar(nueva().whenTextEqualTo(PRIORIDADES.media), cuerpo(3), COLOR.ambar)]);
+  } else if (nombre === 'Sugerencias') {
+    [3, 8, 9].forEach((c) => cuerpo(c).setWrap(true).setFontColor(COLOR.gris));
+    cuerpo(2).setFontWeight('bold').setFontColor(COLOR.marino);
+    lista(cuerpo(1), ['Agregar', 'Unir', 'Solo reglas', 'Descartar', 'Aplicada', 'Ya la tienes']);
+    lista(cuerpo(4), Object.values(PRIORIDADES));
+    lista(cuerpo(5), opcionesArchivar_());
+    lista(cuerpo(6), nombresActivos_());
+    h.setConditionalFormatRules([
+      resaltar(nueva().whenTextEqualTo('Agregar'), cuerpo(1), COLOR.verde), resaltar(nueva().whenTextEqualTo('Unir'), cuerpo(1), COLOR.ambar)]);
+  } else if (nombre === 'Suscripciones') {
+    cuerpo(4).setNumberFormat('0%');
   } else if (nombre === 'Postulaciones') {
     lista(cuerpo(3), ESTADOS);
     const estado = (texto, color) => resaltar(nueva().whenTextEqualTo(texto), cuerpo(3), color);
@@ -654,12 +1100,49 @@ function darFormato_(h, nombre) {
       estado('Entrevista', COLOR.verde), estado('Oferta', COLOR.verde), estado('Prueba', COLOR.ambar), estado('En proceso', COLOR.ambar),
       estado('Rechazada', COLOR.rojo)]);
   } else if (nombre === 'Simulacion') {
-    h.setConditionalFormatRules([
-      resaltar(nueva().whenTextEqualTo(categoriaPorId('proceso_activo').nombre), cuerpo(4), COLOR.verde),
-      resaltar(nueva().whenTextEqualTo(categoriaPorId('por_revisar').nombre), cuerpo(4), COLOR.ambar)]);
+    colorearSimulacion_(h);
   } else if (nombre === 'Ejecuciones') {
     h.setConditionalFormatRules([resaltar(nueva().whenNumberGreaterThan(0), cuerpo(7), COLOR.rojo)]);
   }
+}
+
+function ponerLista_(rango, valores) {
+  rango.setDataValidation(SpreadsheetApp.newDataValidation().requireValueInList(valores, true).setAllowInvalid(false).build());
+}
+
+function resaltar_(regla, rango, color) {
+  return regla.setBackground(color[0]).setFontColor(color[1]).setBold(true).setRanges([rango]).build();
+}
+
+function nombresActivos_() {
+  return CATEGORIAS.filter((c) => c.activa !== false).map((c) => c.nombre);
+}
+
+/** JavaScript pone primero las claves numéricas: aquí van en el orden que se lee mejor. */
+function opcionesArchivar_() {
+  return [ARCHIVAR.nunca, ARCHIVAR.ya].concat(Object.keys(ARCHIVAR).filter(Number).map((d) => ARCHIVAR[d]));
+}
+
+/** Verde para lo de prioridad alta y ámbar para lo dudoso. */
+function colorearSimulacion_(h) {
+  const columna = h.getRange(2, 4, h.getMaxRows() - 1, 1);
+  const regla = (c, color) => resaltar_(SpreadsheetApp.newConditionalFormatRule().whenTextEqualTo(c.nombre), columna, color);
+  h.setConditionalFormatRules(CATEGORIAS.filter((c) => c.activa !== false && c.prioridad === 'alta').map((c) => regla(c, COLOR.verde))
+    .concat([regla(categoriaPorId('por_revisar'), COLOR.ambar)]));
+}
+
+/** Las listas de otras pestañas ofrecen siempre las categorías actuales. */
+function ponerListas_() {
+  const reglas = hoja_('Reglas');
+  const filas = leerFilas_('Reglas');
+  filas.forEach((f, i) => {
+    const c = categoriaPorId(idDeCategoria_(f[2]));
+    if (f[2] && c && f[2] !== c.nombre) reglas.getRange(i + 2, 3, 1, 1).setValues([[c.nombre]]);
+  });
+  ponerLista_(reglas.getRange(2, 3, reglas.getMaxRows() - 1, 1), nombresActivos_());
+  const sugerencias = hoja_('Sugerencias');
+  ponerLista_(sugerencias.getRange(2, 6, sugerencias.getMaxRows() - 1, 1), nombresActivos_());
+  colorearSimulacion_(hoja_('Simulacion'));
 }
 
 /** Lectura y acciones sobre Gmail. No hay ninguna llamada que borre correos (RNF01). */
@@ -701,12 +1184,13 @@ function planear_(hilo, correo, decision, cfg) {
   return {
     poner: actuales.includes(objetivo) ? '' : objetivo,
     quitar: actuales.filter((n) => n.startsWith(PREFIJO) && n !== objetivo && categorizaTamiz_(n)),
-    archivar: hilo.isInInbox() && debeArchivar(decision.category, correo, cfg.protegidos),
+    archivar: hilo.isInInbox() && debeArchivar(decision.category, correo, cfg.protegidos) && (!categoriaPorId(decision.category).dias || !!decision.vencido),
   };
 }
 
 function categorizaTamiz_(nombreEtiqueta) {
-  return CATEGORIAS.some((c) => PREFIJO + c.nombre === nombreEtiqueta);
+  const n = nombreEtiqueta.slice(PREFIJO.length);
+  return CATEGORIAS.some((c) => c.nombre === n) || !!etiquetasUsadas_()[n];
 }
 
 function aplicar_(hilo, plan, cache) {
@@ -735,8 +1219,8 @@ function deshacerFilas_(quiere, limite) {
     try {
       const hilo = GmailApp.getThreadById(f[2]);
       if (hilo) {
-        if (f[10]) hilo.removeLabel(etiqueta_(String(f[10]).slice(PREFIJO.length), cache));
-        lista_(f[11]).forEach((n) => hilo.addLabel(etiqueta_(n.slice(PREFIJO.length), cache)));
+        if (f[10]) hilo.removeLabel(etiqueta_(nombreActual_(String(f[10]).slice(PREFIJO.length)), cache));
+        lista_(f[11]).forEach((n) => hilo.addLabel(etiqueta_(nombreActual_(n.slice(PREFIJO.length)), cache)));
         if (f[12] === 'SI') hilo.moveToInbox();
       }
       hoja_('Registro').getRange(i + 2, 14, 1, 1).setValues([['deshecha']]);
@@ -759,7 +1243,7 @@ function hex_(bytes) {
 
 function claveApi_() {
   const k = PropertiesService.getScriptProperties().getProperty('API_CLAVE');
-  if (!k) throw new Error('Falta la clave de la API. Usa el menú Tamiz > Guardar clave de la API.');
+  if (!k) throw new Error('Falta la clave de la API. Usa el menú Tamiz > Conectar con el servicio.');
   return k;
 }
 
@@ -772,11 +1256,13 @@ function hashHilo_(id) {
   return hmac_('hilo:' + id, claveApi_()).slice(0, 40);
 }
 
-function llamarApi_(cfg, metodo, ruta, datos) {
+/** limite: hora a partir de la cual ya no se reintenta. */
+function llamarApi_(cfg, metodo, ruta, datos, limite) {
   const cuerpo = datos === undefined ? '' : JSON.stringify(datos);
   let ultimo = '';
   // Render tarda cerca de un minuto en despertar: por eso hay reintentos.
   for (let intento = 0; intento < 3; intento++) {
+    if (intento && limite && Date.now() + intento * 15000 > limite) break;
     if (intento) Utilities.sleep(intento * 15000);
     const ts = String(Math.floor(Date.now() / 1000));
     let r;
@@ -1075,7 +1561,7 @@ function contarPostulaciones_() {
   return cuenta;
 }
 
-/** Procesos cuyo último mensaje no es tuyo, siguen en la bandeja y ya pasaron unos días. */
+/** Correos de las categorías con recordatorio cuyo último mensaje no es tuyo, siguen en la bandeja y ya pasaron unos días. */
 function sinResponder_(registro, cfg, ahora) {
   const dia = 24 * 60 * 60 * 1000;
   const yo = String(Session.getEffectiveUser().getEmail()).toLowerCase();
@@ -1083,7 +1569,7 @@ function sinResponder_(registro, cfg, ahora) {
   const salida = [];
   for (let i = registro.length - 1; i >= 0 && salida.length < 10 && Object.keys(vistos).length < 40; i--) {
     const f = registro[i];
-    if (f[6] !== 'proceso_activo' || f[13] !== 'aplicada' || vistos[f[2]]) continue;
+    if (!(categoriaActiva(f[6]) || {}).recordar || f[13] !== 'aplicada' || vistos[f[2]]) continue;
     vistos[f[2]] = true;
     if (/no-?_?reply|no-?responder|donotreply|notificaciones?@|notifications?@/.test(direccionDe(f[4]))) continue;
     const hilo = GmailApp.getThreadById(f[2]);
@@ -1115,11 +1601,14 @@ function correr_(conRecientes) {
     const cfg = leerConfig_();
     const ctx = nuevaEjecucion_(cfg);
     try {
+      cfg.problemas.forEach((p) => ctx.errores.push('Categorias: ' + p));
+      alCambiarCategorias_();
       if (cfg.usarApi) intentarSincronizar_(ctx);
       reintentarPendientes_(ctx);
       if (conRecientes) procesarHilos_(GmailApp.getInboxThreads(0, cfg.lote), ctx);
       if (cfg.real) limpiarAcumulado_(ctx);
       if (cfg.real) revisarPostulacionesDelDia_(cfg);
+      if (cfg.real) mantenerCategorias_(ctx);
     } catch (e) {
       ctx.errores.push(String(e && e.message || e));
     }
@@ -1265,7 +1754,7 @@ function consultarApi_(lote, ctx) {
       dejarPendiente_(ctx, x, it.thread_hash, r && r.retry_at ? Date.parse(r.retry_at) : Date.now() + 15 * 60 * 1000);
       return;
     }
-    const c = categoriaPorId(r.category);
+    const c = categoriaActiva(r.category);
     // La API no puede usar una categoría que solo se decide con reglas.
     const valida = c && !c.solo_reglas && r.status === 'classified';
     salida.push({
@@ -1292,13 +1781,19 @@ function enlace_(id) {
   return 'https://mail.google.com/mail/#all/' + id;
 }
 
+function accionEnTexto_(x, plan, cfg) {
+  const c = categoriaPorId(x.decision.category);
+  if (plan.archivar) return 'Etiquetar y archivar';
+  return c.dias && debeArchivar(c.id, x.correo, cfg.protegidos) ? 'Etiquetar y archivar a los ' + c.dias + ' días' : 'Etiquetar y dejar en bandeja';
+}
+
 /** Primero registra el plan y después lo aplica: así un corte a mitad se puede deshacer. */
 function aplicarDecisiones_(items, ctx) {
   if (!items.length) return;
   const planes = items.map((x) => planear_(x.hilo, x.correo, x.decision, ctx.cfg));
   if (!ctx.cfg.real) {
     items.forEach((x, i) => {
-      ctx.simuladas.push(filaSimulada_(x.correo, x.decision, planes[i].archivar ? 'Etiquetar y archivar' : 'Etiquetar y dejar en bandeja'));
+      ctx.simuladas.push(filaSimulada_(x.correo, x.decision, accionEnTexto_(x, planes[i], ctx.cfg)));
       anotarParaApi_(ctx, x, planes[i], false);
     });
     return;
@@ -1327,7 +1822,7 @@ function aplicarDecisiones_(items, ctx) {
     id: x.correo.id, hash: ctx.cfg.usarApi ? hashHilo_(x.correo.id) : '', fecha: x.correo.fecha,
     categoria: x.decision.category, situacion: x.situacion || 'lista',
   })));
-  anotarPostulaciones_(items.filter((x, i) => situaciones[i][0] === 'aplicada'), ctx);
+  anotarPostulaciones_(items.filter((x, i) => situaciones[i][0] === 'aplicada' && !x.decision.vencido), ctx);
 }
 
 /** De lo sensible la API solo recibe la cantidad, nunca el hilo. */
@@ -1449,6 +1944,7 @@ function terminarLimpieza_(a, ctx) {
 /** Órdenes del panel: deshacer, correcciones y reglas aprobadas. */
 function sincronizar_(ctx) {
   const s = llamarApi_(ctx.cfg, 'GET', '/v1/sync');
+  enviarCategorias_(ctx.cfg, s.categories_version);
   ctx.reglasApi = s.rules || [];
   (s.retry || []).forEach((h) => { ctx.reintentarHashes[h] = true; });
   if (!ctx.cfg.real) return;
@@ -1464,7 +1960,7 @@ function sincronizar_(ctx) {
   (s.corrections || []).forEach((c) => {
     const id = porHash[c.thread_hash];
     const hilo = id && GmailApp.getThreadById(id);
-    if (hilo && categoriaPorId(c.category)) corregir_(hilo, c.category, ctx);
+    if (hilo && categoriaActiva(c.category)) corregir_(hilo, c.category, ctx);
     hechos.corrections.push(c.id);
   });
   if (hechos.undone_runs.length || hechos.corrections.length) llamarApi_(ctx.cfg, 'POST', '/v1/sync/ack', hechos);
@@ -1473,7 +1969,8 @@ function sincronizar_(ctx) {
 function corregir_(hilo, categoria, ctx) {
   const correo = leerHilo_(hilo, ctx.cfg);
   if (!correo) return;
-  if (!categoriaPorId(categoria).archivar && !hilo.isInInbox()) hilo.moveToInbox();
+  const c = categoriaPorId(categoria);
+  if ((!c.archivar || c.dias) && !hilo.isInInbox()) hilo.moveToInbox();
   aplicarDecisiones_([{ hilo: hilo, correo: correo, desdeApi: true, decision: { category: categoria, reason: 'Corregido en el panel', source: 'correccion' } }], ctx);
   ctx.vistos[correo.id] = true;
   aprenderDe_(correo, categoria, ctx);
@@ -1537,20 +2034,24 @@ function armarResumen_(registro, ejecuciones, cfg, desde, extra) {
   const activas = postulaciones.filter((f) => ['En proceso', 'Prueba', 'Entrevista', 'Oferta'].includes(f[P.estado])).length;
   const espera = postulaciones.filter((f) => f[P.estado] === 'Sin respuesta').length;
   const filas = registro.filter((f) => new Date(f[0]).getTime() >= desde && f[13] === 'aplicada');
-  const importantes = filas.filter((f) => f[9] === 'alta');
-  const alertas = filas.filter((f) => f[6] === 'alertas_empleo');
-  const encajan = alertas.filter((f) => alertaEncaja(f[5], cfg.intereses, cfg.excluir));
-  const revisar = filas.filter((f) => f[6] === 'por_revisar');
+  const importantes = filas.filter((f) => (categoriaPorId(f[6]) || {}).prioridad === 'alta');
+  // Lo que se archiva por cumplir su plazo ya salió en un resumen anterior.
+  const deCategoria = (id) => filas.filter((f) => f[6] === id && !/^Cumplió \d+ días/.test(f[8]));
+  const encajan = deCategoria('alertas_empleo').filter((f) => alertaEncaja(f[5], cfg.intereses, cfg.excluir));
+  const enOrden = porPrioridad_(CATEGORIAS.filter((c) => c.activa !== false && c.id !== 'por_revisar')).concat(categoriaPorId('por_revisar'));
+  const conLista = enOrden.filter((c) => c.resumen === 'lista');
+  const conCantidad = enOrden.filter((c) => c.resumen === 'cantidad').map((c) => [c.nombre, deCategoria(c.id).length]).filter((x) => x[1]);
   const fallas = ejecuciones.filter((f) => new Date(f[1]).getTime() >= desde && Number(f[6]) > 0);
-  const bloque = (titulo, xs) => (xs.length ? '<h3>' + titulo + ' (' + xs.length + ')</h3><ul>' + xs.slice(0, 20).map((f) =>
+  const bloque = (titulo, xs) => (xs.length ? '<h3>' + escaparHtml_(titulo) + ' (' + xs.length + ')</h3><ul>' + xs.slice(0, 20).map((f) =>
     '<li><a href="' + enlace_(f[2]) + '">' + escaparHtml_(f[5] || '(sin asunto)') + '</a> · ' + escaparHtml_(f[4]) + '</li>').join('') + '</ul>' : '');
   const errores = fallas.length ? '<h3>Errores</h3><ul>' + fallas.map((f) => '<li>' + escaparHtml_(f[7]) + '</li>').join('') + '</ul>' : '<p>Sin errores.</p>';
   return {
     hay: filas.length > 0 || fallas.length > 0 || porResponder.length > 0 || !!agenda,
-    asunto: 'Tamiz: ' + importantes.length + ' importantes y ' + encajan.length + ' alertas que encajan' + (porResponder.length ? ', ' + porResponder.length + ' sin responder' : ''),
+    asunto: 'Tamiz: ' + importantes.length + ' importantes' + (categoriaActiva('alertas_empleo') ? ' y ' + encajan.length + ' alertas que encajan' : '') + (porResponder.length ? ', ' + porResponder.length + ' sin responder' : ''),
     html: agenda + (porResponder.length ? '<h3>Esperan tu respuesta (' + porResponder.length + ')</h3><ul>' + porResponder.map((x) =>
       '<li><a href="' + enlace_(x.id) + '">' + escaparHtml_(x.asunto || '(sin asunto)') + '</a> · ' + escaparHtml_(x.de) + ' · hace ' + x.dias + ' días</li>').join('') + '</ul>' : '') +
-      bloque('Importantes', importantes) + bloque('Alertas de empleo que encajan', encajan) + bloque('Por revisar', revisar) +
+      conLista.map((c) => (c.id === 'alertas_empleo' ? bloque(c.nombre + ' que encajan', encajan) : bloque(c.nombre, deCategoria(c.id)))).join('') +
+      (conCantidad.length ? '<p>Además: ' + conCantidad.map((x) => escaparHtml_(x[0]) + ', ' + x[1]).join(' · ') + '.</p>' : '') +
       '<p>' + filas.length + ' correos ordenados, ' + filas.filter((f) => f[12] === 'SI').length + ' archivados.</p>' +
       (postulaciones.length ? '<p>Postulaciones: ' + postulaciones.length + ' en total, ' + activas + ' en proceso y ' + espera + ' sin respuesta.</p>' : '') + errores,
   };
@@ -1595,6 +2096,255 @@ function vigilarFallos_(ctx) {
   } catch (e) {
     console.warn('No se pudo enviar el aviso: ' + e.message); // Se intenta de nuevo en la siguiente ejecución.
   }
+}
+
+/**
+ * Análisis del correo: propone categorías y muestra a qué listas estás suscrito.
+ * Solo lee. De aquí salen dominios y asuntos enmascarados; lo sensible y las
+ * direcciones se quedan en Google.
+ */
+
+const CORREO_PERSONAL = ['gmail.com', 'googlemail.com', 'hotmail.com', 'outlook.com', 'outlook.es', 'live.com', 'yahoo.com', 'yahoo.es',
+  'icloud.com', 'proton.me', 'protonmail.com'];
+const VENTANAS = [[0, 30], [30, 90], [90, 180], [180, 365]]; // Días hacia atrás: así no manda solo la última semana.
+const MAX_MUESTRA = 1000;
+const MAX_GRUPOS = 105;
+const GRUPOS_POR_PETICION = 35;
+const MINIMO_POR_CATEGORIA = 3;
+const MAX_NUEVAS = 8;
+
+function analizarCorreo() {
+  const ui = SpreadsheetApp.getUi();
+  const r = ui.prompt('Analizar mi correo',
+    '¿Cuántos correos analizo? Se toman de distintas fechas del último año. Con 300 suele bastar; el máximo es ' + MAX_MUESTRA + '.\n\n' +
+    'No cambia nada en tu correo. Tarda de uno a cinco minutos.', ui.ButtonSet.OK_CANCEL);
+  if (r.getSelectedButton() !== ui.Button.OK) return;
+  const n = leerCantidad_(r.getResponseText());
+  if (!n) return avisar_('No empezó. Escribe un número, por ejemplo 300.');
+  avisar_(conCandado_(() => analizar_(Math.min(n, MAX_MUESTRA))));
+}
+
+function analizar_(cantidad) {
+  const cfg = leerConfig_();
+  const ctx = { limite: Date.now() + LIMITE_MS };
+  alCambiarCategorias_();
+  progreso_('Leyendo remitentes y asuntos…');
+  const correos = reunirMuestra_(cantidad, Date.now() + LIMITE_MS / 2);
+  if (!correos.length) return 'No encontré correos del último año para analizar.';
+  const grupos = agrupar_(correos, cfg);
+  const partes = [correos.length + ' correos analizados, de ' + Object.keys(grupos).length + ' remitentes.'];
+  if (cfg.usarApi) {
+    try {
+      partes.push(sugerir_(Object.values(grupos), cfg, ctx));
+    } catch (e) {
+      partes.push('No se pudieron sugerir categorías: ' + e.message + ' Vuelve a intentarlo en unos minutos.');
+    }
+  } else {
+    partes.push('Para sugerir categorías hace falta la IA: usa Conectar con el servicio.');
+  }
+  progreso_('Buscando suscripciones…');
+  const s = listarSuscripciones_(Object.values(grupos), cfg, ctx);
+  partes.push(s ? s + ' suscripciones en la pestaña Suscripciones.' : 'No encontré suscripciones.');
+  return partes.join('\n\n');
+}
+
+function progreso_(texto) {
+  SpreadsheetApp.getActive().toast(texto, 'Tamiz', 60);
+}
+
+/** Reparte la cantidad entre las ventanas; lo que falte en una pasa a la siguiente. */
+function reunirMuestra_(cantidad, limite) {
+  const yo = String(Session.getEffectiveUser().getEmail()).toLowerCase();
+  const ahora = Math.floor(Date.now() / 1000);
+  const salida = [];
+  VENTANAS.forEach((v, i) => {
+    let faltan = Math.ceil((cantidad - salida.length) / (VENTANAS.length - i));
+    const consulta = '-in:sent -in:drafts -in:chats after:' + (ahora - v[1] * 86400) + ' before:' + (ahora - v[0] * 86400);
+    for (let desde = 0; faltan > 0 && Date.now() < limite; desde += 100) {
+      const hilos = GmailApp.search(consulta, desde, Math.min(faltan, 100));
+      if (!hilos.length) break;
+      GmailApp.getMessagesForThreads(hilos).forEach((mensajes) => {
+        const m = mensajes.filter((x) => !x.isDraft() && direccionDe(x.getFrom()) !== yo).pop();
+        if (!m) return;
+        const de = m.getFrom();
+        salida.push({ de: de, direccion: direccionDe(de), dominio: dominioDe(de), asunto: m.getSubject() || '', fecha: m.getDate(), leido: !m.isUnread(), mensaje: m });
+      });
+      faltan -= hilos.length;
+    }
+  });
+  return salida;
+}
+
+/** Un grupo por dirección. Las personas con correo gratuito forman un solo grupo por dominio. */
+function agrupar_(correos, cfg) {
+  const grupos = {};
+  correos.forEach((c) => {
+    if (!c.direccion) return;
+    const personal = CORREO_PERSONAL.includes(c.dominio);
+    const g = grupos[personal ? c.dominio : c.direccion] = grupos[personal ? c.dominio : c.direccion] ||
+      { de: c.de, direccion: c.direccion, dominio: c.dominio, personal: personal, n: 0, leidos: 0, sensibles: 0, regla: {}, asuntos: [], ultimo: c.fecha, mensaje: c.mensaje };
+    g.n++;
+    if (c.leido) g.leidos++;
+    if (c.fecha >= g.ultimo) { g.ultimo = c.fecha; g.mensaje = c.mensaje; g.de = c.de; }
+    const correo = { de: c.de, dominio: c.dominio, asunto: c.asunto, texto: '' };
+    if (detectarSensible(correo)) { g.sensibles++; return; }
+    const regla = clasificarPorReglas(correo, cfg.reglas);
+    if (regla) g.regla[regla.category] = (g.regla[regla.category] || 0) + 1;
+    if (g.asuntos.length >= 3) return;
+    const envio = prepararParaApi(correo, cfg.misNombres);
+    const asunto = envio.subject.slice(0, 120);
+    if (!envio.problema && asunto && !g.asuntos.includes(asunto)) g.asuntos.push(asunto);
+  });
+  return grupos;
+}
+
+function sugerir_(todos, cfg, ctx) {
+  // Los grupos con algo sensible no salen: ni su dominio.
+  const visibles = todos.filter((g) => !g.sensibles && g.asuntos.length).sort((a, b) => b.n - a.n);
+  // Lo que las reglas ya resuelven siempre igual tampoco: se cuenta aquí.
+  visibles.forEach((g) => {
+    const r = Object.keys(g.regla);
+    if (r.length === 1 && g.regla[r[0]] === g.n) g.va = categoriaPorId(r[0]).nombre;
+  });
+  const grupos = visibles.filter((g) => !g.va).slice(0, MAX_GRUPOS);
+  const activas = CATEGORIAS.filter((c) => c.activa !== false && c.id !== 'por_revisar');
+  if (!grupos.length) return escribirSugerencias_(visibles, [], activas);
+  const lotes = [];
+  for (let i = 0; i < grupos.length; i += GRUPOS_POR_PETICION) {
+    lotes.push(grupos.slice(i, i + GRUPOS_POR_PETICION).map((g, j) => ({ id: i + j, domain: g.dominio, count: g.n, subjects: g.asuntos })));
+  }
+  const ficha = (c) => ({ name: c.nombre, description: c.descripcion, priority: c.prioridad });
+  const sinUsar = categoriasSinUsar_().map(ficha);
+  let nuevas = [];
+  const pedir = (cuerpo) => {
+    if (!hayTiempo_(ctx)) throw new Error('se acabó el tiempo. Prueba con menos correos.');
+    return llamarApi_(cfg, 'POST', '/v1/suggest', cuerpo, ctx.limite);
+  };
+  lotes.forEach((lote, i) => {
+    progreso_('La IA propone categorías: parte ' + (i + 1) + ' de ' + lotes.length + '…');
+    nuevas = pedir({ stage: 'propose', groups: lote, categories: activas.map(ficha), draft: nuevas, library: sinUsar, limit: MAX_NUEVAS }).categories || [];
+  });
+  const opciones = activas.filter((c) => !c.solo_reglas).map(ficha).concat(nuevas);
+  lotes.forEach((lote, i) => {
+    progreso_('Comprobando a cuántos correos sirven: parte ' + (i + 1) + ' de ' + lotes.length + '…');
+    (pedir({ stage: 'assign', groups: lote, categories: opciones }).assignments || []).forEach((a) => { if (grupos[a.id]) grupos[a.id].va = a.name; });
+  });
+  return escribirSugerencias_(visibles.filter((g) => g.va || grupos.includes(g)), nuevas, activas);
+}
+
+/** Dominios que siempre van a la misma categoría: pueden ser una regla y ahorrar la IA. */
+function dominiosClaros_(grupos, nombre, conRegla) {
+  const por = {};
+  grupos.forEach((g) => {
+    const x = por[g.dominio] = por[g.dominio] || { n: 0, va: {}, sabe: false };
+    x.n += g.n;
+    x.va[g.va || ''] = true;
+    if (Object.keys(g.regla).length) x.sabe = true;
+  });
+  return Object.keys(por).filter((d) => por[d].n >= MINIMO_POR_CATEGORIA && Object.keys(por[d].va).length === 1 && por[d].va[nombre] &&
+    !por[d].sabe && !CORREO_PERSONAL.includes(d) && !conRegla.includes(d));
+}
+
+function escribirSugerencias_(grupos, nuevas, activas) {
+  const conRegla = leerFilas_('Reglas').map((f) => String(f[0]).toLowerCase().trim());
+  const total = grupos.length && grupos.reduce((s, g) => s + g.n, 0);
+  const contar = (nombre) => grupos.filter((g) => g.va === nombre);
+  const suma = (gs) => gs.reduce((s, g) => s + g.n, 0);
+  const ejemplos = (gs) => gs.slice(0, 5).map((g) => (g.personal ? g.dominio : g.direccion) + ' (' + g.n + ')').join('\n');
+  // Una categoría con muy pocos correos estorba más de lo que ordena.
+  const utiles = nuevas.filter((c) => suma(contar(c.name)) >= MINIMO_POR_CATEGORIA);
+  const filas = utiles.map((c) => ['Agregar', limpiarNombre_(c.name), c.description, PRIORIDADES[c.priority] || PRIORIDADES.media, ARCHIVAR.nunca, '',
+    suma(contar(c.name)), ejemplos(contar(c.name)), dominiosClaros_(grupos, c.name, conRegla).join(', ')]).sort((a, b) => b[6] - a[6]);
+  const yaHay = activas.filter((c) => !c.solo_reglas).map((c) => [c, c.archivar ? '' : dominiosClaros_(grupos, c.nombre, conRegla).join(', ')]).map(([c, dominios]) => [
+    dominios ? 'Solo reglas' : 'Ya la tienes', c.nombre, c.descripcion, PRIORIDADES[c.prioridad],
+    ARCHIVAR[c.archivar ? c.dias || 'ya' : 'nunca'], '', suma(contar(c.nombre)), ejemplos(contar(c.nombre)), dominios]).sort((a, b) => b[6] - a[6]);
+  vaciar_('Sugerencias');
+  agregarFilas_('Sugerencias', filas.concat(yaHay));
+  const caben = suma(grupos.filter((g) => g.va && (utiles.some((c) => c.name === g.va) || activas.some((c) => c.nombre === g.va))));
+  const conReglas = yaHay.filter((f) => f[8]).length;
+  const vacias = yaHay.filter((f) => !f[6]).map((f) => f[1]);
+  return (filas.length ? filas.length + ' categorías nuevas sugeridas: ' + filas.map((f) => f[1] + ' (' + f[6] + ')').join(', ') + '.\n' +
+      'Revísalas en la pestaña Sugerencias: puedes cambiarles el nombre, unirlas o descartarlas. Después elige Categorías > Aplicar las sugerencias.' : 'Tus categorías ya cubren lo que recibes: no sugiero ninguna nueva.') +
+    '\n\nCon ellas encaja el ' + Math.round(caben / (total || 1) * 100) + ' % de los correos comparados; el resto iría a Por revisar o lo decidiría cada mensaje.' +
+    (conReglas ? '\n\nTambién hay reglas por dominio para ' + conReglas + ' categorías que ya tienes: evitan usar la IA con esos remitentes.' : '') +
+    (vacias.length ? '\n\nNo encontré correos para: ' + vacias.join(', ') + '. Puedes desactivarlas.' : '');
+}
+
+function vaciar_(nombre) {
+  const h = hoja_(nombre);
+  if (h.getLastRow() > 1) h.getRange(2, 1, h.getLastRow() - 1, HOJAS[nombre].length).clearContent();
+}
+
+/** Pasa a Categorias y Reglas lo que la persona dejó aprobado. */
+function aplicarSugerencias() {
+  const filas = leerFilas_('Sugerencias');
+  const quiere = (f) => normalizar(f[0]);
+  const elegidas = filas.map((f, i) => ({ f: f, i: i })).filter((x) => ['agregar', 'unir', 'solo reglas'].includes(quiere(x.f)) && limpiarNombre_(x.f[1]));
+  if (!elegidas.length) return avisar_('No hay sugerencias por aplicar. Usa primero Categorías > Analizar mi correo.');
+  usarCategorias_();
+  const buscar = (nombre) => CATEGORIAS.find((c) => normalizar(c.nombre) === normalizar(limpiarNombre_(nombre)));
+  const sinDestino = elegidas.filter((x) => quiere(x.f) === 'unir' && (buscar(x.f[5]) || { activa: false }).activa === false);
+  if (sinDestino.length) return avisar_('Falta elegir “Unir con” para: ' + sinDestino.map((x) => x.f[1]).join(', ') + '. No se aplicó nada.');
+  const nuevas = elegidas.filter((x) => quiere(x.f) === 'agregar' && !(buscar(x.f[1]) || {}).fila);
+  const apagadas = elegidas.filter((x) => quiere(x.f) === 'agregar' && (buscar(x.f[1]) || {}).activa === false);
+  if (CATEGORIAS.length + nuevas.length > MAX_CATEGORIAS) return avisar_('Quedarían más de ' + MAX_CATEGORIAS + ' categorías. Une o descarta algunas.');
+  if (!confirmar_('Se agregan ' + (nuevas.length + apagadas.length) + ' categorías nuevas y las reglas por dominio de la pestaña Sugerencias. Todavía no se mueve ningún correo. ¿Continuar?')) return;
+
+  agregarFilas_('Categorias', nuevas.map((x) => {
+    const prioridad = claveDe_(PRIORIDADES, x.f[3], 'media');
+    // Una conocida conserva su identificador: así funcionan sus reglas y el seguimiento de postulaciones.
+    const conocida = CATEGORIAS_BASE.concat(CATEGORIAS_EXTRA).find((c) => normalizar(c.nombre) === normalizar(limpiarNombre_(x.f[1])) && !categoriaPorId(c.id));
+    const f = conocida ? filaDeCategoria_(conocida) :
+      [limpiarNombre_(x.f[1]), x.f[2], '', '', RESUMEN[prioridad === 'alta' ? 'lista' : 'cantidad'], 'NO', DECIDE.ia, 'SI', ''];
+    f[2] = PRIORIDADES[prioridad];
+    f[3] = ARCHIVAR[claveDe_(ARCHIVAR, x.f[4], 'nunca')];
+    return f;
+  }));
+  apagadas.forEach((x) => {
+    const c = buscar(x.f[1]);
+    hoja_('Categorias').getRange(c.fila, 3, 1, 2).setValues([[PRIORIDADES[claveDe_(PRIORIDADES, x.f[3], 'media')], ARCHIVAR[claveDe_(ARCHIVAR, x.f[4], 'nunca')]]]);
+    hoja_('Categorias').getRange(c.fila, 8, 1, 1).setValues([['SI']]);
+  });
+  usarCategorias_();
+  const conRegla = leerFilas_('Reglas').map((f) => String(f[0]).toLowerCase().trim());
+  const reglas = [];
+  elegidas.forEach((x) => {
+    const c = buscar(quiere(x.f) === 'unir' ? x.f[5] : x.f[1]);
+    lista_(x.f[8]).filter((d) => !conRegla.includes(d)).forEach((d) => {
+      conRegla.push(d);
+      // Una regla que archiva espera a que la persona la active.
+      reglas.push([d, '', c.nombre, c.archivar ? 'NO' : 'SI']);
+    });
+    hoja_('Sugerencias').getRange(x.i + 2, 1, 1, 1).setValues([['Aplicada']]);
+  });
+  agregarFilas_('Reglas', reglas);
+  alCambiarCategorias_();
+  const enEspera = reglas.filter((r) => r[3] === 'NO').length;
+  avisar_((nuevas.length + apagadas.length) + ' categorías nuevas y ' + reglas.length + ' reglas por dominio.' +
+    (enEspera ? ' ' + enEspera + ' reglas quedaron en NO porque su categoría archiva: actívalas en la pestaña Reglas si te sirven.' : '') +
+    (leerConfig_().real ? '\n\nEl modo real está activo: se usan desde la próxima ejecución. Si prefieres verlas antes, vuelve a simulación.' :
+      '\n\nAhora elige 3. Ejecutar ahora para ver en la simulación cómo quedaría tu correo.'));
+}
+
+/** Listas con enlace de baja. Tamiz no se da de baja por ti: el enlace lo abre la persona. */
+function listarSuscripciones_(grupos, cfg, ctx) {
+  const filas = [];
+  const candidatos = grupos.filter((g) => !g.personal && g.n > 1).sort((a, b) => b.n - a.n).slice(0, 60);
+  for (const g of candidatos) {
+    if (!hayTiempo_(ctx) || filas.length >= 40) break;
+    const baja = String(g.mensaje.getHeader('List-Unsubscribe') || '');
+    if (!baja) continue;
+    const enlace = (baja.match(/<(https:\/\/[^<>\s"]+)>/i) || [])[1] || '';
+    const mes = GmailApp.search('from:' + g.direccion + ' newer_than:30d', 0, 100).length;
+    const regla = Object.keys(g.regla).sort((a, b) => g.regla[b] - g.regla[a])[0];
+    filas.push([String(g.de).replace(/<[^<>]*>\s*$/, '').replace(/"/g, '').trim() || g.direccion, g.direccion, mes, Math.round(g.leidos / g.n * 100) / 100, g.ultimo,
+      regla ? categoriaPorId(regla).nombre : '', enlace || 'Desde Gmail: abre el correo y toca Cancelar suscripción',
+      'https://mail.google.com/mail/#search/' + encodeURIComponent('from:' + g.direccion)]);
+  }
+  filas.sort((a, b) => b[2] - a[2]);
+  vaciar_('Suscripciones');
+  agregarFilas_('Suscripciones', filas);
+  return filas.length;
 }
 
 /** Fase 5: PDF, borradores con contexto y aprendizaje. Todo es opcional. */
@@ -1671,21 +2421,31 @@ function crearBorradores() {
 /** Menú de la hoja, asistente inicial y activadores. */
 
 function onOpen() {
-  SpreadsheetApp.getUi().createMenu('Tamiz')
+  const ui = SpreadsheetApp.getUi();
+  ui.createMenu('Tamiz')
     .addItem('1. Preparar la hoja', 'prepararHoja')
     .addItem('2. Elegir remitentes protegidos', 'asistenteProtegidos')
     .addItem('3. Ejecutar ahora', 'ejecutarDesdeMenu')
     .addItem('4. Activar modo real', 'activarModoReal')
     .addSeparator()
-    .addItem('Limpiar el correo acumulado', 'iniciarAcumulado')
-    .addItem('Detener la limpieza', 'detenerLimpieza')
-    .addItem('Deshacer la última ejecución', 'deshacerUltima')
-    .addItem('Deshacer toda la última limpieza', 'deshacerLimpieza')
-    .addItem('Volver a simulación', 'volverASimulacion')
+    .addSubMenu(ui.createMenu('Categorías')
+      .addItem('Analizar mi correo y sugerir categorías', 'analizarCorreo')
+      .addItem('Aplicar las sugerencias', 'aplicarSugerencias')
+      .addSeparator()
+      .addItem('Usar un perfil listo', 'elegirPerfil')
+      .addItem('Comprobar mis cambios', 'comprobarCategorias'))
+    .addSubMenu(ui.createMenu('Limpiar y deshacer')
+      .addItem('Limpiar el correo acumulado', 'iniciarAcumulado')
+      .addItem('Detener la limpieza', 'detenerLimpieza')
+      .addSeparator()
+      .addItem('Deshacer la última ejecución', 'deshacerUltima')
+      .addItem('Deshacer toda la última limpieza', 'deshacerLimpieza')
+      .addItem('Volver a simulación', 'volverASimulacion'))
+    .addSubMenu(ui.createMenu('Ejecución automática')
+      .addItem('Activar cada hora', 'activarHorario')
+      .addItem('Pausar', 'pausarHorario'))
     .addSeparator()
-    .addItem('Activar ejecución cada hora', 'activarHorario')
-    .addItem('Pausar ejecución automática', 'pausarHorario')
-    .addItem('Guardar clave de la API', 'guardarClaveApi')
+    .addItem('Conectar con el servicio', 'conectarServicio')
     .addItem('Crear borradores (etiqueta Tamiz/Responder)', 'crearBorradoresDesdeMenu')
     .addToUi();
 }
@@ -1700,9 +2460,16 @@ function confirmar_(texto) {
 }
 
 function prepararHoja() {
+  const libro = SpreadsheetApp.getActive();
+  const estrena = !libro.getSheetByName('Categorias') && !(libro.getSheetByName('Ejecuciones') && leerFilas_('Ejecuciones').length);
   Object.keys(HOJAS).forEach(hoja_);
   completarConfig_();
-  avisar_('Hoja lista. Revisa la pestaña Config y sigue con el paso 2.');
+  usarCategorias_();
+  // En una hoja que ya se usaba, las categorías se conservan sin preguntar.
+  const perfil = estrena ? preguntarPerfil_() : '';
+  if (perfil) ponerPerfil_(perfil);
+  else alCambiarCategorias_();
+  avisar_('Hoja lista' + (perfil ? ' con el perfil ' + PERFILES[perfil].nombre : '') + '. Revisa las pestañas Config y Categorias, y sigue con el paso 2.');
 }
 
 /** Remitentes más frecuentes de la bandeja, para decidir cuáles proteger. */
@@ -1856,23 +2623,52 @@ function activarHorario() {
   avisar_('Tamiz se ejecutará cada hora y enviará el resumen diario.');
 }
 
-function guardarClaveApi() {
+/** Código del panel: dirección, cuenta y clave en un solo texto. Devuelve null si no lo es. */
+function leerCodigo_(texto) {
+  const m = String(texto).trim().match(/^tamiz1\.([A-Za-z0-9+/=]+)$/);
+  if (!m) return null;
+  try {
+    const d = JSON.parse(Utilities.newBlob(Utilities.base64Decode(m[1])).getDataAsString());
+    return /^https:\/\/[a-z0-9.-]+(:\d+)?$/i.test(d.url) && /^[a-z0-9][a-z0-9_-]*$/.test(d.account) && String(d.secret).length >= 32 ? d : null;
+  } catch (e) {
+    return null;
+  }
+}
+
+function conectarServicio() {
   const ui = SpreadsheetApp.getUi();
-  const r = ui.prompt('Clave de la API', 'Pega la clave de esta cuenta. Se guarda en las propiedades del script, no en la hoja.', ui.ButtonSet.OK_CANCEL);
-  if (r.getSelectedButton() !== ui.Button.OK || r.getResponseText().trim().length < 32) return avisar_('No se guardó: la clave debe tener al menos 32 caracteres.');
+  const r = ui.prompt('Conectar con el servicio',
+    'Pega el código de conexión que muestra el panel, en Cuentas. Si ya llenaste API_URL y CUENTA en Config, puedes pegar solo la clave.\n\n' +
+    'La clave se guarda en las propiedades del script, no en la hoja.', ui.ButtonSet.OK_CANCEL);
+  if (r.getSelectedButton() !== ui.Button.OK) return avisar_('No cambió nada.');
+  const texto = r.getResponseText().trim();
+  const codigo = leerCodigo_(texto);
+  const clave = codigo ? codigo.secret : texto;
+  if (texto.startsWith('tamiz1.') && !codigo) return avisar_('No se guardó: el código está incompleto. Cópialo otra vez con el botón del panel.');
+  if (clave.length < 32) return avisar_('No se guardó: la clave debe tener al menos 32 caracteres.');
   const props = PropertiesService.getScriptProperties();
+  const antes = {};
   const anterior = props.getProperty('API_CLAVE');
-  props.setProperty('API_CLAVE', r.getResponseText().trim());
+  props.setProperty('API_CLAVE', clave);
+  if (codigo) {
+    [['API_URL', codigo.url], ['CUENTA', codigo.account], ['USAR_API', 'SI']].forEach((x) => {
+      const f = leerFilas_('Config').find((y) => String(y[0]).trim() === x[0]);
+      antes[x[0]] = f ? f[1] : '';
+      cambiarConfig_(x[0], x[1]);
+    });
+  }
   const cfg = leerConfig_();
   if (!cfg.usarApi) return avisar_('Clave guardada. Se comprobará cuando completes USAR_API, API_URL y CUENTA en la pestaña Config.');
   try {
-    llamarApi_(cfg, 'GET', '/v1/sync');
-    avisar_('Clave guardada y comprobada: el servicio la reconoce.');
+    const s = llamarApi_(cfg, 'GET', '/v1/sync');
+    enviarCategorias_(cfg, s.categories_version);
+    avisar_('Conexión comprobada: el servicio reconoce la cuenta ' + cfg.cuenta + '.');
   } catch (e) {
-    if (!e.claveRechazada) return avisar_('Clave guardada, pero no se pudo comprobar. ' + e.message);
+    if (!e.claveRechazada) return avisar_('Se guardó, pero no se pudo comprobar. ' + e.message);
     if (anterior) props.setProperty('API_CLAVE', anterior);
     else props.deleteProperty('API_CLAVE');
-    avisar_('No se guardó. ' + e.message + ' Cópiala completa: puede empezar o terminar con un guion.');
+    Object.keys(antes).forEach((k) => cambiarConfig_(k, antes[k]));
+    avisar_('No se guardó. ' + e.message + ' Copia el código completo.');
   }
 }
 

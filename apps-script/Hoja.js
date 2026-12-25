@@ -3,7 +3,10 @@
 const HOJAS = {
   Config: ['Clave', 'Valor', 'Qué hace'],
   Protegidos: ['Dirección o dominio', 'Nota'],
-  Reglas: ['Dominio', 'El asunto contiene', 'Categoría (id)', 'Activa (SI/NO)'],
+  Categorias: ['Categoría', 'Qué correos van aquí', 'Prioridad', 'Archivar', 'En el resumen', 'Recordar si no respondo', 'Quién decide', 'Activa', 'Id'],
+  Reglas: ['Dominio', 'El asunto contiene', 'Categoría', 'Activa (SI/NO)'],
+  Sugerencias: ['Qué hacer', 'Categoría', 'Qué correos van aquí', 'Prioridad', 'Archivar', 'Unir con', 'Correos', 'Remitentes de ejemplo', 'Reglas por dominio'],
+  Suscripciones: ['Remitente', 'Dirección', 'Últimos 30 días', 'Leídos', 'Último correo', 'Categoría por reglas', 'Darte de baja', 'Ver en Gmail'],
   Postulaciones: ['Empresa', 'Cargo', 'Estado', 'Siguiente paso', 'Enviada', 'Última novedad', 'Entrevista', 'Añadir al calendario', 'Canal',
     'Abrir', 'Notas', 'Estado leído', 'Hilos'],
   Simulacion: ['Fecha', 'Remitente', 'Asunto', 'Categoría', 'Qué haría', 'Origen', 'Motivo', 'Abrir'],
@@ -38,6 +41,7 @@ function hoja_(nombre) {
     h.getRange(1, 1, 1, HOJAS[nombre].length).setValues([HOJAS[nombre]]);
     h.setFrozenRows(1);
     if (nombre === 'Config') agregarFilas_('Config', CONFIG_INICIAL);
+    if (nombre === 'Categorias') agregarFilas_('Categorias', CATEGORIAS_BASE.map(filaDeCategoria_));
     try {
       darFormato_(h, nombre);
     } catch (e) {
@@ -100,11 +104,13 @@ function lista_(texto) {
 }
 
 function leerConfig_() {
+  const categorias = usarCategorias_();
   const v = {};
   CONFIG_INICIAL.forEach((f) => { v[f[0]] = f[1]; });
   leerFilas_('Config').forEach((f) => { if (f[0]) v[String(f[0]).trim()] = String(f[1]).trim(); });
   const si = (k) => normalizar(v[k]) === 'si';
   return {
+    problemas: categorias.problemas,
     real: normalizar(v.MODO) === 'real',
     lote: Math.min(Math.max(parseInt(v.LOTE, 10) || 50, 1), 100),
     misNombres: lista_(v.MIS_NOMBRES),
@@ -122,7 +128,7 @@ function leerConfig_() {
     protegidos: leerFilas_('Protegidos').map((f) => String(f[0])).filter(String),
     reglas: leerFilas_('Reglas')
       .filter((f) => normalizar(f[3]) !== 'no' && f[2])
-      .map((f, i) => ({ id: 'hoja-' + (i + 2), domain: String(f[0]), subject_contains: String(f[1]), category: String(f[2]).trim() })),
+      .map((f, i) => ({ id: 'hoja-' + (i + 2), domain: String(f[0]), subject_contains: String(f[1]), category: idDeCategoria_(f[2]) })),
   };
 }
 

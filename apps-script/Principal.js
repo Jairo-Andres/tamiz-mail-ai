@@ -15,11 +15,14 @@ function correr_(conRecientes) {
     const cfg = leerConfig_();
     const ctx = nuevaEjecucion_(cfg);
     try {
+      cfg.problemas.forEach((p) => ctx.errores.push('Categorias: ' + p));
+      alCambiarCategorias_();
       if (cfg.usarApi) intentarSincronizar_(ctx);
       reintentarPendientes_(ctx);
       if (conRecientes) procesarHilos_(GmailApp.getInboxThreads(0, cfg.lote), ctx);
       if (cfg.real) limpiarAcumulado_(ctx);
       if (cfg.real) revisarPostulacionesDelDia_(cfg);
+      if (cfg.real) mantenerCategorias_(ctx);
     } catch (e) {
       ctx.errores.push(String(e && e.message || e));
     }
@@ -165,7 +168,7 @@ function consultarApi_(lote, ctx) {
       dejarPendiente_(ctx, x, it.thread_hash, r && r.retry_at ? Date.parse(r.retry_at) : Date.now() + 15 * 60 * 1000);
       return;
     }
-    const c = categoriaPorId(r.category);
+    const c = categoriaActiva(r.category);
     // La API no puede usar una categoría que solo se decide con reglas.
     const valida = c && !c.solo_reglas && r.status === 'classified';
     salida.push({
@@ -192,13 +195,19 @@ function enlace_(id) {
   return 'https://mail.google.com/mail/#all/' + id;
 }
 
+function accionEnTexto_(x, plan, cfg) {
+  const c = categoriaPorId(x.decision.category);
+  if (plan.archivar) return 'Etiquetar y archivar';
+  return c.dias && debeArchivar(c.id, x.correo, cfg.protegidos) ? 'Etiquetar y archivar a los ' + c.dias + ' días' : 'Etiquetar y dejar en bandeja';
+}
+
 /** Primero registra el plan y después lo aplica: así un corte a mitad se puede deshacer. */
 function aplicarDecisiones_(items, ctx) {
   if (!items.length) return;
   const planes = items.map((x) => planear_(x.hilo, x.correo, x.decision, ctx.cfg));
   if (!ctx.cfg.real) {
     items.forEach((x, i) => {
-      ctx.simuladas.push(filaSimulada_(x.correo, x.decision, planes[i].archivar ? 'Etiquetar y archivar' : 'Etiquetar y dejar en bandeja'));
+      ctx.simuladas.push(filaSimulada_(x.correo, x.decision, accionEnTexto_(x, planes[i], ctx.cfg)));
       anotarParaApi_(ctx, x, planes[i], false);
     });
     return;
@@ -227,7 +236,7 @@ function aplicarDecisiones_(items, ctx) {
     id: x.correo.id, hash: ctx.cfg.usarApi ? hashHilo_(x.correo.id) : '', fecha: x.correo.fecha,
     categoria: x.decision.category, situacion: x.situacion || 'lista',
   })));
-  anotarPostulaciones_(items.filter((x, i) => situaciones[i][0] === 'aplicada'), ctx);
+  anotarPostulaciones_(items.filter((x, i) => situaciones[i][0] === 'aplicada' && !x.decision.vencido), ctx);
 }
 
 /** De lo sensible la API solo recibe la cantidad, nunca el hilo. */
@@ -349,6 +358,7 @@ function terminarLimpieza_(a, ctx) {
 /** Órdenes del panel: deshacer, correcciones y reglas aprobadas. */
 function sincronizar_(ctx) {
   const s = llamarApi_(ctx.cfg, 'GET', '/v1/sync');
+  enviarCategorias_(ctx.cfg, s.categories_version);
   ctx.reglasApi = s.rules || [];
   (s.retry || []).forEach((h) => { ctx.reintentarHashes[h] = true; });
   if (!ctx.cfg.real) return;
@@ -364,7 +374,7 @@ function sincronizar_(ctx) {
   (s.corrections || []).forEach((c) => {
     const id = porHash[c.thread_hash];
     const hilo = id && GmailApp.getThreadById(id);
-    if (hilo && categoriaPorId(c.category)) corregir_(hilo, c.category, ctx);
+    if (hilo && categoriaActiva(c.category)) corregir_(hilo, c.category, ctx);
     hechos.corrections.push(c.id);
   });
   if (hechos.undone_runs.length || hechos.corrections.length) llamarApi_(ctx.cfg, 'POST', '/v1/sync/ack', hechos);
@@ -373,7 +383,8 @@ function sincronizar_(ctx) {
 function corregir_(hilo, categoria, ctx) {
   const correo = leerHilo_(hilo, ctx.cfg);
   if (!correo) return;
-  if (!categoriaPorId(categoria).archivar && !hilo.isInInbox()) hilo.moveToInbox();
+  const c = categoriaPorId(categoria);
+  if ((!c.archivar || c.dias) && !hilo.isInInbox()) hilo.moveToInbox();
   aplicarDecisiones_([{ hilo: hilo, correo: correo, desdeApi: true, decision: { category: categoria, reason: 'Corregido en el panel', source: 'correccion' } }], ctx);
   ctx.vistos[correo.id] = true;
   aprenderDe_(correo, categoria, ctx);

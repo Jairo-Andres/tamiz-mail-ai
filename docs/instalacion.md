@@ -10,13 +10,44 @@ Repite estos pasos en cada cuenta de Gmail. Se pueden hacer desde una tableta co
 2. Abre **Extensiones > Apps Script**, borra lo que haya en `Código.gs` y pega el contenido de [`dist/Tamiz.js`](../apps-script/dist/Tamiz.js).
 3. En **Configuración del proyecto**, marca **Mostrar el archivo de manifiesto `appsscript.json`** y reemplaza su contenido por [el del repositorio](../apps-script/appsscript.json).
 4. Guarda y recarga la hoja. Aparece el menú **Tamiz**.
-5. Elige **1. Preparar la hoja**. Google pide permisos y avisa de que la aplicación no está verificada, porque el script es tuyo.
+5. Elige **1. Preparar la hoja**. Google pide permisos y avisa de que la aplicación no está verificada, porque el script es tuyo. En una hoja nueva pregunta para qué usas ese correo y pone las categorías de ese perfil.
 6. Escribe tus nombres y apellidos en `MIS_NOMBRES`, en la pestaña Config.
 7. Elige **2. Elegir remitentes protegidos**. Esos remitentes nunca se archivan.
 8. Elige **3. Ejecutar ahora** y revisa la pestaña Simulacion. No se ha movido nada.
-9. Si el resultado es correcto, elige **4. Activar modo real** y después **Activar ejecución cada hora**.
+9. Si el resultado es correcto, elige **4. Activar modo real** y después **Ejecución automática > Activar cada hora**.
 
-**Deshacer la última ejecución** quita las etiquetas y devuelve a la bandeja lo archivado. **Limpiar el correo acumulado** pregunta cuántos correos quieres ordenar (un número o TODO), sigue sola cada 5 minutos y te escribe al terminar. **Detener la limpieza** la corta. **Deshacer toda la última limpieza** revierte todos sus lotes de una vez; si son muchos, sigue sola cada 5 minutos. Una limpieza nueva sí vuelve a ordenar lo que deshiciste.
+El submenú **Limpiar y deshacer** reúne estas opciones. **Deshacer la última ejecución** quita las etiquetas y devuelve a la bandeja lo archivado. **Limpiar el correo acumulado** pregunta cuántos correos quieres ordenar (un número o TODO), sigue sola cada 5 minutos y te escribe al terminar. **Detener la limpieza** la corta. **Deshacer toda la última limpieza** revierte todos sus lotes de una vez; si son muchos, sigue sola cada 5 minutos. Una limpieza nueva sí vuelve a ordenar lo que deshiciste.
+
+### Categorías a tu medida
+
+La pestaña **Categorias** define cómo se ordena esa cuenta. Cambia las celdas y listo: se usan desde la siguiente ejecución.
+
+| Columna | Qué decide |
+| --- | --- |
+| Categoría | El nombre de la etiqueta en Gmail. Si lo cambias en modo real, los correos ya etiquetados pasan al nombre nuevo |
+| Qué correos van aquí | La explicación que lee la IA. Una frase concreta clasifica mejor |
+| Prioridad | Alta sale primero en el resumen y activa las alertas. Si un correo encaja en dos categorías, la IA elige la de prioridad más alta |
+| Archivar | Nunca, al llegar, o después de 3, 7, 15 o 30 días en la bandeja |
+| En el resumen | La lista de correos, solo la cantidad o nada |
+| Recordar si no respondo | El resumen avisa si llevas `DIAS_RECORDAR` días sin contestar |
+| Quién decide | Con **Solo reglas**, la IA no puede elegir esa categoría |
+| Activa | NO la apaga sin perder su historial |
+
+Para añadir una, escribe en la primera fila vacía. **Categorías > Comprobar mis cambios** muestra cómo quedó y avisa si algo no se entiende. **Categorías > Usar un perfil listo** cambia entre Búsqueda de empleo, Personal, Estudio, Trabajo o negocio, y Vacío.
+
+Salud, Seguridad y cuentas, y Por revisar no se pueden apagar ni archivar. Tampoco se archiva por plazo un correo con estrella, de un remitente protegido o que ya respondiste.
+
+### Analizar el correo y recibir sugerencias
+
+1. Elige **Categorías > Analizar mi correo y sugerir categorías** y escribe cuántos correos mirar, hasta 1000. Se toman de distintas fechas del último año. No cambia nada en Gmail.
+2. Abre la pestaña **Sugerencias**. En cada fila puedes cambiar el nombre, la descripción y la prioridad, o elegir **Unir** (con otra categoría) o **Descartar**.
+3. Elige **Categorías > Aplicar las sugerencias** y después **3. Ejecutar ahora**, en simulación, para ver el resultado.
+
+Las categorías nuevas no archivan hasta que tú lo cambies. También propone reglas para los dominios que siempre van a la misma categoría; las que archivarían quedan apagadas.
+
+A la IA solo llegan el dominio, la cantidad y hasta tres asuntos enmascarados por remitente. No se envían cuerpos, direcciones ni remitentes con algún asunto sensible. Las categorías que se te ocurran a ti funcionan también sin la IA, con reglas.
+
+El mismo análisis llena la pestaña **Suscripciones**: quién te escribe más, cuánto lees y el enlace para darte de baja. Tamiz no abre esos enlaces. Úsalos solo si reconoces al remitente.
 
 ### Postulaciones y recordatorios
 
@@ -54,10 +85,24 @@ Las tablas tienen RLS activado y ninguna política: la API pública de Supabase 
    .venv/bin/python scripts/probar_servicio.py https://TU-SERVICIO.onrender.com personal
    ```
 
-5. En cada hoja, elige **Guardar clave de la API** y pega el `secret` de esa cuenta, completo (puede empezar por un guion); el script comprueba que el servicio lo reconoce. En Config cambia `API_URL`, `CUENTA` y `USAR_API`.
+5. En la hoja, cambia `API_URL`, `CUENTA` y `USAR_API` en Config. Después elige **Conectar con el servicio** y pega el `secret` de esa cuenta, completo (puede empezar por un guion); el script comprueba que el servicio lo reconoce.
 6. Borra `.env.render`.
 
 Con Gemini, crea las claves con `python -m app.clave cuenta` y `python -m app.clave panel`, dentro de `api/`. La lista de variables está en [`.env.example`](../.env.example).
+
+### Conectar otro correo
+
+No hace falta tocar Render:
+
+1. En el panel abre **Cuentas**, escribe un nombre y elige **Crear código**. Se muestra una sola vez.
+2. En el otro Gmail, haz los pasos de [Apps Script](#1-apps-script) hasta **1. Preparar la hoja**.
+3. Elige **Conectar con el servicio** y pega el código. Llena solo la dirección, la cuenta y la clave.
+
+La base no guarda esa clave: se calcula con `SESSION_SECRET`. Si cambias `SESSION_SECRET`, crea códigos nuevos. En **Cuentas** también puedes cambiar el código o desconectar un correo.
+
+Cada cuenta tiene sus categorías, sus reglas y sus propios límites diarios de Google. En un correo de trabajo o universidad, el administrador puede bloquear el script, y necesitas permiso para enviar ese contenido a una IA.
+
+### Proveedores por cuenta
 
 `TAMIZ_ACCOUNTS` define qué proveedor usa cada cuenta y en qué orden:
 
@@ -92,6 +137,6 @@ claude mcp add --transport http tamiz https://TU-SERVICIO/mcp/ --header "Authori
 
 Los conectores de la web de claude.ai piden OAuth, que este proyecto no incluye.
 
-## Otras categorías
+## Otras categorías iniciales
 
-Edita [`config/categorias.json`](../config/categorias.json) y ejecuta `python scripts/generar_apps_script.py`. En [`categorias.soporte.json`](../config/categorias.soporte.json) hay un ejemplo para un equipo de soporte.
+Cada cuenta cambia las suyas en su hoja. Para cambiar las que trae el proyecto, edita [`config/categorias.json`](../config/categorias.json) o los perfiles de [`config/perfiles.json`](../config/perfiles.json) y ejecuta `python scripts/generar_apps_script.py`. En [`categorias.soporte.json`](../config/categorias.soporte.json) hay un ejemplo para un equipo de soporte.

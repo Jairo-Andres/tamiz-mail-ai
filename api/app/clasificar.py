@@ -7,8 +7,8 @@ from sqlalchemy import delete, select
 from sqlalchemy.exc import IntegrityError
 from sqlalchemy.orm import Session
 
-from . import busqueda, cola, llm
-from .categorias import NO_SE, REVISAR, categorias
+from . import busqueda, cola, cuentas, llm
+from .categorias import NO_SE, REVISAR, Categoria, activas, categorias, de_cuenta
 from .config import ajustes
 from .db import Decision, LlmCall, McpItem, Pending, Run, Thread, ahora
 from .esquemas import Item, Resultado, RunRef
@@ -71,13 +71,16 @@ def actualizar(s: Session, hilo: Thread, d: Decision, run: Run, item) -> None:
     if d.reviewed_at or not (propia or run.mode == "real") or (d.category, d.source) == (item.category, item.source):
         return
     d.category, d.source, d.reason, d.sentiment = item.category, item.source, item.reason[:160], None
-    d.priority = categorias()[item.category].prioridad
+    d.priority = de_cuenta(s, hilo.account)[item.category].prioridad
     hilo.status = "revision" if item.category == REVISAR else "decidido"
 
 
-def limpiar_simulaciones(s: Session, cuenta: str, run: Run) -> None:
-    """Cada ejecución sustituye a las simulaciones anteriores, igual que en la hoja."""
-    viejas = select(Run.id).where(Run.account == cuenta, Run.mode == "simulacion", Run.id != run.id)
+def limpiar_simulaciones(s: Session, cuenta: str, run: Run | None = None) -> None:
+    """Cada ejecución sustituye a las simulaciones anteriores, igual que en la hoja.
+
+    Sin run las quita todas: al cambiar las categorías hay que volver a decidir.
+    """
+    viejas = select(Run.id).where(Run.account == cuenta, Run.mode == "simulacion", Run.id != (run.id if run else ""))
     sobran = s.execute(select(Decision.id, Decision.thread_id).where(Decision.run_id.in_(viejas), Decision.reviewed_at.is_(None))).all()
     if not sobran:
         return
@@ -89,9 +92,10 @@ def limpiar_simulaciones(s: Session, cuenta: str, run: Run) -> None:
 
 
 def guardar(s: Session, hilo: Thread, run: Run, item, categoria: str, fuente: str, motivo: str,
-            prioridad: str | None = None, sentimiento: str | None = None) -> Decision:
+            sentimiento: str | None = None) -> Decision:
+    """La prioridad es siempre la que la persona dio a la categoría."""
     d = Decision(thread_id=hilo.id, run_id=run.id, last_message_at=item.last_message_at, category=categoria,
-                 priority=prioridad or categorias()[categoria].prioridad, source=fuente, reason=motivo[:160], sentiment=sentimiento)
+                 priority=de_cuenta(s, hilo.account)[categoria].prioridad, source=fuente, reason=motivo[:160], sentiment=sentimiento)
     s.add(d)
     s.execute(delete(Pending).where(Pending.thread_id == hilo.id))
     hilo.status = "revision" if categoria == REVISAR else "decidido"
@@ -105,14 +109,14 @@ def guardar(s: Session, hilo: Thread, run: Run, item, categoria: str, fuente: st
 
 
 def resolver(s: Session, hilo: Thread, run: Run, item, categoria: str, fuente: str, motivo: str,
-             prioridad: str | None = None, sentimiento: str | None = None) -> Decision:
+             sentimiento: str | None = None) -> Decision:
     """Última comprobación antes de aceptar lo que dijo un modelo."""
-    c = categorias().get(categoria)
-    if not c or c.solo_reglas or categoria in (NO_SE, REVISAR):
-        return guardar(s, hilo, run, item, REVISAR, fuente, motivo or "El modelo no está seguro", None, sentimiento)
+    c = de_cuenta(s, hilo.account).get(categoria)
+    if not c or not c.activa or c.solo_reglas or categoria in (NO_SE, REVISAR):
+        return guardar(s, hilo, run, item, REVISAR, fuente, motivo or "El modelo no está seguro", sentimiento)
     if c.archivar and item.active_signal:
-        return guardar(s, hilo, run, item, REVISAR, fuente, "Contradice un indicio de proceso activo", None, sentimiento)
-    return guardar(s, hilo, run, item, categoria, fuente, motivo, prioridad, sentimiento)
+        return guardar(s, hilo, run, item, REVISAR, fuente, "Contradice un indicio de proceso activo", sentimiento)
+    return guardar(s, hilo, run, item, categoria, fuente, motivo, sentimiento)
 
 
 def a_resultado(item_hash: str, d: Decision, en_cache: bool = False) -> Resultado:
@@ -123,7 +127,8 @@ def a_resultado(item_hash: str, d: Decision, en_cache: bool = False) -> Resultad
 def clasificar(s: Session, cuenta: str, ref: RunRef, items: list[Item]) -> list[Resultado]:
     a = ajustes()
     run = obtener_run(s, cuenta, ref)
-    proveedores = a.tamiz_accounts[cuenta].providers
+    proveedores = cuentas.obtener(s, cuenta).providers
+    cats = activas(de_cuenta(s, cuenta))
     salida: dict[str, Resultado] = {}
     faltan: list[tuple[Item, Thread]] = []
     for item in items:
@@ -139,7 +144,7 @@ def clasificar(s: Session, cuenta: str, ref: RunRef, items: list[Item]) -> list[
         texto = item.subject + "\n" + item.snippet
         if SIN_ENMASCARAR.search(texto):
             d = guardar(s, hilo, run, item, REVISAR, "revision", "El enmascarado quedó incompleto")
-        elif llm.parece_inyeccion(texto):
+        elif llm.parece_inyeccion(texto, cats):
             d = guardar(s, hilo, run, item, REVISAR, "revision", "Contiene instrucciones dirigidas a la IA")
         else:
             p = s.scalar(select(Pending).where(Pending.thread_id == hilo.id))
@@ -153,14 +158,15 @@ def clasificar(s: Session, cuenta: str, ref: RunRef, items: list[Item]) -> list[
                 continue
         salida[item.thread_hash] = a_resultado(item.thread_hash, d)
 
-    if a.modelo_local and faltan:
+    # El modelo local solo conoce las categorías iniciales.
+    if a.modelo_local and faltan and cats.keys() <= categorias().keys():
         faltan = _con_modelo_local(s, cuenta, run, faltan, salida)
     if "mcp" in proveedores:
         for item, hilo in faltan:
             salida[item.thread_hash] = _dejar_para_mcp(s, run, item, hilo)
         faltan = []
     for i in range(0, len(faltan), a.llm_batch):
-        _con_llm(s, run, proveedores, faltan[i:i + a.llm_batch], salida)
+        _con_llm(s, run, proveedores, faltan[i:i + a.llm_batch], salida, cats)
     return [salida[i.thread_hash] for i in items]
 
 
@@ -187,28 +193,28 @@ def _con_modelo_local(s, cuenta, run, faltan, salida):
     return resto
 
 
-def _anotar_llamadas(s: Session, run: Run, cantidad: int, llamadas: list[dict]) -> None:
-    s.add_all(LlmCall(account=run.account, items=cantidad, **x) for x in llamadas)
+def anotar_llamadas(s: Session, cuenta: str, cantidad: int, llamadas: list[dict]) -> None:
+    s.add_all(LlmCall(account=cuenta, items=cantidad, **x) for x in llamadas)
     s.commit()
 
 
-def _con_llm(s, run, proveedores, lote, salida):
+def _con_llm(s, run, proveedores, lote, salida, cats: dict[str, Categoria]):
     datos = [{"id": n, "domain": i.domain, "subject": i.subject, "snippet": i.snippet} for n, (i, _) in enumerate(lote, 1)]
     llamadas: list[dict] = []
     try:
-        elecciones = llm.clasificar(proveedores, datos, llamadas)
+        elecciones = llm.clasificar(proveedores, datos, llamadas, cats)
     except llm.ErrorProveedor as e:
-        _anotar_llamadas(s, run, len(lote), llamadas)
+        anotar_llamadas(s, run.account, len(lote), llamadas)
         log.warning("LLM no disponible: %s", e)
         for item, hilo in lote:
             p = cola.programar(s, hilo, str(e))
             salida[item.thread_hash] = Resultado(thread_hash=item.thread_hash, status="pending", retry_at=p.next_attempt_at)
         return
-    _anotar_llamadas(s, run, len(lote), llamadas)
+    anotar_llamadas(s, run.account, len(lote), llamadas)
     for n, (item, hilo) in enumerate(lote, 1):
         e = elecciones.get(n)
         if e:
-            d = resolver(s, hilo, run, item, e.category, "llm", e.reason, e.priority, e.sentiment)
+            d = resolver(s, hilo, run, item, e.category, "llm", e.reason, e.sentiment)
         else:
             d = guardar(s, hilo, run, item, REVISAR, "revision", "La respuesta de la IA no pasó la validación")
         salida[item.thread_hash] = a_resultado(item.thread_hash, d)

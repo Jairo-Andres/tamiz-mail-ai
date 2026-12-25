@@ -4,6 +4,8 @@ from typing import Annotated, Literal
 
 from pydantic import AwareDatetime, BaseModel, ConfigDict, Field
 
+from .categorias import Categoria
+
 Hash = Annotated[str, Field(pattern=r"^[0-9a-f]{16,64}$")]
 RunId = Annotated[str, Field(pattern=r"^[0-9a-fA-F-]{36}$")]
 Dominio = Annotated[str, Field(max_length=253, pattern=r"^[^\s@/<>]*$")]
@@ -91,6 +93,33 @@ class AckIn(Estricto):
     corrections: list[int] = []
 
 
+class CategoriasIn(Estricto):
+    version: str = Field(pattern=r"^[0-9a-f]{8,64}$")
+    categories: list[Categoria] = Field(min_length=1, max_length=40)
+
+
+class Grupo(Estricto):
+    id: int
+    domain: Dominio = ""
+    count: int = Field(ge=1)
+    subjects: list[Annotated[str, Field(max_length=200)]] = Field([], max_length=5)
+
+
+class Propuesta(Estricto):
+    name: str = Field(min_length=1, max_length=60)
+    description: str = Field("", max_length=300)
+    priority: Literal["alta", "media", "baja"] = "media"
+
+
+class SuggestIn(Estricto):
+    stage: Literal["propose", "assign"]
+    groups: list[Grupo] = Field(min_length=1, max_length=50)
+    categories: list[Propuesta] = Field([], max_length=40)
+    draft: list[Propuesta] = Field([], max_length=12)
+    library: list[Propuesta] = Field([], max_length=60)
+    limit: int = Field(8, ge=1, le=12)
+
+
 class LearnIn(Estricto):
     domain: Dominio = ""
     subject: str = Field("", max_length=200)
@@ -123,6 +152,10 @@ class RuleIn(Estricto):
     subject_contains: str = Field("", max_length=120)
     category: str
     active: bool = True
+
+
+class CuentaIn(Estricto):
+    name: str = Field(pattern=r"^[a-z0-9][a-z0-9_-]{0,39}$")
 
 
 class RulePatch(Estricto):

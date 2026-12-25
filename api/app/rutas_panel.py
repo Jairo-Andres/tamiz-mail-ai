@@ -5,16 +5,17 @@ from fastapi import APIRouter, Depends, HTTPException, Query, Request, Response
 from sqlalchemy import func, select
 from sqlalchemy.orm import Session
 
-from . import demo, metricas
-from .categorias import REVISAR, categorias
+from . import cuentas, demo, metricas
+from .categorias import REVISAR, activas, de_cuenta
 from .config import ajustes
-from .db import Action, Correction, Decision, Rule, Run, Thread, ahora, sesion
-from .esquemas import CorrectionIn, LoginIn, RuleIn, RulePatch
+from .db import Account, AccountCategories, Action, Correction, Decision, Rule, Run, Thread, ahora, sesion
+from .esquemas import CorrectionIn, CuentaIn, LoginIn, RuleIn, RulePatch
+from .reglas import proponer_por_correccion
 from .seguridad import COOKIE, DURACION_SESION, Panel, crear_sesion, limite_login, panel, verificar_clave
 
 rutas = APIRouter(prefix="/v1", tags=["Panel"])
 Sesion = Annotated[Session, Depends(sesion)]
-CORRECCIONES_PARA_REGLA = 2
+DESCARTADA = "descartada"
 
 
 @rutas.get("/session")
@@ -46,8 +47,60 @@ def logout(response: Response):
 
 @rutas.get("/categories", dependencies=[Panel])
 def lista_categorias(s: Sesion):
-    cuentas = set(ajustes().tamiz_accounts) | set(s.scalars(select(Run.account).distinct()))
-    return {"categories": list(categorias().values()), "accounts": sorted(cuentas)}
+    """by_account: las de cada cuenta. categories: todas juntas, para ver varias cuentas a la vez."""
+    todas = sorted(cuentas.nombres(s) | set(s.scalars(select(Run.account).distinct())))
+    por_cuenta = {c: de_cuenta(s, c) for c in todas}
+    juntas: dict = {}
+    for cats in por_cuenta.values():
+        for k, c in cats.items():
+            if k not in juntas or (c.activa and not juntas[k].activa):
+                juntas[k] = c
+    return {"categories": list((juntas or de_cuenta(s, "")).values()), "accounts": todas,
+            "by_account": {c: list(cats.values()) for c, cats in por_cuenta.items()}}
+
+
+@rutas.get("/accounts", dependencies=[Panel])
+def lista_cuentas(s: Sesion):
+    ultima = dict(s.execute(select(Run.account, func.max(Run.finished_at)).group_by(Run.account)).all())
+    fijas = set(ajustes().tamiz_accounts)
+    filas = {f.name: f for f in s.scalars(select(Account).order_by(Account.name))}
+    propias = dict(s.execute(select(AccountCategories.account, AccountCategories.updated_at)).all())
+    return {"can_connect": bool(ajustes().session_secret) and not ajustes().demo, "accounts": [{
+        "name": n, "managed": n in filas and n not in fijas, "active": n in fijas or n not in filas or filas[n].active,
+        "last_run": ultima.get(n), "categories_updated": propias.get(n)} for n in sorted(fijas | set(filas) | set(ultima))]}
+
+
+@rutas.post("/accounts", dependencies=[Panel], status_code=201)
+def conectar_cuenta(datos: CuentaIn, s: Sesion):
+    """Conecta otra cuenta sin tocar las variables del servicio. La clave se muestra una sola vez."""
+    if ajustes().demo:
+        raise HTTPException(403, "La demo no conecta cuentas reales")
+    if not ajustes().session_secret:
+        raise HTTPException(409, "Falta SESSION_SECRET en el servicio")
+    fila = s.get(Account, datos.name)
+    if datos.name in ajustes().tamiz_accounts or (fila and fila.active):
+        raise HTTPException(409, "Ya existe una cuenta con ese nombre")
+    return {"name": datos.name, "secret": cuentas.conectar(s, datos.name)}
+
+
+def _del_panel(s: Session, nombre: str) -> Account:
+    fila = s.get(Account, nombre)
+    if not fila or nombre in ajustes().tamiz_accounts:
+        raise HTTPException(404, "Esa cuenta no se conectó desde el panel")
+    return fila
+
+
+@rutas.post("/accounts/{name}/key", dependencies=[Panel])
+def cambiar_clave(name: str, s: Sesion):
+    _del_panel(s, name)
+    return {"name": name, "secret": cuentas.conectar(s, name)}
+
+
+@rutas.delete("/accounts/{name}", dependencies=[Panel], status_code=204)
+def desconectar(name: str, s: Sesion):
+    """La cuenta deja de poder enviar datos. Su historial se conserva."""
+    _del_panel(s, name).active = False
+    s.commit()
 
 
 @rutas.get("/metrics", dependencies=[Panel])
@@ -81,35 +134,18 @@ def corregir(datos: CorrectionIn, s: Sesion):
     d = s.get(Decision, datos.decision_id)
     if not d:
         raise HTTPException(404, "No existe esa decisión")
-    if datos.category not in categorias() or datos.category == REVISAR:
+    cats = activas(de_cuenta(s, d.thread.account))
+    if datos.category not in cats or datos.category == REVISAR:
         raise HTTPException(422, "Elige una categoría válida")
     previa = d.category
     s.add(Correction(decision_id=d.id, previous=previa, correct=datos.category))
     d.reviewed_at = ahora()
     if previa != datos.category:
-        d.category, d.priority = datos.category, categorias()[datos.category].prioridad
+        d.category, d.priority = datos.category, cats[datos.category].prioridad
         d.thread.status = "decidido"
     s.commit()
-    propuesta = _proponer_regla(s, d) if previa != datos.category else None
+    propuesta = proponer_por_correccion(s, d) if previa != datos.category else None
     return {"ok": True, "proposed_rule": propuesta.id if propuesta else None}
-
-
-def _proponer_regla(s: Session, d: Decision) -> Rule | None:
-    """Dos correcciones iguales del mismo dominio proponen una regla, que espera aprobación."""
-    t = d.thread
-    if not t.domain:
-        return None
-    iguales = s.scalar(select(func.count(func.distinct(Decision.thread_id))).select_from(Correction)
-                       .join(Decision, Decision.id == Correction.decision_id).join(Thread)
-                       .where(Thread.account == t.account, Thread.domain == t.domain,
-                              Correction.correct == d.category, Correction.previous != Correction.correct))
-    existe = s.scalar(select(Rule).where(Rule.account == t.account, Rule.domain == t.domain, Rule.category == d.category).limit(1))
-    if iguales < CORRECCIONES_PARA_REGLA or existe:
-        return None
-    r = Rule(account=t.account, domain=t.domain, category=d.category, active=False, origin="propuesta")
-    s.add(r)
-    s.commit()
-    return r
 
 
 def _otras_categorias(s: Session, r: Rule) -> list[str]:
@@ -128,20 +164,23 @@ def _regla(s: Session, r: Rule) -> dict:
 def _comprobar_regla(s: Session, r: Rule) -> None:
     if not r.domain and not r.subject_contains.strip():
         raise HTTPException(422, "La regla necesita un dominio o una palabra del asunto")
-    if r.active and categorias()[r.category].archivar and not r.subject_contains.strip() and _otras_categorias(s, r):
+    c = de_cuenta(s, r.account).get(r.category)
+    if r.active and not (c and c.activa):
+        raise HTTPException(422, "Esa categoría ya no está activa en la cuenta")
+    if r.active and c.archivar and not r.subject_contains.strip() and _otras_categorias(s, r):
         raise HTTPException(422, "Ese dominio envía correos de varias categorías: añade una palabra del asunto")
 
 
 @rutas.get("/rules", dependencies=[Panel])
 def reglas(s: Sesion, account: str | None = None):
-    q = select(Rule).order_by(Rule.active, Rule.id.desc())
+    q = select(Rule).where(Rule.origin != DESCARTADA).order_by(Rule.active, Rule.id.desc())
     return {"rules": [_regla(s, r) for r in s.scalars(q.where(Rule.account == account) if account else q)]}
 
 
 @rutas.post("/rules", dependencies=[Panel], status_code=201)
 def crear_regla(datos: RuleIn, s: Sesion):
-    if datos.category not in categorias():
-        raise HTTPException(422, "Categoría desconocida")
+    if datos.category not in activas(de_cuenta(s, datos.account)):
+        raise HTTPException(422, "Esa categoría no existe en la cuenta")
     r = Rule(account=datos.account, domain=datos.domain.lower().strip(), subject_contains=datos.subject_contains.strip(),
              category=datos.category, active=datos.active, origin="manual")
     _comprobar_regla(s, r)
@@ -168,9 +207,11 @@ def cambiar_regla(rule_id: int, datos: RulePatch, s: Sesion):
 @rutas.delete("/rules/{rule_id}", dependencies=[Panel], status_code=204)
 def quitar_regla(rule_id: int, s: Sesion):
     r = s.get(Rule, rule_id)
-    if r:
+    if r and r.origin in ("propuesta", "ia"):
+        r.active, r.origin = False, DESCARTADA  # Así no se vuelve a proponer.
+    elif r:
         s.delete(r)
-        s.commit()
+    s.commit()
 
 
 @rutas.get("/runs", dependencies=[Panel])

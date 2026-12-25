@@ -1,4 +1,8 @@
+import base64
+import json
+
 import pytest
+from conftest import CLAVE
 from playwright.sync_api import expect
 
 
@@ -106,3 +110,42 @@ def test_salir_cierra_la_sesion(pagina, servicio, ruta):
     pagina.get_by_role("button", name="Salir").click()
     expect(pagina.get_by_role("button", name="Entrar a la demo")).to_be_visible()
     assert pagina.request.get(servicio + ruta).status == 401
+
+
+def test_cuentas_en_la_demo(pagina):
+    ir(pagina, "Cuentas")
+    expect(pagina.locator("main li")).to_have_count(2)
+    expect(pagina.get_by_text("La demo no conecta correos reales")).to_be_visible()
+    pagina.locator("main li").first.get_by_text("categorías activas").click()
+    expect(pagina.get_by_role("row", name="Alertas de empleo")).to_contain_text("media")
+    sin_desborde(pagina)
+
+
+@pytest.mark.parametrize("ancho", [1280, 390])
+def test_conectar_otro_correo(servicio_real, navegador, ancho):
+    ctx = navegador.new_context(viewport={"width": ancho, "height": 800}, locale="es-CO")
+    p = ctx.new_page()
+    p.set_default_timeout(8000)
+    p.goto(servicio_real)
+    p.get_by_label("Contraseña").fill(CLAVE)
+    p.get_by_role("button", name="Entrar").click()
+    ir(p, "Cuentas")
+    nombre = f"correo-{ancho}"
+    p.get_by_label("Conectar otro correo").fill(nombre)
+    p.get_by_role("button", name="Crear código").click()
+    codigo = p.get_by_label("Código", exact=True).input_value()
+    datos = json.loads(base64.b64decode(codigo.removeprefix("tamiz1.")))
+    assert datos["url"] == servicio_real and datos["account"] == nombre and len(datos["secret"]) > 60
+    sin_desborde(p)
+    p.get_by_role("button", name="Ya lo pegué").click()
+    expect(p.get_by_label("Código", exact=True)).to_have_count(0)
+    fila = p.locator("main li").filter(has=p.get_by_role("heading", name=nombre))
+    expect(fila).to_contain_text("Todavía no ha enviado nada")
+    fila.get_by_role("button", name="Cambiar o desconectar").click()
+    sin_desborde(p)
+    fila.get_by_role("button", name="Solo desconectar").click()
+    expect(fila).to_contain_text("Desconectada")
+    p.get_by_label("Conectar otro correo").fill("personal")
+    p.get_by_role("button", name="Crear código").click()
+    expect(p.get_by_role("alert")).to_contain_text("Ya existe")
+    ctx.close()

@@ -232,11 +232,11 @@ test('una clave rechazada no se guarda y conserva la anterior', () => {
   const e = crearEntorno([], opciones);
   [['USAR_API', 'SI'], ['CUENTA', 'personal'], ['API_URL', 'https://api.example']].forEach((x) => e.configurar(...x));
   e.props.API_CLAVE = CLAVE;
-  e.g.guardarClaveApi();
+  e.g.conectarServicio();
   assert.equal(e.props.API_CLAVE, CLAVE);
   assert.match(e.avisos.at(-1), /No se guardó/);
   codigo = 200;
-  e.g.guardarClaveApi();
+  e.g.conectarServicio();
   assert.equal(e.props.API_CLAVE, 'x'.repeat(40));
   assert.match(e.avisos.at(-1), /comprobada/);
 });
@@ -253,9 +253,9 @@ test('preparar la hoja crea las pestañas con su diseño y no pisa las que ya ex
   const e = crearEntorno([]);
   e.g.prepararHoja();
   assert.deepEqual(e.quejas, []);
-  assert.deepEqual(Object.keys(e.libro), ['Config', 'Protegidos', 'Reglas', 'Postulaciones', 'Simulacion', 'Registro', 'Estado', 'Ejecuciones']);
+  assert.deepEqual(Object.keys(e.libro), ['Config', 'Protegidos', 'Categorias', 'Reglas', 'Sugerencias', 'Suscripciones', 'Postulaciones', 'Simulacion', 'Registro', 'Estado', 'Ejecuciones']);
   Object.values(e.libro).forEach((h) => assert.equal(h.getMaxColumns(), h._d[0].length));
-  assert.equal(e.libro.Simulacion._hoja.reglas.length, 2);
+  assert.equal(e.libro.Simulacion._hoja.reglas.length, 5, 'cuatro categorías de prioridad alta y Por revisar');
   const opciones = (celda) => (e.libro.Config._estilos[celda].setDataValidation || [{}])[0].requireValueInList;
   assert.deepEqual([...opciones('2,2,1,1')[0]], ['simulacion', 'real']);
   e.libro.Config._hoja.color = 'mío';

@@ -9,8 +9,12 @@ import time
 from collections import defaultdict, deque
 
 from fastapi import Depends, HTTPException, Request
+from sqlalchemy.orm import Session
+from starlette.concurrency import run_in_threadpool
 
-from .config import ajustes
+from . import cuentas
+from .config import Cuenta, ajustes
+from .db import motor
 
 VENTANA = 300
 MAX_CUERPO = 256 * 1024
@@ -95,12 +99,17 @@ def firmar(secreto: str, ts: str, metodo: str, ruta: str, cuerpo: bytes) -> str:
     return hmac.new(secreto.encode(), "\n".join([ts, metodo, ruta, ""]).encode() + cuerpo, hashlib.sha256).hexdigest()
 
 
+def _cuenta(nombre: str) -> Cuenta | None:
+    with Session(motor()) as s:
+        return cuentas.obtener(s, nombre)
+
+
 async def cuenta_firmada(request: Request) -> str:
     """Devuelve la cuenta si la firma es válida y reciente."""
     nombre = request.headers.get("x-tamiz-account", "")
     ts = request.headers.get("x-tamiz-timestamp", "")
     firma = request.headers.get("x-tamiz-signature", "")
-    cuenta = ajustes().tamiz_accounts.get(nombre)
+    cuenta = await run_in_threadpool(_cuenta, nombre[:60])
     ruta = request.url.path + (f"?{request.url.query}" if request.url.query else "")
     # Se calcula también con cuentas inexistentes para no delatar cuáles hay.
     esperada = firmar(cuenta.secret if cuenta else _secreto_temporal, ts, request.method, ruta, await request.body())

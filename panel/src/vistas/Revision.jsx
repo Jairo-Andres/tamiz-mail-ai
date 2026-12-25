@@ -17,20 +17,21 @@ function CorreoDemo({ referencia, cerrar }) {
   );
 }
 
-export default function Revision({ cuenta, categorias, demo, alSalir }) {
+export default function Revision({ cuenta, categorias, porCuenta, demo, alSalir }) {
   const [vista, setVista] = useState('dudosos');
   const { datos, error, recargar } = useDatos('/review' + conCuenta(cuenta, { scope: vista }), alSalir);
   const [elegidas, setElegidas] = useState({});
   const [ocupado, setOcupado] = useState(null);
   const [aviso, setAviso] = useState({});
   const [abierto, setAbierto] = useState(null);
-  const nombre = (id) => categorias.find((c) => c.id === id)?.nombre || id;
+  const de = (x) => porCuenta[x.account] || categorias;
+  const nombre = (id, x) => de(x).find((c) => c.id === id)?.nombre || id;
 
   async function guardar(x, categoria) {
     setOcupado(x.decision_id);
     try {
       const r = await api('/corrections', 'POST', { decision_id: x.decision_id, category: categoria });
-      const texto = categoria === x.category ? `Confirmado como ${nombre(categoria)}.` : `Corregido a ${nombre(categoria)}. Gmail se actualiza en la próxima ejecución.`;
+      const texto = categoria === x.category ? `Confirmado como ${nombre(categoria, x)}.` : `Corregido a ${nombre(categoria, x)}. Gmail se actualiza en la próxima ejecución.`;
       setAviso({ tipo: 'bien', texto: texto + (r.proposed_rule ? ' Hay una regla nueva por aprobar.' : '') });
       recargar();
     } catch (e) {
@@ -53,7 +54,7 @@ export default function Revision({ cuenta, categorias, demo, alSalir }) {
       {datos && !datos.items.length && <Vacio titulo="No queda nada por revisar">Cuando el sistema dude de un correo, aparecerá aquí.</Vacio>}
       <ul className="space-y-3">
         {datos?.items.map((x) => {
-          const sugerida = x.category === 'por_revisar' ? '' : x.category;
+          const sugerida = x.category === 'por_revisar' || de(x).find((c) => c.id === x.category)?.activa === false ? '' : x.category;
           const elegida = elegidas[x.decision_id] ?? sugerida;
           return (
             <li key={x.decision_id} className="hoja grid gap-4 p-4 sm:p-5 lg:grid-cols-[1fr_auto] lg:items-center">
@@ -61,7 +62,7 @@ export default function Revision({ cuenta, categorias, demo, alSalir }) {
                 <p className="font-semibold break-words">{x.domain || 'Remitente sin dominio'}</p>
                 <p className="mt-0.5">{x.reason}</p>
                 <p className="mt-1 text-sm text-suave">
-                  {vista === 'archivados' && <>{nombre(x.category)} · </>}{ORIGEN[x.source] || x.source} · {x.account} · {fecha(x.last_message_at)}
+                  {vista === 'archivados' && <>{nombre(x.category, x)} · </>}{ORIGEN[x.source] || x.source} · {x.account} · {fecha(x.last_message_at)}
                 </p>
               </div>
               <div className="flex flex-wrap items-center gap-2">
@@ -71,7 +72,7 @@ export default function Revision({ cuenta, categorias, demo, alSalir }) {
                 <select className="campo w-auto max-w-full" aria-label={`Categoría de ${x.domain}`} value={elegida}
                   onChange={(e) => setElegidas({ ...elegidas, [x.decision_id]: e.target.value })}>
                   <option value="" disabled>Elige categoría</option>
-                  {categorias.filter((c) => c.id !== 'por_revisar').map((c) => <option key={c.id} value={c.id}>{c.nombre}</option>)}
+                  {de(x).filter((c) => c.id !== 'por_revisar' && c.activa !== false).map((c) => <option key={c.id} value={c.id}>{c.nombre}</option>)}
                 </select>
                 <button className="boton-fuerte" disabled={!elegida || ocupado === x.decision_id} onClick={() => guardar(x, elegida)}>
                   {elegida && elegida === sugerida ? 'Confirmar' : 'Corregir'}

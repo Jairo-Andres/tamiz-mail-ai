@@ -37,12 +37,13 @@ function planear_(hilo, correo, decision, cfg) {
   return {
     poner: actuales.includes(objetivo) ? '' : objetivo,
     quitar: actuales.filter((n) => n.startsWith(PREFIJO) && n !== objetivo && categorizaTamiz_(n)),
-    archivar: hilo.isInInbox() && debeArchivar(decision.category, correo, cfg.protegidos),
+    archivar: hilo.isInInbox() && debeArchivar(decision.category, correo, cfg.protegidos) && (!categoriaPorId(decision.category).dias || !!decision.vencido),
   };
 }
 
 function categorizaTamiz_(nombreEtiqueta) {
-  return CATEGORIAS.some((c) => PREFIJO + c.nombre === nombreEtiqueta);
+  const n = nombreEtiqueta.slice(PREFIJO.length);
+  return CATEGORIAS.some((c) => c.nombre === n) || !!etiquetasUsadas_()[n];
 }
 
 function aplicar_(hilo, plan, cache) {
@@ -71,8 +72,8 @@ function deshacerFilas_(quiere, limite) {
     try {
       const hilo = GmailApp.getThreadById(f[2]);
       if (hilo) {
-        if (f[10]) hilo.removeLabel(etiqueta_(String(f[10]).slice(PREFIJO.length), cache));
-        lista_(f[11]).forEach((n) => hilo.addLabel(etiqueta_(n.slice(PREFIJO.length), cache)));
+        if (f[10]) hilo.removeLabel(etiqueta_(nombreActual_(String(f[10]).slice(PREFIJO.length)), cache));
+        lista_(f[11]).forEach((n) => hilo.addLabel(etiqueta_(nombreActual_(n.slice(PREFIJO.length)), cache)));
         if (f[12] === 'SI') hilo.moveToInbox();
       }
       hoja_('Registro').getRange(i + 2, 14, 1, 1).setValues([['deshecha']]);

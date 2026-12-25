@@ -6,7 +6,7 @@ from zoneinfo import ZoneInfo
 from sqlalchemy import func, select
 from sqlalchemy.orm import Session
 
-from .categorias import REVISAR, categorias
+from .categorias import REVISAR, de_cuenta
 from .config import ajustes
 from .db import Action, Correction, Decision, Funnel, LlmCall, Run, Thread, ahora
 
@@ -63,13 +63,13 @@ def calcular(s: Session, cuenta: str | None, dias: int) -> dict:
     primera = select(func.min(Correction.id).label("a"), func.max(Correction.id).label("b"), Correction.decision_id).group_by(Correction.decision_id).subquery()
     c1, c2 = Correction.__table__.alias("c1"), Correction.__table__.alias("c2")
     revisadas = s.execute(
-        select(c1.c.previous, c2.c.correct, Decision.id).select_from(primera)
+        select(c1.c.previous, c2.c.correct, Decision.id, Thread.account).select_from(primera)
         .join(c1, c1.c.id == primera.c.a).join(c2, c2.c.id == primera.c.b)
         .join(Decision, Decision.id == primera.c.decision_id).join(Thread).where(*filtro)).all()
     archivadas = set(s.scalars(select(Action.decision_id).where(Action.type == "archive", Action.applied.is_(True))))
-    cats = categorias()
     precision, importantes = {}, 0
-    for previa, correcta, dec in revisadas:
+    for previa, correcta, dec, de in revisadas:
+        cats = de_cuenta(s, de)
         if previa != REVISAR:
             p = precision.setdefault(previa, {"reviewed": 0, "correct": 0})
             p["reviewed"] += 1

@@ -1,13 +1,15 @@
 import { useCallback, useEffect, useState } from 'react';
 import { api } from './api';
 import { Aviso, Cargando } from './comun';
+import Cuentas from './vistas/Cuentas';
 import Ejecuciones from './vistas/Ejecuciones';
 import Probador from './vistas/Probador';
 import Reglas from './vistas/Reglas';
 import Resumen from './vistas/Resumen';
 import Revision from './vistas/Revision';
 
-const VISTAS = { resumen: ['Resumen', Resumen], revision: ['Revisión', Revision], reglas: ['Reglas', Reglas], ejecuciones: ['Ejecuciones', Ejecuciones], probador: ['Probador', Probador] };
+const VISTAS = { resumen: ['Resumen', Resumen], revision: ['Revisión', Revision], reglas: ['Reglas', Reglas], ejecuciones: ['Ejecuciones', Ejecuciones], cuentas: ['Cuentas', Cuentas], probador: ['Probador', Probador] };
+const SIN_CUENTA = ['cuentas', 'probador']; // No dependen de la cuenta elegida.
 const vistaActual = () => (VISTAS[location.hash.slice(1)] ? location.hash.slice(1) : 'resumen');
 
 function Marca() {
@@ -62,7 +64,8 @@ function Panel({ demo, alSalir }) {
     addEventListener('hashchange', cambiar);
     return () => removeEventListener('hashchange', cambiar);
   }, []);
-  useEffect(() => { api('/categories').then(setConf).catch((e) => setError(e.message)); }, []);
+  const cargar = useCallback(() => { api('/categories').then(setConf).catch((e) => setError(e.message)); }, []);
+  useEffect(cargar, [cargar]);
   const Vista = VISTAS[vista][1];
 
   return (
@@ -83,7 +86,7 @@ function Panel({ demo, alSalir }) {
         </div>
       </header>
       <main className="mx-auto max-w-6xl px-4 py-6 sm:px-6 sm:py-8">
-        {vista !== 'probador' && conf && (
+        {!SIN_CUENTA.includes(vista) && conf && (
           <div className="mb-6 flex flex-wrap gap-3">
             <label className="flex items-center gap-2 text-sm text-suave">Cuenta
               <select className="campo w-auto" value={cuenta} onChange={(e) => setCuenta(e.target.value)}>
@@ -97,7 +100,7 @@ function Panel({ demo, alSalir }) {
         )}
         {demo && vista !== 'probador' && <p className="mb-6 text-sm text-suave">Demo con correos y cifras inventados.</p>}
         <Aviso>{error}</Aviso>
-        {conf ? <Vista key={`${vista}-${version}-${cuenta}`} cuenta={cuenta} cuentas={conf.accounts} dias={dias} categorias={conf.categories} demo={demo} alSalir={alSalir} ir={(v) => { location.hash = v; }} /> : !error && <Cargando />}
+        {conf ? <Vista key={`${vista}-${version}-${cuenta}`} cuenta={cuenta} cuentas={conf.accounts} dias={dias} categorias={conf.by_account[cuenta] || conf.categories} porCuenta={conf.by_account} actualizar={cargar} demo={demo} alSalir={alSalir} ir={(v) => { location.hash = v; }} /> : !error && <Cargando />}
       </main>
     </>
   );

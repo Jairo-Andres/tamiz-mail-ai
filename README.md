@@ -12,7 +12,14 @@ Ordena tu Gmail con reglas e IA sin sacar de Google los correos sensibles. Etiqu
 
 ## Qué problema resuelve
 
-En una búsqueda de empleo, la respuesta de una reclutadora llega entre alertas, promociones y recibos. Tamiz separa lo que pide una acción del ruido y archiva solo lo que se puede archivar sin riesgo.
+Tamiz empezó con una búsqueda de empleo, donde la respuesta de una reclutadora llega entre alertas, promociones y recibos. Separa lo que pide una acción del ruido y archiva solo lo que se puede archivar sin riesgo.
+
+Sirve también para un correo personal, de estudio o de trabajo: cada cuenta tiene sus categorías.
+
+- **A tu medida:** en una pestaña de tu hoja decides el nombre, la prioridad, cuándo se archiva y qué sale en el resumen.
+- **Sugerencias:** analiza cientos de correos y propone categorías y reglas. Las revisas antes de aplicarlas y ninguna archiva por su cuenta.
+- **Suscripciones:** muestra quién te escribe más, cuánto lees y el enlace para darte de baja.
+- **Varios correos:** se conectan desde el panel con un código.
 
 Además lleva la cuenta de tu búsqueda en una pestaña de tu hoja:
 
@@ -22,7 +29,7 @@ Además lleva la cuenta de tu búsqueda en una pestaña de tu hoja:
 
 ## Por qué no bastan los filtros de Gmail
 
-Un filtro actúa sobre condiciones fijas. LinkedIn envía desde el mismo dominio alertas de empleo, felicitaciones y mensajes de reclutadores: archivar por dominio pierde los últimos. Tamiz usa reglas para lo evidente, interpreta el contenido del resto y propone reglas nuevas a partir de tus correcciones.
+Un filtro actúa sobre condiciones fijas. LinkedIn envía desde el mismo dominio alertas de empleo, felicitaciones y mensajes de reclutadores: archivar por dominio pierde los últimos. Tamiz usa reglas para lo evidente, interpreta el contenido del resto y propone reglas nuevas a partir de tus correcciones y de lo que la IA decide siempre igual.
 
 ## Cómo funciona
 
@@ -51,6 +58,8 @@ flowchart TD
 - Del resto se envían el dominio, el asunto y un fragmento, con nombres, correos, teléfonos, enlaces, direcciones y números ocultos.
 - La base no guarda asuntos ni cuerpos. Guarda la categoría, el dominio, un motivo breve y el identificador del hilo.
 - Cada petición lleva una firma HMAC que vence a los 5 minutos, y una escritura repetida se rechaza. Ese registro vive en memoria: vale para una sola instancia, como la de Render.
+- Para sugerir categorías se envían el dominio, la cantidad y hasta tres asuntos enmascarados por remitente. No se guardan.
+- La base no guarda la clave de las cuentas que conectas desde el panel.
 - Las empresas, los cargos y las fechas de tus postulaciones se quedan en tu hoja. La API solo recibe cuántas hay en cada estado.
 - Ante una duda, un error o una categoría inválida, el correo se queda en la bandeja.
 - El código no contiene ninguna llamada para borrar correos, y una prueba lo comprueba.
@@ -121,6 +130,7 @@ GitHub Actions repite las de la API en SQLite y en PostgreSQL con pgvector.
 | `panel/` | React, Vite y Tailwind |
 | `infra/aws/` | Lambda, SQS, CloudWatch y alerta de presupuesto |
 | `n8n/` | Flujo de alertas para importar |
+| `config/` | Categorías iniciales y perfiles |
 | `docs/` | [Diseño y fases](docs/diseno.md), [instalación](docs/instalacion.md) y [AWS](docs/aws.md) |
 
 ## Licencia

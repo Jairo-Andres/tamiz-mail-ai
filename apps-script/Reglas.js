@@ -74,7 +74,8 @@ function detectarSensible(correo) {
   for (const s of SENSIBLES) {
     if (s.dominios.some((d) => coincideDominio(dominio, d)) ||
         (s.remitente && s.remitente.test(remitente)) || s.texto.test(texto)) {
-      return { category: s.categoria, reason: s.motivo, source: 'sensible' };
+      // Lo sensible no sale de Google aunque su categoría esté desactivada.
+      return { category: categoriaActiva(s.categoria) ? s.categoria : 'por_revisar', reason: s.motivo, source: 'sensible' };
     }
   }
   return null;
@@ -150,18 +151,20 @@ function clasificarPorReglas(correo, extras) {
     if (!r.domain && !r.subject_contains) continue;
     if (r.domain && !coincideDominio(dominio, normalizar(r.domain))) continue;
     if (r.subject_contains && !asunto.includes(normalizar(r.subject_contains))) continue;
-    const c = categoriaPorId(r.category);
+    const c = categoriaActiva(r.category);
     if (!c) continue;
     if (c.archivar && pideAtencion) return null;
     return { category: r.category, reason: 'Regla propia', source: 'regla', rule: String(r.id || '') };
   }
   for (const r of REGLAS) {
+    const c = categoriaActiva(r.categoria);
+    if (!c) continue; // Esta cuenta no usa esa categoría: decide la IA con las que sí tiene.
     if (r.dominios && !r.dominios.some((d) => coincideDominio(dominio, d))) continue;
     if (r.remitentes && !r.remitentes.includes(direccionDe(correo.de))) continue;
     if (r.excepto && r.excepto.some((d) => coincideDominio(dominio, d))) continue;
     if (r.asunto && !r.asunto.test(asunto)) continue;
     if (r.sinPublicidad && PUBLICIDAD.test(texto)) continue;
-    if (categoriaPorId(r.categoria).archivar && pideAtencion) return null;
+    if (c.archivar && pideAtencion) return null;
     return { category: r.categoria, reason: r.motivo, source: 'regla', rule: r.id };
   }
   return null;
@@ -199,9 +202,14 @@ function categoriaPorId(id) {
   return CATEGORIAS.find((c) => c.id === id) || null;
 }
 
+function categoriaActiva(id) {
+  const c = categoriaPorId(id);
+  return c && c.activa !== false ? c : null;
+}
+
 /** Decide si se archiva. Ante cualquier duda, el correo se queda (RNF05). */
 function debeArchivar(categoria, correo, listaProtegidos) {
-  const c = categoriaPorId(categoria);
+  const c = categoriaActiva(categoria);
   return !!c && c.archivar === true && !correo.respondido && !correo.estrella &&
     !estaProtegido(correo.de, listaProtegidos);
 }

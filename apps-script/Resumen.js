@@ -28,20 +28,24 @@ function armarResumen_(registro, ejecuciones, cfg, desde, extra) {
   const activas = postulaciones.filter((f) => ['En proceso', 'Prueba', 'Entrevista', 'Oferta'].includes(f[P.estado])).length;
   const espera = postulaciones.filter((f) => f[P.estado] === 'Sin respuesta').length;
   const filas = registro.filter((f) => new Date(f[0]).getTime() >= desde && f[13] === 'aplicada');
-  const importantes = filas.filter((f) => f[9] === 'alta');
-  const alertas = filas.filter((f) => f[6] === 'alertas_empleo');
-  const encajan = alertas.filter((f) => alertaEncaja(f[5], cfg.intereses, cfg.excluir));
-  const revisar = filas.filter((f) => f[6] === 'por_revisar');
+  const importantes = filas.filter((f) => (categoriaPorId(f[6]) || {}).prioridad === 'alta');
+  // Lo que se archiva por cumplir su plazo ya salió en un resumen anterior.
+  const deCategoria = (id) => filas.filter((f) => f[6] === id && !/^Cumplió \d+ días/.test(f[8]));
+  const encajan = deCategoria('alertas_empleo').filter((f) => alertaEncaja(f[5], cfg.intereses, cfg.excluir));
+  const enOrden = porPrioridad_(CATEGORIAS.filter((c) => c.activa !== false && c.id !== 'por_revisar')).concat(categoriaPorId('por_revisar'));
+  const conLista = enOrden.filter((c) => c.resumen === 'lista');
+  const conCantidad = enOrden.filter((c) => c.resumen === 'cantidad').map((c) => [c.nombre, deCategoria(c.id).length]).filter((x) => x[1]);
   const fallas = ejecuciones.filter((f) => new Date(f[1]).getTime() >= desde && Number(f[6]) > 0);
-  const bloque = (titulo, xs) => (xs.length ? '<h3>' + titulo + ' (' + xs.length + ')</h3><ul>' + xs.slice(0, 20).map((f) =>
+  const bloque = (titulo, xs) => (xs.length ? '<h3>' + escaparHtml_(titulo) + ' (' + xs.length + ')</h3><ul>' + xs.slice(0, 20).map((f) =>
     '<li><a href="' + enlace_(f[2]) + '">' + escaparHtml_(f[5] || '(sin asunto)') + '</a> · ' + escaparHtml_(f[4]) + '</li>').join('') + '</ul>' : '');
   const errores = fallas.length ? '<h3>Errores</h3><ul>' + fallas.map((f) => '<li>' + escaparHtml_(f[7]) + '</li>').join('') + '</ul>' : '<p>Sin errores.</p>';
   return {
     hay: filas.length > 0 || fallas.length > 0 || porResponder.length > 0 || !!agenda,
-    asunto: 'Tamiz: ' + importantes.length + ' importantes y ' + encajan.length + ' alertas que encajan' + (porResponder.length ? ', ' + porResponder.length + ' sin responder' : ''),
+    asunto: 'Tamiz: ' + importantes.length + ' importantes' + (categoriaActiva('alertas_empleo') ? ' y ' + encajan.length + ' alertas que encajan' : '') + (porResponder.length ? ', ' + porResponder.length + ' sin responder' : ''),
     html: agenda + (porResponder.length ? '<h3>Esperan tu respuesta (' + porResponder.length + ')</h3><ul>' + porResponder.map((x) =>
       '<li><a href="' + enlace_(x.id) + '">' + escaparHtml_(x.asunto || '(sin asunto)') + '</a> · ' + escaparHtml_(x.de) + ' · hace ' + x.dias + ' días</li>').join('') + '</ul>' : '') +
-      bloque('Importantes', importantes) + bloque('Alertas de empleo que encajan', encajan) + bloque('Por revisar', revisar) +
+      conLista.map((c) => (c.id === 'alertas_empleo' ? bloque(c.nombre + ' que encajan', encajan) : bloque(c.nombre, deCategoria(c.id)))).join('') +
+      (conCantidad.length ? '<p>Además: ' + conCantidad.map((x) => escaparHtml_(x[0]) + ', ' + x[1]).join(' · ') + '.</p>' : '') +
       '<p>' + filas.length + ' correos ordenados, ' + filas.filter((f) => f[12] === 'SI').length + ' archivados.</p>' +
       (postulaciones.length ? '<p>Postulaciones: ' + postulaciones.length + ' en total, ' + activas + ' en proceso y ' + espera + ' sin respuesta.</p>' : '') + errores,
   };

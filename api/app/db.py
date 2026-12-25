@@ -160,6 +160,24 @@ class Funnel(Base):
     updated_at: Mapped[datetime] = mapped_column(default=ahora)
 
 
+class AccountCategories(Base):
+    """Las categorías de una cuenta, tal como están en su hoja."""
+    __tablename__ = "account_categories"
+    account: Mapped[str] = mapped_column(String(60), primary_key=True)
+    version: Mapped[str] = mapped_column(String(64))
+    data: Mapped[list] = mapped_column(JSON)
+    updated_at: Mapped[datetime] = mapped_column(default=ahora)
+
+
+class Account(Base):
+    """Cuenta conectada desde el panel. Aquí no está su clave (ver cuentas.py)."""
+    __tablename__ = "accounts"
+    name: Mapped[str] = mapped_column(String(60), primary_key=True)
+    salt: Mapped[str] = mapped_column(String(64))
+    active: Mapped[bool] = mapped_column(Boolean, default=True)
+    created_at: Mapped[datetime] = mapped_column(default=ahora)
+
+
 class McpItem(Base):
     """Solo si se activa el conector MCP: fragmento ya enmascarado, con vencimiento."""
     __tablename__ = "mcp_items"

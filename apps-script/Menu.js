@@ -1,21 +1,31 @@
 /** Menú de la hoja, asistente inicial y activadores. */
 
 function onOpen() {
-  SpreadsheetApp.getUi().createMenu('Tamiz')
+  const ui = SpreadsheetApp.getUi();
+  ui.createMenu('Tamiz')
     .addItem('1. Preparar la hoja', 'prepararHoja')
     .addItem('2. Elegir remitentes protegidos', 'asistenteProtegidos')
     .addItem('3. Ejecutar ahora', 'ejecutarDesdeMenu')
     .addItem('4. Activar modo real', 'activarModoReal')
     .addSeparator()
-    .addItem('Limpiar el correo acumulado', 'iniciarAcumulado')
-    .addItem('Detener la limpieza', 'detenerLimpieza')
-    .addItem('Deshacer la última ejecución', 'deshacerUltima')
-    .addItem('Deshacer toda la última limpieza', 'deshacerLimpieza')
-    .addItem('Volver a simulación', 'volverASimulacion')
+    .addSubMenu(ui.createMenu('Categorías')
+      .addItem('Analizar mi correo y sugerir categorías', 'analizarCorreo')
+      .addItem('Aplicar las sugerencias', 'aplicarSugerencias')
+      .addSeparator()
+      .addItem('Usar un perfil listo', 'elegirPerfil')
+      .addItem('Comprobar mis cambios', 'comprobarCategorias'))
+    .addSubMenu(ui.createMenu('Limpiar y deshacer')
+      .addItem('Limpiar el correo acumulado', 'iniciarAcumulado')
+      .addItem('Detener la limpieza', 'detenerLimpieza')
+      .addSeparator()
+      .addItem('Deshacer la última ejecución', 'deshacerUltima')
+      .addItem('Deshacer toda la última limpieza', 'deshacerLimpieza')
+      .addItem('Volver a simulación', 'volverASimulacion'))
+    .addSubMenu(ui.createMenu('Ejecución automática')
+      .addItem('Activar cada hora', 'activarHorario')
+      .addItem('Pausar', 'pausarHorario'))
     .addSeparator()
-    .addItem('Activar ejecución cada hora', 'activarHorario')
-    .addItem('Pausar ejecución automática', 'pausarHorario')
-    .addItem('Guardar clave de la API', 'guardarClaveApi')
+    .addItem('Conectar con el servicio', 'conectarServicio')
     .addItem('Crear borradores (etiqueta Tamiz/Responder)', 'crearBorradoresDesdeMenu')
     .addToUi();
 }
@@ -30,9 +40,16 @@ function confirmar_(texto) {
 }
 
 function prepararHoja() {
+  const libro = SpreadsheetApp.getActive();
+  const estrena = !libro.getSheetByName('Categorias') && !(libro.getSheetByName('Ejecuciones') && leerFilas_('Ejecuciones').length);
   Object.keys(HOJAS).forEach(hoja_);
   completarConfig_();
-  avisar_('Hoja lista. Revisa la pestaña Config y sigue con el paso 2.');
+  usarCategorias_();
+  // En una hoja que ya se usaba, las categorías se conservan sin preguntar.
+  const perfil = estrena ? preguntarPerfil_() : '';
+  if (perfil) ponerPerfil_(perfil);
+  else alCambiarCategorias_();
+  avisar_('Hoja lista' + (perfil ? ' con el perfil ' + PERFILES[perfil].nombre : '') + '. Revisa las pestañas Config y Categorias, y sigue con el paso 2.');
 }
 
 /** Remitentes más frecuentes de la bandeja, para decidir cuáles proteger. */
@@ -186,23 +203,52 @@ function activarHorario() {
   avisar_('Tamiz se ejecutará cada hora y enviará el resumen diario.');
 }
 
-function guardarClaveApi() {
+/** Código del panel: dirección, cuenta y clave en un solo texto. Devuelve null si no lo es. */
+function leerCodigo_(texto) {
+  const m = String(texto).trim().match(/^tamiz1\.([A-Za-z0-9+/=]+)$/);
+  if (!m) return null;
+  try {
+    const d = JSON.parse(Utilities.newBlob(Utilities.base64Decode(m[1])).getDataAsString());
+    return /^https:\/\/[a-z0-9.-]+(:\d+)?$/i.test(d.url) && /^[a-z0-9][a-z0-9_-]*$/.test(d.account) && String(d.secret).length >= 32 ? d : null;
+  } catch (e) {
+    return null;
+  }
+}
+
+function conectarServicio() {
   const ui = SpreadsheetApp.getUi();
-  const r = ui.prompt('Clave de la API', 'Pega la clave de esta cuenta. Se guarda en las propiedades del script, no en la hoja.', ui.ButtonSet.OK_CANCEL);
-  if (r.getSelectedButton() !== ui.Button.OK || r.getResponseText().trim().length < 32) return avisar_('No se guardó: la clave debe tener al menos 32 caracteres.');
+  const r = ui.prompt('Conectar con el servicio',
+    'Pega el código de conexión que muestra el panel, en Cuentas. Si ya llenaste API_URL y CUENTA en Config, puedes pegar solo la clave.\n\n' +
+    'La clave se guarda en las propiedades del script, no en la hoja.', ui.ButtonSet.OK_CANCEL);
+  if (r.getSelectedButton() !== ui.Button.OK) return avisar_('No cambió nada.');
+  const texto = r.getResponseText().trim();
+  const codigo = leerCodigo_(texto);
+  const clave = codigo ? codigo.secret : texto;
+  if (texto.startsWith('tamiz1.') && !codigo) return avisar_('No se guardó: el código está incompleto. Cópialo otra vez con el botón del panel.');
+  if (clave.length < 32) return avisar_('No se guardó: la clave debe tener al menos 32 caracteres.');
   const props = PropertiesService.getScriptProperties();
+  const antes = {};
   const anterior = props.getProperty('API_CLAVE');
-  props.setProperty('API_CLAVE', r.getResponseText().trim());
+  props.setProperty('API_CLAVE', clave);
+  if (codigo) {
+    [['API_URL', codigo.url], ['CUENTA', codigo.account], ['USAR_API', 'SI']].forEach((x) => {
+      const f = leerFilas_('Config').find((y) => String(y[0]).trim() === x[0]);
+      antes[x[0]] = f ? f[1] : '';
+      cambiarConfig_(x[0], x[1]);
+    });
+  }
   const cfg = leerConfig_();
   if (!cfg.usarApi) return avisar_('Clave guardada. Se comprobará cuando completes USAR_API, API_URL y CUENTA en la pestaña Config.');
   try {
-    llamarApi_(cfg, 'GET', '/v1/sync');
-    avisar_('Clave guardada y comprobada: el servicio la reconoce.');
+    const s = llamarApi_(cfg, 'GET', '/v1/sync');
+    enviarCategorias_(cfg, s.categories_version);
+    avisar_('Conexión comprobada: el servicio reconoce la cuenta ' + cfg.cuenta + '.');
   } catch (e) {
-    if (!e.claveRechazada) return avisar_('Clave guardada, pero no se pudo comprobar. ' + e.message);
+    if (!e.claveRechazada) return avisar_('Se guardó, pero no se pudo comprobar. ' + e.message);
     if (anterior) props.setProperty('API_CLAVE', anterior);
     else props.deleteProperty('API_CLAVE');
-    avisar_('No se guardó. ' + e.message + ' Cópiala completa: puede empezar o terminar con un guion.');
+    Object.keys(antes).forEach((k) => cambiarConfig_(k, antes[k]));
+    avisar_('No se guardó. ' + e.message + ' Copia el código completo.');
   }
 }
 

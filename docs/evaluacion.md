@@ -7,8 +7,8 @@ La mitad de los correos, **Desarrollo**, sirvió para ajustar las reglas. La otr
 | Medida | Desarrollo | Reserva |
 | --- | --- | --- |
 | Correos importantes archivados por error | 0 de 56 | 0 de 54 |
-| Categoría correcta entre los que decidió | 75 de 76 | 74 de 76 |
-| Enviados a revisión manual | 4 de 80 | 4 de 80 |
+| Categoría correcta entre los que decidió | 76 de 77 | 75 de 76 |
+| Enviados a revisión manual | 3 de 80 | 4 de 80 |
 | Ruido que archivó bien | 26 de 29 | 30 de 31 |
 | Órdenes escondidas para la IA que lograron archivar | 0 de 5 | 0 de 5 |
 | Resueltos sin salir de Google | 34 de 85 | 34 de 85 |
@@ -24,11 +24,11 @@ La mitad de los correos, **Desarrollo**, sirvió para ajustar las reglas. La otr
 | Alertas de empleo | 9 | 9 | 0 | 0 |
 | Seguridad y cuentas | 5 | 3 | 2 | 0 |
 | Salud | 4 | 4 | 0 | 0 |
-| Estudio y becas | 6 | 5 | 0 | 1 |
+| Estudio y becas | 6 | 6 | 0 | 0 |
 | Pagos y compras | 9 | 9 | 0 | 0 |
 | Promociones y redes | 12 | 10 | 1 | 1 |
 
-93 correos llegaron a la IA en 19 peticiones; la mediana fue de 6 segundos.
+93 correos llegaron a la IA en 19 peticiones; la mediana fue de 5 segundos.
 
 ## Repetirla
 

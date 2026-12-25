@@ -1,3 +1,4 @@
+import json
 import os
 import subprocess
 import sys
@@ -12,12 +13,13 @@ RAIZ = Path(__file__).resolve().parent.parent
 PUERTO = int(os.environ.get("E2E_PUERTO", "8123"))
 
 
-@pytest.fixture(scope="session")
-def servicio(tmp_path_factory):
-    base = tmp_path_factory.mktemp("bd") / "demo.db"
-    entorno = os.environ | {"DEMO": "1", "DATABASE_URL": f"sqlite:///{base}"}
-    p = subprocess.Popen([sys.executable, "-m", "uvicorn", "app.main:app", "--port", str(PUERTO)], cwd=RAIZ / "api", env=entorno)
-    url = f"http://localhost:{PUERTO}"
+CLAVE = "una-clave-de-prueba"
+
+
+def levantar(puerto, base, **extra):
+    entorno = os.environ | {"DATABASE_URL": f"sqlite:///{base}"} | extra
+    p = subprocess.Popen([sys.executable, "-m", "uvicorn", "app.main:app", "--port", str(puerto)], cwd=RAIZ / "api", env=entorno)
+    url = f"http://localhost:{puerto}"
     for _ in range(60):
         try:
             urllib.request.urlopen(url + "/health", timeout=1)
@@ -27,6 +29,20 @@ def servicio(tmp_path_factory):
     yield url
     p.terminate()
     p.wait(10)
+
+
+@pytest.fixture(scope="session")
+def servicio(tmp_path_factory):
+    yield from levantar(PUERTO, tmp_path_factory.mktemp("bd") / "demo.db", DEMO="1")
+
+
+@pytest.fixture(scope="session")
+def servicio_real(tmp_path_factory):
+    """Con contraseña y sin datos, como el servicio propio."""
+    sys.path.insert(0, str(RAIZ / "api"))
+    from app.seguridad import crear_hash
+    yield from levantar(PUERTO + 1, tmp_path_factory.mktemp("bd") / "real.db", DEMO="0", PANEL_PASSWORD_HASH=crear_hash(CLAVE), SESSION_SECRET="s" * 40,
+                        TAMIZ_ACCOUNTS=json.dumps({"personal": {"secret": "x" * 40, "providers": ["claude"]}}))
 
 
 @pytest.fixture(scope="session")

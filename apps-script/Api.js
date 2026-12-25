@@ -6,7 +6,7 @@ function hex_(bytes) {
 
 function claveApi_() {
   const k = PropertiesService.getScriptProperties().getProperty('API_CLAVE');
-  if (!k) throw new Error('Falta la clave de la API. Usa el menú Tamiz > Guardar clave de la API.');
+  if (!k) throw new Error('Falta la clave de la API. Usa el menú Tamiz > Conectar con el servicio.');
   return k;
 }
 
@@ -19,11 +19,13 @@ function hashHilo_(id) {
   return hmac_('hilo:' + id, claveApi_()).slice(0, 40);
 }
 
-function llamarApi_(cfg, metodo, ruta, datos) {
+/** limite: hora a partir de la cual ya no se reintenta. */
+function llamarApi_(cfg, metodo, ruta, datos, limite) {
   const cuerpo = datos === undefined ? '' : JSON.stringify(datos);
   let ultimo = '';
   // Render tarda cerca de un minuto en despertar: por eso hay reintentos.
   for (let intento = 0; intento < 3; intento++) {
+    if (intento && limite && Date.now() + intento * 15000 > limite) break;
     if (intento) Utilities.sleep(intento * 15000);
     const ts = String(Math.floor(Date.now() / 1000));
     let r;

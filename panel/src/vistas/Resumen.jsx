@@ -66,7 +66,7 @@ export default function Resumen({ cuenta, dias, categorias, alSalir, ir }) {
     { id: 'ia', nombre: 'IA', valor: (s.llm || 0) + (s.modelo || 0), color: 's2', nota: 'Con el texto enmascarado' },
     { id: 'revision', nombre: 'Detenidos', valor: s.revision || 0, color: 's4', nota: 'No pasaron un control' },
   ];
-  const filas = categorias.filter((c) => !c.solo_reglas).map((c) => ({ id: c.id, nombre: c.nombre, valor: m.by_category[c.id] || 0, nota: c.descripcion }))
+  const filas = categorias.filter((c) => !c.solo_reglas && (c.activa !== false || m.by_category[c.id])).map((c) => ({ id: c.id, nombre: c.nombre, valor: m.by_category[c.id] || 0, nota: c.descripcion }))
     .sort((a, b) => b.valor - a.valor);
   const bien = m.important_archived === 0;
 

@@ -341,6 +341,18 @@ Cada tecnología entra a la hoja de vida solo cuando ya se usó. AWS se menciona
 - **IA:** el panel muestra llamadas, fallos y tiempos. Se reconocen más órdenes escondidas en los correos.
 - **Firma:** una escritura repetida se rechaza.
 
+## Categorías por cuenta y varios correos
+
+Añadido después de la tercera simulación real, el 24 de diciembre de 2026.
+
+- La hoja manda: la pestaña Categorias define nombre, prioridad, archivado, resumen y recordatorio. El script envía a la API solo lo que necesita, y solo cuando cambia.
+- Ninguna configuración quita los controles: la hoja los repone y la API rechaza una lista que los rompa.
+- La prioridad que elige la persona sustituye a la que antes decidía la IA en cada correo.
+- El análisis propone por grupos de remitentes, corrige la lista con cada grupo y después reparte los remitentes para medir cuántos encajan. Descarta las categorías con menos de 3 correos. La idea viene de [TnT-LLM](https://arxiv.org/abs/2403.12173) y [TopicGPT](https://arxiv.org/abs/2311.01449).
+- Las categorías conocidas que una cuenta no usa se ofrecen a la IA por su nombre, para conservar sus reglas y el seguimiento de postulaciones.
+- La clave de una cuenta conectada desde el panel es un HMAC de su nombre y un valor al azar con `SESSION_SECRET`. En la base solo está el valor al azar.
+- Cinco correos de un dominio con la misma decisión de la IA, y ninguna distinta, proponen una regla. Si la descartas, no vuelve a aparecer.
+
 ## Siguientes mejoras posibles
 
 - Guardar menos: borrar del Registro y de la base lo que tenga más de un año.

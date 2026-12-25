@@ -8,11 +8,23 @@ from pathlib import Path
 
 RAIZ = Path(__file__).parent.parent
 AS = RAIZ / "apps-script"
-ORDEN = ["Categorias", "Reglas", "Enmascarado", "Hoja", "Formato", "Gmail", "Api", "Postulaciones", "Principal", "Resumen", "Extensiones", "Menu"]
+ORDEN = ["Categorias", "Reglas", "Enmascarado", "Hoja", "Opciones", "Formato", "Gmail", "Api", "Postulaciones", "Principal", "Resumen", "Analisis",
+         "Extensiones", "Menu"]
 
 categorias = json.loads((RAIZ / "config" / "categorias.json").read_text("utf-8"))["categorias"]
-texto = ("/** Archivo generado desde config/categorias.json. No lo edites a mano. */\n"
-         "const CATEGORIAS = " + json.dumps(categorias, ensure_ascii=False, indent=2) + ";\n")
+perfiles = json.loads((RAIZ / "config" / "perfiles.json").read_text("utf-8"))
+
+
+def js(x) -> str:
+    return json.dumps(x, ensure_ascii=False, indent=2)
+
+
+texto = ("/** Archivo generado desde config/. No lo edites a mano. */\n"
+         f"const CATEGORIAS_BASE = {js(categorias)};\n"
+         f"const CATEGORIAS_EXTRA = {js(perfiles['extra'])};\n"
+         f"const PERFILES = {js(perfiles['perfiles'])};\n"
+         "// Las de esta cuenta. leerConfig_() las cambia por las de la pestaña Categorias.\n"
+         "let CATEGORIAS = CATEGORIAS_BASE;\n")
 partes = [texto if n == "Categorias" else (AS / f"{n}.js").read_text("utf-8") for n in ORDEN]
 unido = "/** Tamiz Mail AI: todos los archivos en uno, para pegar en el editor. Generado. */\n\n" + "\n".join(partes)
 

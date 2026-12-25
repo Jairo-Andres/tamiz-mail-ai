@@ -256,7 +256,7 @@ function contarPostulaciones_() {
   return cuenta;
 }
 
-/** Procesos cuyo último mensaje no es tuyo, siguen en la bandeja y ya pasaron unos días. */
+/** Correos de las categorías con recordatorio cuyo último mensaje no es tuyo, siguen en la bandeja y ya pasaron unos días. */
 function sinResponder_(registro, cfg, ahora) {
   const dia = 24 * 60 * 60 * 1000;
   const yo = String(Session.getEffectiveUser().getEmail()).toLowerCase();
@@ -264,7 +264,7 @@ function sinResponder_(registro, cfg, ahora) {
   const salida = [];
   for (let i = registro.length - 1; i >= 0 && salida.length < 10 && Object.keys(vistos).length < 40; i--) {
     const f = registro[i];
-    if (f[6] !== 'proceso_activo' || f[13] !== 'aplicada' || vistos[f[2]]) continue;
+    if (!(categoriaActiva(f[6]) || {}).recordar || f[13] !== 'aplicada' || vistos[f[2]]) continue;
     vistos[f[2]] = true;
     if (/no-?_?reply|no-?responder|donotreply|notificaciones?@|notifications?@/.test(direccionDe(f[4]))) continue;
     const hilo = GmailApp.getThreadById(f[2]);
