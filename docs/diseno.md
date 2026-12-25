@@ -353,6 +353,15 @@ Añadido después de la tercera simulación real, el 24 de diciembre de 2026.
 - La clave de una cuenta conectada desde el panel es un HMAC de su nombre y un valor al azar con `SESSION_SECRET`. En la base solo está el valor al azar.
 - Cinco correos de un dominio con la misma decisión de la IA, y ninguna distinta, proponen una regla. Si la descartas, no vuelve a aparecer.
 
+## Privacidad: detección y enmascarado ampliados
+
+Añadido el 24 de diciembre de 2026, al medir con correos escritos por otro autor.
+
+- La prueba anterior era optimista: la había escrito quien escribió las reglas. Con correos inventados por Claude Sonnet sin ver las reglas, más de la mitad de los de salud o seguridad habría llegado a la IA.
+- Las listas amplias de salud y seguridad solo cuentan si el correo no trata de empleo ni es un curso, un boletín o una promoción. Así, una vacante en una clínica no cae en Salud.
+- Ninguna lista reconoce todo lo íntimo que escribe una persona. Por eso los mensajes desde correos gratuitos se quedan en Google, salvo que traten de un empleo.
+- Ante la duda se prefiere marcar de más: un correo sensible se queda en la bandeja y no se archiva.
+
 ## Siguientes mejoras posibles
 
 - Guardar menos: borrar del Registro y de la base lo que tenga más de un año.

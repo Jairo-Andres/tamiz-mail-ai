@@ -55,6 +55,7 @@ flowchart TD
 ## Cómo se protegen los datos
 
 - Los correos de seguridad, bancos y salud se detectan en Google. La API solo conoce cuántos fueron.
+- Los mensajes de personas con Gmail, Hotmail y similares tampoco salen, salvo que hablen de un empleo. Se cambia con `ENVIAR_PERSONALES`.
 - Del resto se envían el dominio, el asunto y un fragmento, con nombres, correos, teléfonos, enlaces, direcciones y números ocultos.
 - La base no guarda asuntos ni cuerpos. Guarda la categoría, el dominio, un motivo breve y el identificador del hilo.
 - Cada petición lleva una firma HMAC que vence a los 5 minutos, y una escritura repetida se rechaza. Ese registro vive en memoria: vale para una sola instancia, como la de Render.
@@ -66,7 +67,8 @@ flowchart TD
 
 **Lo que debes saber antes de usarlo:**
 
-- El enmascarado no es perfecto con nombres poco comunes. Escribe los tuyos en `MIS_NOMBRES`.
+- Ni la detección ni el enmascarado son perfectos. En la [prueba de privacidad](docs/evaluacion.md#privacidad), 5 de 30 correos de salud o seguridad llegaron a la IA, con 5 de 50 datos sin ocultar. Escribe tus nombres en `MIS_NOMBRES`.
+- Un mensaje íntimo enviado desde un correo de empresa puede llegar a la IA si no usa palabras de salud.
 - La empresa y el cargo no siempre se leen bien: en la reserva acertó 30 de 35 empresas y 26 de 35 cargos. Puedes corregirlos en la hoja.
 - Google puede usar lo que envías al [nivel gratuito de Gemini](https://ai.google.dev/gemini-api/terms) para mejorar sus productos y pide no enviar datos personales. Para correo real conviene el nivel de pago.
 - El conector MCP es opcional y es la única función que guarda texto: el fragmento enmascarado, durante 24 horas como máximo.
@@ -78,7 +80,14 @@ flowchart TD
 | Reserva: 85 correos | Antes | Ahora |
 | --- | --- | --- |
 | Correos importantes archivados por una regla | 6 de 54 | 0 de 54 |
-| Datos personales sin ocultar, en todos los correos | 11 de 32 | 4 de 32 |
+| Datos personales sin ocultar, en todos los correos | 11 de 32 | 1 de 32 |
+
+La privacidad se mide aparte, con correos inventados por Claude Sonnet sin ver las reglas:
+
+| Reserva de privacidad: 65 correos | Antes | Ahora |
+| --- | --- | --- |
+| Correos de salud o seguridad que llegan a la IA | 17 de 30 | 5 de 30 |
+| Datos personales sin ocultar en lo que llega a la IA | 19 de 76 | 5 de 50 |
 
 La [evaluación completa](docs/evaluacion.md) incluye la IA, el detalle por categoría y los fallos que quedan. Estas otras medidas usan los [50 correos de prueba](datos/correos_prueba.json) con los que se escribieron las primeras reglas:
 

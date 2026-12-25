@@ -4,8 +4,6 @@
  * direcciones se quedan en Google.
  */
 
-const CORREO_PERSONAL = ['gmail.com', 'googlemail.com', 'hotmail.com', 'outlook.com', 'outlook.es', 'live.com', 'yahoo.com', 'yahoo.es',
-  'icloud.com', 'proton.me', 'protonmail.com'];
 const VENTANAS = [[0, 30], [30, 90], [90, 180], [180, 365]]; // Días hacia atrás: así no manda solo la última semana.
 const MAX_MUESTRA = 1000;
 const MAX_GRUPOS = 105;
@@ -90,6 +88,8 @@ function agrupar_(correos, cfg) {
     if (detectarSensible(correo)) { g.sensibles++; return; }
     const regla = clasificarPorReglas(correo, cfg.reglas);
     if (regla) g.regla[regla.category] = (g.regla[regla.category] || 0) + 1;
+    // De una persona no salen ni los asuntos: su grupo se cuenta aquí.
+    if (!cfg.enviarPersonales && mensajePersonal(correo)) { g.personas = (g.personas || 0) + 1; return; }
     if (g.asuntos.length >= 3) return;
     const envio = prepararParaApi(correo, cfg.misNombres);
     const asunto = envio.subject.slice(0, 120);
@@ -100,7 +100,13 @@ function agrupar_(correos, cfg) {
 
 function sugerir_(todos, cfg, ctx) {
   // Los grupos con algo sensible no salen: ni su dominio.
-  const visibles = todos.filter((g) => !g.sensibles && g.asuntos.length).sort((a, b) => b.n - a.n);
+  const visibles = todos.filter((g) => !g.sensibles && (g.asuntos.length || g.personas)).sort((a, b) => b.n - a.n);
+  const personas = CATEGORIAS_EXTRA.find((c) => c.id === 'personas');
+  const suya = categoriaActiva('personas') || personas;
+  visibles.forEach((g) => { if (!g.asuntos.length) g.va = suya.nombre; });
+  // Si esta cuenta no tiene Personas y le escriben, se sugiere sin preguntar a la IA.
+  const propias = !categoriaActiva('personas') && visibles.some((g) => g.va === suya.nombre) ?
+    [{ name: personas.nombre, description: personas.descripcion, priority: personas.prioridad }] : [];
   // Lo que las reglas ya resuelven siempre igual tampoco: se cuenta aquí.
   visibles.forEach((g) => {
     const r = Object.keys(g.regla);
@@ -108,7 +114,7 @@ function sugerir_(todos, cfg, ctx) {
   });
   const grupos = visibles.filter((g) => !g.va).slice(0, MAX_GRUPOS);
   const activas = CATEGORIAS.filter((c) => c.activa !== false && c.id !== 'por_revisar');
-  if (!grupos.length) return escribirSugerencias_(visibles, [], activas);
+  if (!grupos.length) return escribirSugerencias_(visibles, propias, activas);
   const lotes = [];
   for (let i = 0; i < grupos.length; i += GRUPOS_POR_PETICION) {
     lotes.push(grupos.slice(i, i + GRUPOS_POR_PETICION).map((g, j) => ({ id: i + j, domain: g.dominio, count: g.n, subjects: g.asuntos })));
@@ -129,7 +135,8 @@ function sugerir_(todos, cfg, ctx) {
     progreso_('Comprobando a cuántos correos sirven: parte ' + (i + 1) + ' de ' + lotes.length + '…');
     (pedir({ stage: 'assign', groups: lote, categories: opciones }).assignments || []).forEach((a) => { if (grupos[a.id]) grupos[a.id].va = a.name; });
   });
-  return escribirSugerencias_(visibles.filter((g) => g.va || grupos.includes(g)), nuevas, activas);
+  const otras = nuevas.filter((c) => !propias.some((p) => normalizar(p.name) === normalizar(c.name)));
+  return escribirSugerencias_(visibles.filter((g) => g.va || grupos.includes(g)), propias.concat(otras), activas);
 }
 
 /** Dominios que siempre van a la misma categoría: pueden ser una regla y ahorrar la IA. */

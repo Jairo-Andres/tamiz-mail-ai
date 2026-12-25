@@ -29,6 +29,7 @@ const CONFIG_INICIAL = [
   ['USAR_API', 'NO', 'SI para consultar la API lo que las reglas no resuelven'],
   ['API_URL', '', 'Por ejemplo https://tu-servicio.onrender.com'],
   ['CUENTA', '', 'Nombre de esta cuenta en la API'],
+  ['ENVIAR_PERSONALES', 'NO', 'NO: los mensajes de personas con Gmail, Hotmail y similares no van a la IA, salvo que hablen de empleo'],
   ['ENVIAR_ENLACE', 'SI', 'SI para que el panel pueda abrir el hilo en Gmail'],
   ['ADJUNTOS_PDF', 'NO', 'SI para leer con OCR de Google el texto de los PDF'],
 ];
@@ -123,6 +124,7 @@ function leerConfig_() {
     usarApi: si('USAR_API') && !!v.API_URL && !!v.CUENTA,
     apiUrl: v.API_URL.replace(/\/+$/, ''),
     cuenta: v.CUENTA,
+    enviarPersonales: si('ENVIAR_PERSONALES'),
     enviarEnlace: si('ENVIAR_ENLACE'),
     pdf: si('ADJUNTOS_PDF'),
     protegidos: leerFilas_('Protegidos').map((f) => String(f[0])).filter(String),

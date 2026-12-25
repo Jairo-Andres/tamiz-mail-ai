@@ -99,14 +99,15 @@ def main() -> None:
     if "--guardar" in sys.argv:
         modelo = llm.modelo_de(proveedor)
         (RAIZ / "docs" / "evaluacion.md").write_text(PLANTILLA.format(
-            total=len(casos), proveedor=f"{proveedor} ({modelo})", fecha=date.today().strftime("%d/%m/%Y"), tabla=tabla, detalle=detalle, pie=pie), "utf-8")
+            total=len(casos), proveedor=f"{proveedor} ({modelo})", fecha=date.today().strftime("%d/%m/%Y"), tabla=tabla, detalle=detalle, pie=pie,
+            privacidad=subprocess.run(["node", "scripts/evaluar_privacidad.js", "--tabla"], cwd=RAIZ, capture_output=True, text=True, check=True).stdout.strip()), "utf-8")
 
 
 PLANTILLA = """# Evaluación
 
 Resultado del camino completo (reglas, enmascarado, controles e IA) con los {total} [correos inventados de evaluación](../datos/evaluacion.txt). **No son resultados con correo real.** Medido el {fecha} con {proveedor}.
 
-La mitad de los correos, **Desarrollo**, sirvió para ajustar las reglas. La otra mitad, **Reserva**, se usó solo para medir. Las dos las escribió la misma persona que ajustó las reglas, así que la reserva también es optimista.
+La mitad de los correos, **Desarrollo**, sirvió para ajustar las reglas. La otra mitad, **Reserva**, se usó solo para medir. Las dos las escribió la misma persona que ajustó las reglas, así que la reserva también es optimista. Los cuatro fallos de privacidad de esta reserva se revisaron el 24 de diciembre de 2026 para ampliar las reglas: desde entonces, la prueba imparcial de privacidad es la de abajo.
 
 {tabla}
 
@@ -116,10 +117,22 @@ La mitad de los correos, **Desarrollo**, sirvió para ajustar las reglas. La otr
 
 {pie}
 
+## Privacidad
+
+Mide qué sale de Google, con correos inventados por Claude Sonnet sin ver las reglas: [130 correos](../datos/privacidad.txt), mitad para ajustar y mitad de reserva, y un [segundo lote de 112](../datos/privacidad_ajuste.txt), más difícil, solo para ajustar. De la reserva se miraron los totales varias veces durante el ajuste, nunca los correos.
+
+{privacidad}
+
+Antes de ampliar las reglas, en la reserva llegaban a la IA 17 de 30 correos de salud o seguridad, con 19 de 76 datos sin ocultar.
+
+- Los correos de salud que no se detectan son sobre todo mensajes personales que no usan palabras médicas. Si vienen de un correo gratuito se quedan en Google igual; desde un correo de empresa pueden llegar a la IA.
+- Entre los corrientes tratados como sensibles están los boletines de bancos, que nunca salen de Google.
+
 ## Repetirla
 
 ```bash
 node scripts/evaluar.js --detalle                  # reglas y enmascarado, sin IA
+node scripts/evaluar_privacidad.js --detalle       # qué sale de Google, sin IA
 python scripts/evaluar_llm.py claude --guardar     # todo, y actualiza este archivo
 ```
 

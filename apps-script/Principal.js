@@ -129,7 +129,8 @@ function revision_(motivo) {
 
 function decidirSinIa_(correo, ctx) {
   return detectarSensible({ de: correo.de, dominio: correo.dominio, asunto: correo.asunto, texto: correo.todo }) ||
-    clasificarPorReglas(correo, ctx.cfg.reglas.concat(ctx.reglasApi));
+    clasificarPorReglas(correo, ctx.cfg.reglas.concat(ctx.reglasApi)) ||
+    (ctx.cfg.usarApi && !ctx.cfg.enviarPersonales ? decidirPersonal(correo) : null);
 }
 
 function consultarApi_(lote, ctx) {

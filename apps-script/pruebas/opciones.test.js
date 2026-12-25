@@ -214,11 +214,11 @@ test('analizar no cambia el correo, no envía cuerpos ni direcciones y propone c
   assert.equal(e.foto(), antes);
   assert.match(e.avisos.at(-1), /21 correos analizados/);
   const enviado = e.s.pedidos.filter((p) => p.ruta === '/v1/suggest').map((p) => p.crudo).join();
-  for (const no of ['CUERPO', '@', 'famisanar', 'Marta', 'jobalerts', 'médica']) assert.ok(!enviado.includes(no), no);
+  for (const no of ['CUERPO', '@', 'famisanar', 'Marta', 'jobalerts', 'médica', 'gmail', 'paseo']) assert.ok(!enviado.includes(no), no);
   const filas = e.filas('Sugerencias').filter((f) => f[0] === 'Agregar');
-  assert.deepEqual(filas.map((f) => [f[1], f[4], f[6], f[8]]), [['Viajes', 'Nunca', 10, 'sol.example, mar.example']], 'la de un solo correo se descarta');
+  assert.deepEqual(filas.map((f) => [f[1], f[4], f[6], f[8]]), [['Viajes', 'Nunca', 10, 'sol.example, mar.example'], ['Personas', 'Nunca', 3, '']], 'Personas sale sin preguntar a la IA; la de un solo correo se descarta');
   assert.equal(e.filas('Sugerencias').find((f) => f[1] === 'Alertas de empleo')[6], 5, 'cuenta lo que ya resuelven las reglas');
-  assert.match(e.avisos.at(-1), /encaja el 79 %/);
+  assert.match(e.avisos.at(-1), /encaja el 95 %/);
   const bajas = e.filas('Suscripciones');
   assert.deepEqual(bajas.map((f) => f[1]).sort(), ['jobalerts-noreply@linkedin.com', 'reservas@sol.example']);
   assert.equal(bajas.find((f) => f[1] === 'reservas@sol.example')[6], 'https://sol.example/baja?u=1');
@@ -274,6 +274,7 @@ test('cada opción del menú existe', () => {
 test('para una categoría que ya existe solo propone reglas, y nunca si archiva', () => {
   const e = analizar((ruta, d) => (ruta !== '/v1/suggest' ? null : { codigo: 200, datos: d.stage === 'propose' ? { categories: [] } :
     { assignments: d.groups.map((g) => ({ id: g.id, name: g.domain === 'mar.example' ? 'Promociones y redes' : 'Estudio y becas' })) } }));
+  e.configurar('ENVIAR_PERSONALES', 'SI');
   e.g.analizarCorreo();
   assert.match(e.avisos.at(-1), /no sugiero ninguna nueva/);
   const f = Object.fromEntries(e.filas('Sugerencias').map((x) => [x[1], x]));
@@ -289,6 +290,7 @@ test('aprobar una categoría conocida la enciende sin archivar y con su identifi
   const e = analizar((ruta, d) => (ruta !== '/v1/suggest' ? null : { codigo: 200, datos: d.stage === 'propose' ?
     { categories: [{ name: 'Promociones y redes', description: 'x', priority: 'media' }, { name: 'Viajes y eventos', description: 'y', priority: 'alta' }] } :
     { assignments: d.groups.map((g) => ({ id: g.id, name: g.domain === 'mar.example' ? 'Promociones y redes' : 'Viajes y eventos' })) } }), { 'Promociones y redes': { 7: 'NO' } });
+  e.configurar('ENVIAR_PERSONALES', 'SI');
   e.g.analizarCorreo();
   const pedido = e.s.pedidos.find((p) => p.ruta === '/v1/suggest').datos;
   const nombres = pedido.library.map((c) => c.name);

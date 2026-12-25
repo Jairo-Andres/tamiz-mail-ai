@@ -54,6 +54,7 @@ El mismo análisis llena la pestaña **Suscripciones**: quién te escribe más, 
 En modo real, Tamiz llena la pestaña **Postulaciones** con los correos de procesos y solicitudes. Puedes corregir cualquier celda, escribir notas y cambiar el estado: lo que escribas a mano se respeta y el estado nuevo aparece en **Siguiente paso** como sugerencia.
 
 - `DIAS_SIN_RESPUESTA`: días sin novedades para marcar **Sin respuesta** (21).
+- `ENVIAR_PERSONALES`: con `NO`, los mensajes de personas con Gmail, Hotmail y similares no van a la IA, salvo que hablen de empleo. Quedan en Personas, si usas esa categoría, o en Por revisar.
 - `DIAS_RECORDAR`: días para recordarte en el resumen un proceso que no has respondido (2).
 - **Añadir al calendario** abre Google Calendar con la entrevista escrita. No se guarda hasta que tú lo confirmes. Comprueba antes la fecha: se lee del texto del correo.
 

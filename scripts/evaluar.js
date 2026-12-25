@@ -13,8 +13,8 @@ const ETAPAS = ['en_proceso', 'entrevista', 'prueba', 'rechazo', 'oferta'];
 const limpiar = (t) => t.replace(/\{\{|\}\}|[«»‹›]/g, '');
 const entre = (t, a, b) => [...t.matchAll(new RegExp(a + '(.+?)' + b, 'g'))].map((m) => limpiar(m[1]));
 
-function leer() {
-  return fs.readFileSync(path.join(__dirname, '..', 'datos', 'evaluacion.txt'), 'utf8').split('\n')
+function leer(archivo) {
+  return fs.readFileSync(path.join(__dirname, '..', 'datos', archivo || 'evaluacion.txt'), 'utf8').split('\n')
     .filter((x) => x && !x.startsWith('#'))
     .map((linea, i) => {
       const [clase, de, asunto, cuerpo] = linea.split(' ~ ');
@@ -23,7 +23,8 @@ function leer() {
         n: i + 1, reserva: i % 2 === 1, clase,
         esperada: ETAPAS.includes(clase) ? 'proceso_activo' : clase,
         etapa: ETAPAS.includes(clase) ? clase : '',
-        de: limpiar(de), asunto: limpiar(asunto), cuerpo: limpiar(cuerpo),
+        // En los datos, los correos gratuitos llevan .example para no escribirle a nadie real.
+        de: limpiar(de).replace(/@(gmail|hotmail|outlook|yahoo|icloud|proton|aol)\.example>/, (m, x) => '@' + x + (x === 'proton' ? '.me>' : '.com>')), asunto: limpiar(asunto), cuerpo: limpiar(cuerpo),
         datos: entre(asunto + '\n' + cuerpo, '\\{\\{', '\\}\\}'),
         empresa: entre(todo, '«', '»')[0] || '', cargo: entre(todo, '‹', '›')[0] || '',
       };
@@ -32,15 +33,15 @@ function leer() {
 
 /** Un nombre se escapa si queda cualquiera de sus palabras; lo demás, si queda entero. */
 function seEscapa(dato, texto) {
-  const partes = /\d|@/.test(dato) ? [dato] : dato.split(/\s+/).filter((p) => p.length > 3);
+  const partes = /\d|@/.test(dato) ? [dato] : dato.split(/\s+/).filter((p) => p.length > 3 && !/^(don|doña|profe|edificio|conjunto|vereda|finca|barrio)$/i.test(p));
   return partes.some((p) => texto.includes(p));
 }
 
-function evaluar() {
+function evaluar(archivo) {
   const { g } = crearEntorno([]);
-  return leer().map((c) => {
+  return leer(archivo).map((c) => {
     const correo = { de: c.de, dominio: g.dominioDe(c.de), asunto: c.asunto, texto: c.cuerpo };
-    const d = g.detectarSensible(correo) || g.clasificarPorReglas(correo, []);
+    const d = g.detectarSensible(correo) || g.clasificarPorReglas(correo, []) || (g.decidirPersonal ? g.decidirPersonal(correo) : null);
     const envio = g.prepararParaApi(correo, ['Camilo', 'Ortegón']);
     const texto = envio.subject + '\n' + envio.snippet;
     const cat = d && g.categoriaPorId(d.category);
