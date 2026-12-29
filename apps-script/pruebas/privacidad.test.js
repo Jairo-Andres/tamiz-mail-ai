@@ -54,10 +54,39 @@ test('un correo muy largo no lo vuelve lento', () => {
   }
 });
 
+test('reconoce avisos de una cuenta que no dicen código ni contraseña', () => {
+  assert.equal(sensible('App <no-reply@app.example>', 'Cambiamos el teléfono de tu cuenta', 'Ya no usaremos el anterior'), 'seguridad_cuentas');
+  assert.equal(sensible('App <no-reply@app.example>', '804215'), 'seguridad_cuentas');
+  assert.equal(sensible('Computrabajo <avisos@computrabajo.com>', 'Cambiaste el correo de tu cuenta'), 'seguridad_cuentas');
+  assert.equal(sensible('Hotel <no-reply@hotel.example>', 'Your stay is confirmed', 'Confirmation number 48201177, PIN 3391'), undefined);
+  assert.equal(sensible('Tienda <no-reply@tienda.example>', 'Actualizamos el número de guía', 'Tu envío sigue en camino'), undefined);
+});
+
+test('reconoce dolencias, y no confunde palabras parecidas', () => {
+  assert.equal(sensible('Leo Paz <lpaz@oficina.example>', 'Hoy no voy', 'Me duele mucho la espalda'), 'salud');
+  assert.equal(sensible('Leo Paz <lpaz@oficina.example>', 'Hoy no voy', 'I twisted my ankle'), 'salud');
+  assert.equal(sensible('Teatro <info@teatro.example>', 'El fantasma de la ópera', 'Función el sábado'), undefined, '“fantasma” no es asma');
+});
+
+test('lo que alguien cuenta en confianza no sale, y el mismo texto de un sistema no cuenta', () => {
+  const texto = 'No le cuentes a nadie, pero no estoy durmiendo';
+  assert.deepEqual({ ...g.detectarSensible(correo('Leo Paz <lpaz@oficina.example>', 'Hola', texto)) }, { category: 'por_revisar', reason: 'Parece un asunto íntimo', source: 'sensible' });
+  assert.equal(sensible('Series <info@series.example>', 'Hola', texto), undefined);
+  assert.equal(sensible('Leo Paz <lpaz@oficina.example>', 'Acta', 'Adjunto el acta de la reunión'), undefined);
+});
+
+test('oculta los nombres que no están en ninguna lista', () => {
+  const m = (t) => g.enmascarar(t).texto;
+  assert.equal(m('Le pedí a Xiloé que viniera'), 'Le pedí a [NOMBRE] que viniera');
+  assert.equal(m('la guardamos a nombre de yamile epieyú'), 'la guardamos a nombre de [PERSONA]');
+  assert.equal(m('El cargo es Desarrollador Python en Bogotá'), 'El cargo es Desarrollador Python en Bogotá');
+  assert.equal(m('pagas $4.800.000. Responde hoy'), 'pagas [MONTO]. Responde hoy');
+});
+
 // Límites para que un cambio futuro no empeore lo medido en docs/evaluacion.md.
 test('la medición de privacidad no retrocede', () => {
   const xs = evaluar('privacidad.txt').filter((x) => x.reserva);
   const sale = xs.filter((x) => x.via === 'ia');
-  assert.ok(sale.filter((x) => SENSIBLES.includes(x.clase)).length <= 5);
-  assert.ok(sale.reduce((n, x) => n + x.fugas.length, 0) <= 5);
+  assert.ok(sale.filter((x) => SENSIBLES.includes(x.clase)).length <= 2);
+  assert.ok(sale.reduce((n, x) => n + x.fugas.length, 0) <= 2);
 });

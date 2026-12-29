@@ -43,7 +43,7 @@ const NOMBRES = ('Adriana Alba Alberto Alejandra Alejandro Alexander Alexandra A
   'Emre Enzo Erik Esteven Fabrizio Faustina Fatou Fernanda Finn Florence Fred Gabriele Geiner Gerson Giselle Grace Graham Greta Guillaume Gustaf Haruki Harinson Harrison Harry Heiko Helen Henri Hernando Hugh Ian Ikram Imani Ines Ingeborg Isaura Ivar Jairzinho Jamal James Jan Jane Janet Jason Jaya Jelena Jens Jerome Jim ' +
   'Joanna Joaquim Joe Johann Jorgen Josephine Julie Juliette Jun Jürgen Kai Kaori Karim Kathleen Katya Kayla Keith Kerstin Khadija Kim Kofi Kristen Kurt Kyle Lakshmi Lamine Laurence Lena Leo Leopold Leyla Lin Ling Lionel Logan Lola Louis Louise Luca Lucie Lukas Luke Mads Mahmoud Maite Malik Maren Margaret Marie Marina Mark Marlene Martina ' +
   'Mason Matthias Max Maya Megan Mehmet Mia Mike Miles Milo Min Mira Mirko Mohan Monique Musa Nayeli Neil Ngozi Nia Niamh Nico Nicola Nils Nisha Nuria Oluwaseun Omari Owen Paco Pamela Paolo Pascal Pauline Pepe Pete Philippe Pietro Pilar Quintín Rahul Ravi Renzo Rick Robin Rosario Ross Roy Ruby Salome Salvatore Sandeep Sanjay ' +
-  'Scott Sebastian Sergei Shakira Sheila Sigurd Simon Sindy Sonja Stan Steve Suresh Suzanne Sylvia Takeshi Tariq Tatyana Ted Tim Tina Tobias Tom Tony Toño Trevor Uma Ute Victoria Vikram Vincent Vinicius Wade Walid Waleska Wendell Wilhelm Yair Yasmin Yasmina Yeray Yesica Yoko Yolande Yosef Youssef Yusuf Zara Zeynep Zuly').split(' ');
+  'Scott Sebastian Sergei Shakira Sheila Sigurd Simon Sindy Sonja Stan Steve Suresh Suzanne Sylvia Takeshi Tariq Tatyana Ted Tim Tina Tobias Tom Tony Toño Trevor Uma Ute Victoria Vikram Vincent Vinicius Wade Walid Waleska Wendell Wilhelm Yair Yasmin Yasmina Yeray Yesica Yoko Yolande Yosef Youssef Yusuf Zara Zeynep Zuly').split(' ').filter((n) => !['Mira', 'Bienvenido', 'Segundo'].includes(n)); // También son palabras corrientes.
 
 // Con un apellido frecuente se oculta también la palabra que va antes, aunque el nombre no esté en la lista.
 const APELLIDOS_FRECUENTES = ('Acevedo Acosta Agudelo Aguilar Aguirre Álvarez Angulo Arango Arboleda Arciniegas Ardila Arias Aristizábal Ávila Ballesteros Barrera ' +
@@ -69,7 +69,31 @@ const HACE_ALGO = '(?:te (?:envi|invit|mencion|escrib|recomend|compart)|quiere (
 const TRATO = '(?:profes?(?:or|ora)?|prof\\.|doctora?|dra?\\.|ingenier[oa]|ing\\.|licenciad[oa]|lic\\.|arquitect[oa]|arq\\.|abogad[oa]|don|doña|dona|señor(?:a|ita)?|sra?\\.|srta\\.|t[ií][oa]|prim[oa]|abuel(?:o|a|ita|ito)|herman(?:o|a|ita|ito)|cuñad[oa]|suegr[oa]|sobrin[oa]|niet[oa]|ahijad[oa]|padrino|madrina|comadre|compadre|novi[oa]|espos[oa]|hij[oa]|vecin[oa]|coach|patr[oó]n|' +
   'padre|pastor|hermana|mam[áa]|pap[áa]|mami|papi|parcer[oa]|compañer[oa]|anfitri[oó]n(?:a)?|conductora?|due[ñn][oa]|pasajer[oa]|paciente|titular|beneficiari[oa]|atte\\.|mr\\.?|mrs\\.?|ms\\.?|miss|professor|uncle|aunt|grandma|grandpa|cousin|neighbou?r|host|driver|roommate|brother|sister|son|daughter|little|passenger|traveler|guest)';
 const PIDE_PERSONA = '(?:say hi to|ask for|regards to|reach out to|talk to|meet with|on behalf of|sincerely,?|regards,?|best,|cheers,|thanks,|love,|saludos a|saluda a|saludos,|atentamente,?|cordialmente,?|att[.:]|abrazos?,|besos?,|cari[ñn]os,|gracias,|pregunta(?:r)? por|preguntes? por|d[ií]le a|av[ií]sale a|escr[ií]bele a|p[ií]del[oa]s? a|p[ií]dasel[oa] a|ll[aá]mal[oa]? a|de parte de|a nombre de|a cargo de|recibe:?|recibi[oó]:?|remitente:|destinatari[oa]:|nombre:|(?:primer |segundo )?apellidos?[,:]?|pasajer[oa]s?:|name:|firma:)';
+const HACE_PERSONA = 'necesita|dice|dijo|quiere|manda|mandó|dejó|pregunta|pregunt[oó]|viene|vino|está|llegó|pasó|pidi[oó]|cree|cumple|sigue|aprob[oó]|agreg[oó]|added|says|said|left|gave|wants|needs|asked|is|was|has|will|sent|and I|y yo';
+const NO_ES_NOMBRE = /^(todo|nada|nadie|alguien|esto|esta|este|eso|esa|ese|ella|usted|quien|que|como|donde|cuando|aqui|ahora|hoy|ayer|manana|ya|si|no|tambien|solo|aun|todavia|siempre|falta|there|this|that|it|he|she|they|we|you|what|who|which|where|when|here|now|today|everyone|someone|nobody|something|everything|your|our|my|the|if|how|why|\w+ (es)?|\w*(cion|mente|dad)|cuenta|pago|pedido|compra|factura|correo|clase|reunion|vuelo|reserva|solicitud|proceso|entrevista|order|account|payment|application|interview|class|meeting|flight)$/;
 const NOMBRE_MES = '(?:enero|febrero|marzo|abril|mayo|junio|julio|agosto|sep?tiembre|octubre|noviembre|diciembre|january|february|march|april|may|june|july|august|september|october|november|december)';
+
+// Palabras que van en mayúscula en medio de una frase y no identifican a nadie. Sin tildes y en minúscula.
+const CORRIENTES = new Set(('lunes martes miercoles jueves viernes sabado domingo enero febrero marzo abril mayo junio julio agosto septiembre octubre noviembre diciembre monday tuesday wednesday thursday friday saturday sunday january february march april may june july august september october november december navidad christmas ' +
+  'colombia bogota medellin cali barranquilla cartagena bucaramanga pereira manizales cucuta ibague pasto america latam europa spanish english ingles espanol frances ' +
+  'desarrollador desarrolladora developer analista analyst ingeniero ingeniera engineer engineering tester qa automation backend frontend fullstack full stack data datos bi junior jr senior sr soporte support software web auxiliar tecnico practicante asistente assistant product designer disenador disenadora devops scientist science machine learning manager lider lead intern trainee coordinador consultor consultant founding freelancer ' +
+  'python java javascript typescript kotlin react angular node sql excel power docker aws azure linux windows mac android ios flutter go php net api ia ai ml ux ui it ti crm sap ' +
+  'google gmail calendar meet drive play microsoft teams outlook office zoom apple icloud iphone ipad netflix spotify linkedin computrabajo magneto elempleo indeed platzi coursera udemy edx github gitlab slack notion trello figma canva whatsapp instagram facebook tiktok youtube twitter amazon uber rappi didi airbnb booking avianca latam wingo nequi daviplata bancolombia davivienda paypal visa mastercard servientrega coordinadora interrapidisimo dian icetex sena simit runt claro movistar tigo wom mercado libre falabella exito homecenter premium pro plus ' +
+  'application editor webmaster french colombian wi-fi wifi public health media reto tecnica torres altos ' +
+  'talento humano recursos humanos gestion humana seleccion people hiring team equipo empresa universidad colegio facultad departamento secretaria ministerio alcaldia gobierno centro sede sucursal administracion notaria internet terms privacy policy terminos condiciones date ver click haz re fw fwd pdf sas sa ltda inc llc').split(' '));
+
+/**
+ * Última barrera para los nombres que no están en ninguna lista: en medio de una frase, una palabra
+ * con mayúscula que no es corriente se oculta. Si casi todo va en mayúscula (títulos en inglés), no aplica.
+ */
+function ocultarPropios_(t, poner) {
+  return t.split('\n').map((linea) => {
+    const palabras = linea.match(/\p{L}{4,}/gu) || [];
+    if (palabras.length > 3 && palabras.filter((p) => /^\p{Lu}/u.test(p)).length > palabras.length * 0.6) return linea;
+    return linea.replace(new RegExp('(?<=[\\p{Ll}\\d\\],;][ \\t]+(?:["“«(])?|(?:^|[.!?¡¿][ \\t]*)(?:A|Para|Con|De|Por|To|For|With|From)[ \\t]+)' + CAP + '(?:[ \\t]+' + CAP + ')*', 'gu'), (m) =>
+      m.split(/([ \t]+)/).map((p) => (!p.trim() || p.length < 3 || /^\p{Lu}+$/u.test(p) || CORRIENTES.has(normalizar(p).replace(/['’]s$/, '')) ? p : poner('NOMBRE', p))).join(''));
+  }).join('\n').replace(/\[NOMBRE\](?:[ \t]+\[NOMBRE\])+/g, '[NOMBRE]');
+}
 
 const L = '\\p{L}';
 const CAP = '\\p{Lu}[\\p{L}’\'-]+';
@@ -97,6 +121,9 @@ const AMBIGUOS = ('alba amparo angel aura aurora blanca clara concepción consue
   'valentino israel jean juan may mateus raj roque will lisa rita simón').split(' ');
 const EN_MINUSCULA = NOMBRES.map((n) => n.toLowerCase()).filter((n) => n.length > 3 && !AMBIGUOS.includes(n))
   .reduce((xs, n) => xs.concat(n, n.normalize('NFD').replace(/[\u0300-\u036f]/g, '')), []).filter((n, i, xs) => xs.indexOf(n) === i).sort((a, b) => b.length - a.length).join('|');
+
+const APELLIDO_MINUSCULA = APELLIDOS_FRECUENTES.map((n) => n.toLowerCase()).filter((n) => n.length > 4)
+  .reduce((xs, n) => xs.concat(n, n.normalize('NFD').replace(/[\u0300-\u036f]/g, '')), []).filter((n, i, xs) => xs.indexOf(n) === i).join('|');
 
 /** Lucianita, Carlitos: el diminutivo de un nombre también es un nombre. */
 function conDiminutivos_(nombres) {
@@ -145,7 +172,7 @@ function enmascarar(texto, opciones) {
   t = cambiar(t, new RegExp('(?<!' + L + ')' + conjunto + '[ \\t]+(?:(?:de|del|la|las|los|el|La|Las|Los|El)[ \\t]+){0,2}' + lugar, 'gu'), 'DIRECCION');
   t = cambiar(t, new RegExp('(?<!' + L + ')(?:Reserva|Parque|Portal|Mirador|Balcones|Torres|Altos|Senderos|Prados|Bosques?|Villas?|Hacienda|Rinc[oó]n|Jardines|Quintas) (?:(?:de|del|la|las|los)[ \\t]+){0,2}' + lugar + '(?=,?[ \\t]+(?:torre|apto|apartamento|bloque|casa|interior))', 'gu'), 'DIRECCION');
   t = cambiar(t, new RegExp('(?<!' + L + ')' + vivienda + '(?:,?[ \\t]*(?:y |- ?)?' + vivienda + ')*', 'giu'), 'DIRECCION');
-  t = cambiar(t, /(?:US|COP|EUR|USD)? ?[$€] ?\d[\d.,]*|\b(?:COP|USD|EUR) ?\d[\d.,]*|\b\d[\d.,]* ?(?:mil |millones de )?(?:COP|USD|EUR|pesos|dollars|euros)\b|\b\d[\d.,]* ?(?:mil|millones|lucas|palos)\b/g, 'MONTO');
+  t = cambiar(t, /(?:(?:US|COP|EUR|USD) ?)?[$€] ?\d(?:[\d.,]*\d)?|\b(?:COP|USD|EUR) ?\d(?:[\d.,]*\d)?|\b\d[\d.,]* ?(?:mil |millones de )?(?:COP|USD|EUR|pesos|dollars|euros)\b|\b\d[\d.,]* ?(?:mil|millones|lucas|palos)\b/g, 'MONTO');
   // Fecha con año de nacimiento posible: las de citas y vencimientos son recientes.
   t = cambiar(t, new RegExp('(?<!\\d)\\d{1,2}(?: de)? ' + NOMBRE_MES + ',?(?: del?)? (?:19\\d\\d|200\\d|201\\d)(?!\\d)|' + NOMBRE_MES + ' \\d{1,2}(?:st|nd|rd|th)?,? (?:19\\d\\d|200\\d|201\\d)(?!\\d)', 'giu'), 'FECHA');
   t = t.replace(new RegExp('((?:naci(?:[oó]|miento|d[oa])|cumplea[ñn]os|cumple(?:n)?|born|birthday|date of birth|dob)[^\\d\\n.]{0,25})(\\d{1,2}(?: de)? ' + NOMBRE_MES + '|' + NOMBRE_MES + ' \\d{1,2}(?:st|nd|rd|th)?)', 'giu'), (m, a, b) => a + poner('FECHA', b));
@@ -170,7 +197,7 @@ function enmascarar(texto, opciones) {
     t = cambiar(t, new RegExp('(?<!' + L + ')(?:' + variantesNombre_(propios) + ')(?!' + L + ')', 'giu'), 'PERSONA');
     // Usuarios hechos con un nombre propio: camilodev, ortegonc.
     const raices = propios.filter((n) => n.length > 5 && /^[\p{L}]+$/u.test(n));
-    if (raices.length) t = cambiar(t, new RegExp('(?<![' + '\\p{L}\\d])[\\p{L}\\d.-]*(?:' + variantesNombre_(raices) + ')[\\p{L}\\d.-]*', 'giu'), 'USUARIO');
+    if (raices.length) t = cambiar(t, new RegExp('(?<![' + '\\p{L}\\d])[\\p{L}\\d.-]*(?:' + variantesNombre_(raices) + ')(?:[\\p{L}\\d.-]*[\\p{L}\\d])?', 'giu'), 'USUARIO');
   }
   // Nombre frecuente y hasta tres apellidos.
   t = cambiar(t, new RegExp('(?<!' + L + ')(?:' + regexNombres_() + ')(?!' + L + ')' + APELLIDOS, 'gu'), 'PERSONA');
@@ -181,13 +208,19 @@ function enmascarar(texto, opciones) {
     t = t.replace(new RegExp('((?<!' + L + ')' + insensible_(lista) + '(?:[ \\t]+(?:is|es|se llama))?[ \\t]+)(' + CAP + APELLIDOS + ')', 'gu'), (m, antes, nombre) => antes + poner('PERSONA', nombre));
   });
   // En minúscula solo si es un nombre conocido y va tras un trato o una preposición.
-  t = t.replace(new RegExp('((?<!' + L + ')(?:' + insensible_(TRATO) + '|con|para|de|a|y|with|from|to|and)[ \\t]+)(' + EN_MINUSCULA + ')(?!' + L + ')', 'gu'), (m, antes, nombre) => antes + poner('PERSONA', nombre));
+  t = t.replace(new RegExp('((?<!' + L + ')(?:' + insensible_(TRATO) + '|con|para|de|a|y|with|from|to|and)[ \\t]+)((?:' + EN_MINUSCULA + ')(?:[ \\t]+(?:' + APELLIDO_MINUSCULA + '))?)(?!' + L + ')', 'gu'), (m, antes, nombre) => antes + poner('PERSONA', nombre));
   // Saludos, tratamientos y presentaciones: el nombre viene después.
   t = t.replace(new RegExp('((?<!' + L + ')(?:[Hh]ola|HOLA|[Ee]stimad[oa]|[Aa]preciad[oa]|[Qq]uerid[oa]|[Ss]e[ñn]ora?|[Ss]ra?\\.|[Dd]ra?\\.|[Mm]i nombre es|[Mm]e llamo|[Hh]i|[Dd]ear)[,:]?[ \\t]+)(' + CAP + APELLIDOS + ')', 'gu'),
     (m, antes, nombre) => antes + poner('PERSONA', nombre));
   // Firma: una línea con solo dos a cuatro palabras en mayúscula inicial.
   t = t.replace(new RegExp('^([ \\t]*)(' + CAP + '(?:[ \\t]+' + CAP + '){1,3})([ \\t]*)$', 'gmu'),
     (m, a, nombre, b) => a + poner('PERSONA', nombre) + b);
+  // Al comienzo de una frase se reconoce por lo que hace: “Zoraida necesita…”, “Yamile dejó…”.
+  t = t.replace(new RegExp('(?<=^|[.!?¡¿:,][ \\t]+|\\n)(' + CAP + ')(?=[ \\t]+(?:' + HACE_PERSONA + ')(?!' + L + '))', 'gu'), (m) => (NO_ES_NOMBRE.test(normalizar(m)) || CORRIENTES.has(normalizar(m)) ? m : poner('PERSONA', m)));
+  t = t.replace(new RegExp('((?<!' + L + ')(?:a nombre de|de parte de|pregunta por|preguntes por|(?:el|la) señora?|pasajer[oa]:?|titular:?)[ \\t]+)(?!(?:tu|su|mi|la|el|los|las|un|una|que|quien|otra|otro|nuestr[oa]|de|del)(?!' + L + '))(\\p{Ll}{3,}(?:[ \\t]+\\p{Ll}{4,})?)', 'giu'), (m, antes, nombre) => antes + poner('PERSONA', nombre));
+  // Claves hechas con palabras: guayaba-42, velvet-otter-mango.
+  t = t.replace(/((?:clave|contrase[ñn]a|palabra|password|passphrase|phrase|frase|paste|pega|c[oó]digo)[^\n]{0,40}?[ :]+)((?=[\p{L}\d-]*\d)[\p{L}\d]+(?:-[\p{L}\d]+)+|\p{Ll}+(?:-\p{Ll}+){2,})(?![\p{L}\d-])/giu, (m, a, b) => a + poner('CODIGO', b));
+  if (!op.numerar) t = ocultarPropios_(t, poner);
   return { texto: t, mapa: mapa };
 }
 
@@ -218,7 +251,8 @@ function nombreRemitente(remitente) {
   const enDireccion = palabras.length > 1 && palabras.length < 5 && palabras.some((p) => p.length > 3 && normalizar(usuario).includes(normalizar(p)) && !normalizar(dominio).includes(normalizar(p)));
   if (visible && (personal || enDireccion)) return [visible].concat(palabras.filter((p) => p.length > 2 && !/^(the|del|los|las|de)$/i.test(p)));
   const esPersona = NOMBRES.some((n) => normalizar(n) === primera) || palabras.slice(1).some((p) => esta(APELLIDOS_FRECUENTES, p));
-  return esPersona ? [visible].concat(palabras) : [];
+  // “Administración Torres” no es motivo para ocultar la palabra administración.
+  return esPersona ? [visible].concat(palabras.filter((p) => !CORRIENTES.has(normalizar(p)))) : [];
 }
 
 /** Lo único que puede salir de Google: asunto y fragmento, ya enmascarados. */

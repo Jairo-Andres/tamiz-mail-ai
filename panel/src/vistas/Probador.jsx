@@ -5,7 +5,8 @@ import {
 import { Titulo } from '../comun';
 
 const EJEMPLOS = [
-  { titulo: 'Reclutadora', de: 'Laura Méndez <laura@acmesoftware.example>', asunto: 'Sobre tu candidatura', texto: 'Hola Camilo, revisamos tu hoja de vida y queremos conversar. Llámame al 310 555 0142 o escribe a laura@acmesoftware.example. Estamos en la Calle 45 # 12-34.' },
+  { titulo: 'Sin regla', de: 'Laura Méndez <laura@acmesoftware.example>', asunto: 'Cambio de planes', texto: 'Hola Camilo, mañana no alcanzo a llegar al evento. Llámame al 310 555 0142 o escribe a laura@acmesoftware.example. Estamos en la Calle 45 # 12-34.' },
+  { titulo: 'Reclutadora', de: 'Marta Ríos <mrios@orbita.example>', asunto: 'Sobre tu candidatura', texto: 'Hola Camilo, revisamos tu hoja de vida y queremos avanzar contigo a la siguiente fase.' },
   { titulo: 'Código de acceso', de: 'Verificación <no-reply@tiendaluna.example>', asunto: 'Tu código de verificación es 482913', texto: 'No compartas este código con nadie.' },
   { titulo: 'Alerta de empleo', de: 'LinkedIn <jobalerts-noreply@linkedin.com>', asunto: '«python developer»: 12 nuevos empleos', texto: 'Varias empresas están contratando.' },
   { titulo: 'Tienda', de: 'Moda Sol <news@modasol.example>', asunto: 'Tu código de descuento te espera', texto: 'Usa el código SOL20 y estrena hoy en https://modasol.example/oferta?u=8812.' },

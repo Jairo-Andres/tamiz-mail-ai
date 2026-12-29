@@ -31,7 +31,8 @@ test('ni una regla propia archiva a quien escribe por un proceso', () => {
   const { g } = crearEntorno([]);
   const propia = [{ id: 1, domain: 'linkedin.com', category: 'promociones_redes' }];
   const c = { de: 'LinkedIn <x@linkedin.com>', asunto: 'Mensaje nuevo', texto: 'Hola, soy reclutadora y me gustaría agendar una entrevista' };
-  assert.equal(g.clasificarPorReglas(c, propia), null);
+  assert.equal(g.clasificarPorReglas(c, propia).category, 'proceso_activo');
+  assert.equal(g.clasificarPorReglas({ ...c, asunto: 'Hola', texto: '¿Podemos hablar?' }, propia), null, 'sin contexto de empleo decide la IA');
   assert.equal(g.clasificarPorReglas({ ...c, texto: 'A tu red le gusta esto' }, propia).category, 'promociones_redes');
 });
 

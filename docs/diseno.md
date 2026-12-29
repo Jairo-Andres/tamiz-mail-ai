@@ -341,6 +341,14 @@ Cada tecnología entra a la hoja de vida solo cuando ya se usó. AWS se menciona
 - **IA:** el panel muestra llamadas, fallos y tiempos. Se reconocen más órdenes escondidas en los correos.
 - **Firma:** una escritura repetida se rechaza.
 
+## Reglas y privacidad, 29 de diciembre
+
+- **Reglas:** cada una puede exigir remitente, asunto, cuerpo y que no lo escriba una persona, y se anula si el correo pide algo. Archivar publicidad necesita dos señales.
+- **Categoría específica:** una factura de luz va a “Facturas y servicios” si la cuenta la tiene y, si no, a “Pagos y compras”.
+- **Seguridad:** se reconoce qué le pasó a una cuenta, no solo la palabra código o contraseña.
+- **Confidencias:** lo que alguien cuenta en confianza se queda en Google como “Por revisar”.
+- **Enmascarado:** en medio de una frase, una palabra con mayúscula que no es corriente se oculta aunque no esté en la lista de nombres.
+
 ## Categorías por cuenta y varios correos
 
 Añadido después de la tercera simulación real, el 24 de diciembre de 2026.

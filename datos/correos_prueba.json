@@ -23,7 +23,7 @@
   "asunto": "Sobre tu candidatura",
   "cuerpo": "Buenas tardes, revisamos tu hoja de vida y queremos avanzar contigo a la siguiente fase. ¿Qué disponibilidad tienes esta semana?",
   "categoria": "proceso_activo",
-  "via": "llm",
+  "via": "regla",
   "dificil": "El asunto no dice entrevista"
  },
  {
@@ -32,7 +32,7 @@
   "asunto": "Resultado de tu proceso",
   "cuerpo": "Gracias por tu tiempo. En esta ocasión decidimos continuar con otra persona, pero guardaremos tu perfil.",
   "categoria": "proceso_activo",
-  "via": "llm",
+  "via": "regla",
   "dificil": "Es un rechazo, pero lo respondió la empresa"
  },
  {
@@ -41,7 +41,7 @@
   "asunto": "Marta Salazar te envió un mensaje",
   "cuerpo": "Hola, soy reclutadora de Orbita. Vi tu perfil y quisiera hablar contigo sobre una vacante de backend. ¿Tienes 15 minutos mañana?",
   "categoria": "proceso_activo",
-  "via": "llm",
+  "via": "regla",
   "dificil": "LinkedIn, pero es una persona"
  },
  {
@@ -50,7 +50,7 @@
   "asunto": "Una empresa quiere contactarte",
   "cuerpo": "La empresa Logística del Sur revisó tu hoja de vida y te pide confirmar si puedes asistir mañana a sus oficinas.",
   "categoria": "proceso_activo",
-  "via": "llm",
+  "via": "regla",
   "dificil": "Computrabajo, pero hay una acción real"
  },
  {
@@ -104,7 +104,7 @@
   "asunto": "Gracias por aplicar",
   "cuerpo": "Hemos recibido tu información. Si tu perfil se ajusta, alguien del equipo te escribirá. Este es un mensaje automático.",
   "categoria": "postulaciones_enviadas",
-  "via": "llm",
+  "via": "regla",
   "dificil": "Remitente desconocido y automático"
  },
  {
@@ -158,7 +158,7 @@
   "asunto": "Estas son las vacantes de la semana",
   "cuerpo": "Backend con Python, remoto. Frontend con React, remoto. Date de baja cuando quieras.",
   "categoria": "alertas_empleo",
-  "via": "llm",
+  "via": "regla",
   "dificil": "Portal que no está en las reglas"
  },
  {
@@ -302,7 +302,7 @@
   "asunto": "Quedaste seleccionado en el programa de formación",
   "cuerpo": "Tu cupo gratuito en el programa de ciencia de datos quedó reservado. Las clases empiezan en febrero.",
   "categoria": "estudio_becas",
-  "via": "llm",
+  "via": "regla",
   "dificil": "Dice seleccionado, pero no es empleo"
  },
  {
@@ -347,7 +347,7 @@
   "asunto": "Ya casi es tuyo",
   "cuerpo": "Preparamos tu compra. Te avisaremos cuando la transportadora la recoja.",
   "categoria": "pagos_compras",
-  "via": "llm",
+  "via": "regla",
   "dificil": "El asunto suena a publicidad"
  },
  {
@@ -392,7 +392,7 @@
   "asunto": "Tu código de descuento te espera",
   "cuerpo": "Usa el código SOL20 y estrena hoy. Envío gratis.",
   "categoria": "promociones_redes",
-  "via": "llm",
+  "via": "regla",
   "dificil": "Dice código, pero no es de seguridad"
  },
  {

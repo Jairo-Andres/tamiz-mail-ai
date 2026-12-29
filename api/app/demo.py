@@ -17,8 +17,7 @@ from .db import Action, Base, Correction, Decision, Funnel, LlmCall, Rule, Run, 
 _candado = threading.Lock()
 EMBUDO = {"personal": {"Enviada": 14, "Sin respuesta": 19, "En proceso": 4, "Prueba": 2, "Entrevista": 3, "Oferta": 1, "Rechazada": 8},
           "trabajo": {"Enviada": 3, "Entrevista": 1}}
-DUDOSOS_DEL_LLM = {4: "Podría ser una respuesta real o un aviso automático", 12: "No es claro si lo escribió una persona",
-                   34: "Habla de cupos, pero no de un empleo ni de una beca", 39: "Falta contexto para saber si es una compra"}
+DUDOSOS_DEL_LLM = {46: "Habla de una entrevista, pero parece publicidad"}
 MOTIVOS = {"proceso_activo": "Una empresa responde sobre la candidatura", "postulaciones_enviadas": "Acuse automático de una postulación",
            "alertas_empleo": "Lista automática de vacantes", "estudio_becas": "Tema académico", "pagos_compras": "Seguimiento de una compra",
            "promociones_redes": "Publicidad de un producto"}
@@ -86,7 +85,7 @@ def _decidir(s, run, ref, c, fecha, azar, hoy) -> None:
                status="revision" if cat == REVISAR else "decidido")
     s.add(t)
     s.flush()
-    tono = None if fuente != "llm" else "negativo" if c["id"] == 4 else azar.choice(["positivo", "neutral", "neutral"])
+    tono = None if fuente != "llm" else "negativo" if c["id"] == 50 else azar.choice(["positivo", "neutral", "neutral"])
     d = Decision(thread_id=t.id, run_id=run.id, last_message_at=fecha, category=cat, priority=categorias()[cat].prioridad,
                  source=fuente, reason=motivo, sentiment=tono, created_at=run.started_at)
     s.add(d)

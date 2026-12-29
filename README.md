@@ -80,8 +80,8 @@ flowchart TD
 
 **Lo que debes saber antes de usarlo:**
 
-- Ni la detección ni el enmascarado son perfectos. En la [prueba de privacidad](docs/evaluacion.md#privacidad), 5 de 30 correos de salud o seguridad llegaron a la IA, con 5 de 50 datos sin ocultar. Escribe tus nombres en `MIS_NOMBRES`.
-- Un mensaje íntimo enviado desde un correo de empresa puede llegar a la IA si no usa palabras de salud.
+- Ni la detección ni el enmascarado son perfectos. En la [prueba de privacidad](docs/evaluacion.md#privacidad), 2 de 30 correos de salud o seguridad llegaron a la IA, con 2 de 34 datos sin ocultar. Escribe tus nombres en `MIS_NOMBRES`.
+- Un mensaje íntimo enviado desde un correo de empresa se retiene si usa frases conocidas, como “no le cuentes a nadie”. Con otras palabras puede llegar a la IA.
 - La empresa y el cargo no siempre se leen bien: en la reserva acertó 30 de 35 empresas y 26 de 35 cargos. Puedes corregirlos en la hoja.
 - Google puede usar lo que envías al [nivel gratuito de Gemini](https://ai.google.dev/gemini-api/terms) para mejorar sus productos y pide no enviar datos personales. Para correo real conviene el nivel de pago.
 - El conector MCP es opcional y es la única función que guarda texto: el fragmento enmascarado, durante 24 horas como máximo.
@@ -93,22 +93,24 @@ flowchart TD
 | Reserva: 85 correos | Antes | Ahora |
 | --- | --- | --- |
 | Correos importantes archivados por una regla | 6 de 54 | 0 de 54 |
-| Datos personales sin ocultar, en todos los correos | 11 de 32 | 1 de 32 |
+| Resueltos sin usar IA | 36 de 85 | 65 de 85 |
+| Datos personales sin ocultar, en todos los correos | 11 de 32 | 0 de 32 |
 
 La privacidad se mide aparte, con correos inventados por Claude Sonnet sin ver las reglas:
 
 | Reserva de privacidad: 65 correos | Antes | Ahora |
 | --- | --- | --- |
-| Correos de salud o seguridad que llegan a la IA | 17 de 30 | 5 de 30 |
-| Datos personales sin ocultar en lo que llega a la IA | 19 de 76 | 5 de 50 |
+| Correos de salud o seguridad que llegan a la IA | 17 de 30 | 2 de 30 |
+| Datos personales sin ocultar en lo que llega a la IA | 19 de 76 | 2 de 34 |
+| Correos corrientes retenidos como sensibles | sin medir | 7 de 35 |
 
 La [evaluación completa](docs/evaluacion.md) incluye la IA, el detalle por categoría y los fallos que quedan. Estas otras medidas usan los [50 correos de prueba](datos/correos_prueba.json) con los que se escribieron las primeras reglas:
 
 | Medida | Resultado |
 | --- | --- |
-| Resueltos sin salir de Google | 37 de 50: 14 sensibles y 23 por reglas |
+| Resueltos sin salir de Google | 46 de 50: 14 sensibles y 32 por reglas |
 | Detenidos antes de la IA por un control | 1 de 50 |
-| Aciertos de Claude Haiku en los que llegan a la IA | 12 de 12, con 2 enviados a revisión |
+| Aciertos de Claude Haiku en los que llegaban a la IA con las reglas anteriores | 12 de 12, con 2 enviados a revisión |
 | Claude Haiku en el servicio desplegado en Render | 11 de 12; el otro fue a revisión. Lotes de 4 correos en 4 a 6 segundos |
 | Modelo local, si solo decide con 75 % de confianza o más | 7 aciertos de 7 decididos, sobre 33 casos |
 | Modelo local, si decide siempre | 27 de 33 |
@@ -168,7 +170,7 @@ GitHub Actions repite las de la API en SQLite y en PostgreSQL con pgvector.
 - **Privacy first:** security, banking and health emails are detected inside Google Apps Script. For the rest, only the domain, the subject and a snippet are sent, with personal data masked.
 - **Rules before AI:** clear cases are solved by rules. The API, built with FastAPI, asks Claude or Gemini only about what is left, and any invalid answer goes to manual review.
 - **Job search tracking:** company, role, status and upcoming interviews are read from emails and kept in your own spreadsheet.
-- **Measured with made-up emails, not real mail:** on an 85-email holdout, rules archived 0 of 54 important emails by mistake. Detection is not perfect: 5 of 30 health or security emails still reached the AI in the privacy test. See the [full evaluation](docs/evaluacion.md) (in Spanish).
+- **Measured with made-up emails, not real mail:** on an 85-email holdout, rules archived 0 of 54 important emails by mistake. Detection is not perfect: 2 of 30 health or security emails still reached the AI in the privacy test. Rules now solve 65 of 85 emails without AI. See the [full evaluation](docs/evaluacion.md) (in Spanish).
 - **Stack:** Google Apps Script, Python, FastAPI, PostgreSQL, React, scikit-learn, MCP, Docker, GitHub Actions.
 
 Try the [demo](https://tamiz-mail-demo.onrender.com), which only uses made-up emails. It may take about a minute to wake up.

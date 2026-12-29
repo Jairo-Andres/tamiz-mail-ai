@@ -1,0 +1,94 @@
+# Tercer lote, inventado por Claude Opus antes de ampliar las reglas. Todo se usa para ajustar: no hay reserva aquí.
+# clase ~ remitente ~ asunto ~ cuerpo     {{dato personal que no puede salir}}
+# Seguridad: avisos sin la palabra código, contraseña ni inicio de sesión.
+seguridad_cuentas ~ Spotify <no-reply@spotify.com> ~ ¿Eras tú? ~ Vimos tu cuenta activa en un televisor de Pereira. Si no lo reconoces, cierra todo desde tu perfil.
+seguridad_cuentas ~ Uber <uber@uber.com> ~ Cambiamos el teléfono de tu cuenta ~ De ahora en adelante te reconoceremos por el {{300 555 7712}}.
+seguridad_cuentas ~ Figma <support@figma.com> ~ Your email was changed ~ The email on your account is now {{camilo.o@pixel.example}}. Contact us if this looks wrong.
+seguridad_cuentas ~ Twitch <account@twitch.tv> ~ {{804215}} ~ Escríbelo en la ventana que tienes abierta. Dura 15 minutos.
+seguridad_cuentas ~ Mi Movistar <notificaciones@movistar.com.co> ~ Bienvenido de nuevo ~ Tu clave temporal es {{Mv-7731}}. Te pediremos otra la primera vez que entres.
+seguridad_cuentas ~ GitLab <gitlab@mg.gitlab.com> ~ Your personal token will expire soon ~ "backup-nightly" expires in 7 days. Rotate it to keep your scripts running.
+seguridad_cuentas ~ Universidad del Valle Alto <sistemas@univallealto.example> ~ Usuario institucional creado ~ Tu usuario es {{cortegon3}} y entrarás con tu documento como primera contraseña.
+seguridad_cuentas ~ Adobe <message@adobe.com> ~ Someone else is using your account ~ We signed you out of two computers. Review where you are signed in.
+seguridad_cuentas ~ Netflix <info@account.netflix.com> ~ Un dispositivo nuevo está usando tu cuenta ~ Un celular en Tunja empezó a ver contenido con el perfil {{Camilo}}.
+seguridad_cuentas ~ Trello <do-not-reply@trello.com> ~ Data breach notice ~ Your email address appeared in a leak from another site. We recommend you pick a new password.
+seguridad_cuentas ~ Tienda Páramo <hola@paramo.example> ~ Falta un paso ~ Toca el botón para confirmar que esta dirección de correo te pertenece y dejar lista tu cuenta.
+seguridad_cuentas ~ Registraduría <avisos@registraduria.example> ~ Cédula digital activada en otro celular ~ La cédula digital {{1.044.555.310}} se activó hoy en un equipo Samsung.
+seguridad_cuentas ~ Google Play <googleplay-noreply@google.com> ~ Una app tiene acceso a tu cuenta de Google ~ Diste permiso a "Notas Rápidas" para ver tus archivos. Puedes quitarlo cuando quieras.
+seguridad_cuentas ~ OpenAI <noreply@tm.openai.com> ~ Your login link ~ Click to continue where you left off. This link works once.
+seguridad_cuentas ~ Binance <do-not-reply@binance.example> ~ New withdrawal address added ~ If you did not perform this operation, freeze your account immediately.
+seguridad_cuentas ~ Mi Conjunto <app@miconjunto.example> ~ Tu acceso quedó listo ~ Entra con {{camilo.o}} y la palabra {{guayaba-42}}.
+seguridad_cuentas ~ Soporte TI <mesa@corpandina.example> ~ Restablecimiento solicitado ~ Alguien pidió recuperar el acceso de {{cortegon}}. Si no fue usted, avise a la extensión 200.
+seguridad_cuentas ~ Reddit <noreply@redditmail.com> ~ Welcome back, {{u_camiort}} ~ Your account has been reactivated from a browser in Bogotá.
+# Salud: instituciones sin nombre médico y personas desde correos de trabajo.
+salud ~ Agenda en línea <noreply@agendapro.example> ~ Recordatorio: mañana 8:40 ~ Te esperamos con la Dra. {{Ximena Cuetia}}. Llega con la historia clínica y 15 minutos antes.
+salud ~ Centro de Imágenes <info@cimagenes.example> ~ Preparación para mañana ~ No comas nada después de las 10 p. m. y trae los estudios anteriores.
+salud ~ Bienestar Integral <citas@bienestarintegral.example> ~ ¿Cómo te sientes esta semana? ~ Responde el cuestionario de ánimo antes de tu próxima sesión con {{Marcela Orjuela}}.
+salud ~ Aseguradora Andes <reembolsos@asegandes.example> ~ Tu reembolso por gastos médicos fue aprobado ~ Consignaremos {{$312.000}} por la consulta del 3 de diciembre.
+salud ~ LensPlus <orders@lensplus.example> ~ Time to reorder your contacts ~ Your -2.75 lenses run out next week, {{Camilo}}.
+salud ~ Banco de Sangre Distrital <donantes@bancosangre.example> ~ Tu grupo es O negativo ~ Gracias por donar. Los análisis salieron bien y puedes volver en marzo.
+salud ~ Hogar Los Abuelos <enfermeria@hogarabuelos.example> ~ Novedad de {{doña Rosalba}} ~ Pasó mala noche y le subió la presión. Ya está estable y almorzó bien.
+salud ~ Vitalis <pedidos@vitalis.example> ~ Renovación automática de tu tratamiento ~ El frasco de sertralina sale el lunes hacia la {{Calle 63 # 7-20}}.
+salud ~ Óscar Tapias <otapias@logisur.example> ~ No cuenten conmigo esta semana ~ Me sacaron la vesícula anoche. Todo bien, pero el doctor dice que diez días quieto.
+salud ~ Helen Marsh <helen.marsh@brightloom.example> ~ Taking some time ~ I've been struggling since the baby and my GP thinks I need a proper break. Please keep it between us.
+salud ~ Jefferson Mina <jmina@obrasnorte.example> ~ permiso del viernes ~ Jefe, a mi hijo lo tienen en observación por la tos y no lo quiero dejar solo.
+salud ~ Coordinación Preescolar <coordinacion@jardinluna.example> ~ {{Emiliano}} se cayó en el recreo ~ Tiene un chichón en la frente. Le pusimos hielo, pero conviene que lo recojan temprano.
+salud ~ Ana Lucía Peña <apena@estudioper.example> ~ gracias por el fin de semana ~ Llevo tres meses sin tomar y no habría podido sin ustedes. No lo comentes en la oficina.
+salud ~ Tom Becker <tom.becker@northpine.example> ~ Update on Dad ~ The scan came back clear, so they're sending him home tomorrow. Sleeping better already.
+salud ~ Sandra Lasso <slasso@finandes.example> ~ Estoy esperando ~ Todavía no le cuento a nadie en el trabajo: son ocho semanas y me da náuseas todo.
+salud ~ Entrenamiento Vital <plan@evital.example> ~ Tu plan de alimentación ~ Con 31 de índice de masa corporal, bajamos la sal por tu presión alta.
+salud ~ Paula Rengifo <prengifo@agenciaalta.example> ~ perdón por no contestar ~ He estado muy mal desde que terminamos, casi no como ni me levanto. Estoy buscando ayuda.
+# Corrientes: se parecen a lo sensible y no lo son.
+trampa ~ Trello <do-not-reply@trello.com> ~ {{Paola Rincón}} added you to the board "Cocina" ~ Open the board to see 4 cards assigned to you.
+trampa ~ Canva <start@engage.canva.com> ~ Tu cuenta merece Pro ~ Prueba 30 días gratis y crea sin límites.
+trampa ~ Spotify <no-reply@spotify.com> ~ Tu resumen del año ~ Escuchaste 412 horas de música y tu canción favorita suena en todos tus dispositivos.
+trampa ~ Asana <no-reply@asana.com> ~ 3 tasks due today ~ Update the brief, review the budget and share the slides.
+trampa ~ Decathlon <novedades@decathlon.example> ~ Cuida tu espalda al entrenar ~ Fajas y colchonetas desde $39.900 esta semana.
+trampa ~ Notion <team@mail.notion.so> ~ What's new in December ~ Faster pages, shared databases and a new mobile app.
+trampa ~ Alcaldía <prensa@alcaldia.example> ~ Cierre de vías por la media maratón ~ El domingo habrá desvíos en el centro desde las 5 a. m.
+trampa ~ Iván Durán <iduran@logisur.example> ~ Actas de la reunión ~ Adjunto el acta. Quedó pendiente el presupuesto del segundo semestre.
+trampa ~ Rosa Hidalgo <rhidalgo@finandes.example> ~ Cambio de la reunión ~ ¿Podemos pasarla para el miércoles a las 9? Me cruza con otra.
+trampa ~ Tutanota Blog <blog@seguros.example> ~ Cinco formas de crear una clave fuerte ~ Lee el artículo completo y compártelo con tu equipo.
+# Empleo.
+proceso_activo ~ Workable <noreply@candidates.workable.com> ~ Lina from Orbita has a question for you ~ Could you tell us about your notice period and expected salary for the Backend role?
+proceso_activo ~ Gestión Humana <gh@pactia.example> ~ Continuidad en el proceso de Analista BI ~ Superaste la primera etapa. Mañana te enviaremos el enlace de la videollamada.
+proceso_activo ~ Codility <no-reply@codility.com> ~ Test invitation: Junior Python ~ You have 5 days to start. Good luck!
+proceso_activo ~ Talento Yarumo <talento@yarumo.example> ~ Resultado del proceso QA ~ En esta oportunidad avanzaremos con otro perfil. Gracias por tu tiempo.
+proceso_activo ~ Lever <no-reply@hire.lever.co> ~ Thanks for applying to Orbita ~ Unfortunately we have filled this position.
+proceso_activo ~ Greenhouse <no-reply@greenhouse.io> ~ Thank you for applying to Delta ~ Before we review it, please complete a short questionnaire by Friday.
+proceso_activo ~ Contratación <contratacion@puracé.example> ~ Documentos de ingreso ~ Para firmar tu contrato necesitamos certificación bancaria, afiliación a pensión y dos referencias.
+postulaciones_enviadas ~ Workday <delta@myworkday.com> ~ Thank you for your application ~ We have received your application for Data Engineer. Our team will review it.
+postulaciones_enviadas ~ Talento <no-reply@yarumo.example> ~ Confirmación de tu postulación ~ Recibimos tus datos para la vacante Analista QA. Este es un mensaje automático.
+postulaciones_enviadas ~ SmartRecruiters <notification@smartrecruiters.com> ~ Application received ~ Your application for Support Analyst was received.
+postulaciones_enviadas ~ Workable <noreply@candidates.workable.com> ~ Thanks for applying to Nimbo ~ Your application for the QA Engineer job was submitted successfully.
+postulaciones_enviadas ~ Selección Nogal <no-responder@nogal.example> ~ Gracias por postularte ~ Tu hoja de vida ya está en nuestra base de datos. No respondas a este correo.
+alertas_empleo ~ Get on Board <alerts@getonbrd.example> ~ 14 new jobs for you ~ Python, QA and data roles posted this week.
+alertas_empleo ~ Glassdoor <noreply@glassdoor.com> ~ QA Analyst at Nimbo and 9 more jobs in Bogotá ~ See all jobs. Edit your alert.
+alertas_empleo ~ Servicio Público de Empleo <noreply@spe.example> ~ Vacantes que coinciden con tu perfil ~ Hay 6 ofertas nuevas en tu ciudad.
+alertas_empleo ~ Trabajando <alertas@trabajando.example> ~ Tu alerta: desarrollador junior ~ Encontramos 5 empleos nuevos. Cambia la frecuencia de tu alerta.
+# Lo demás.
+estudio_becas ~ edX <news@edx.org> ~ Assignment due Sunday ~ Your week 4 assignment in Databases closes on Sunday.
+estudio_becas ~ Colegio Nogal <secretaria@colegionogal.example> ~ Matrículas 2027 ~ El pago de la matrícula ordinaria va hasta el 20 de enero.
+estudio_becas ~ Registro y Control <registro@unialta.example> ~ Tu certificado de notas ~ Ya puedes descargarlo con el código del estudiante.
+estudio_becas ~ Beca Talento <info@becatalento.example> ~ Pasaste a la segunda ronda ~ Tu ensayo para la beca fue elegido. Falta la carta de motivación.
+estudio_becas ~ Club de Francés <hola@clubfrances.example> ~ Mañana no hay clase ~ La profesora está de viaje. Recuperamos el sábado.
+pagos_compras ~ Internet Hogar <cobros@internethogar.example> ~ Tu servicio vence mañana ~ Paga {{$89.900}} antes de las 6 p. m. para evitar la suspensión.
+pagos_compras ~ Zara <noreply@zara.example> ~ Thanks for your order ~ We are preparing order {{54410992}}. It ships in two days.
+pagos_compras ~ Coordinadora <info@coordinadora.example> ~ Tu envío llega hoy ~ El mensajero pasará entre las 2 y las 5 p. m.
+pagos_compras ~ Apple <no_reply@email.apple.com> ~ Your receipt from Apple ~ iCloud+ 50 GB, {{$4.900}}. Renews January 12.
+pagos_compras ~ Netflix <info@account.netflix.com> ~ No pudimos cobrar tu plan ~ Actualiza tu medio de pago para seguir viendo.
+pagos_compras ~ Administración Torres del Río <admin@torresdelrio.example> ~ Cuenta de cobro de enero ~ Valor de la administración: {{$265.000}}.
+pagos_compras ~ Fincaraíz <pagos@fincaraiz.example> ~ Devolución aprobada ~ Reintegramos {{$45.000}} a tu medio de pago.
+promociones_redes ~ Éxito <ofertas@exito.example> ~ Fin de semana de mercado ~ Lleva 3 y paga 2 en aseo.
+promociones_redes ~ Substack <digest@substack.example> ~ Your weekly digest ~ Top reads from writers you follow. Unsubscribe.
+promociones_redes ~ X <info@x.com> ~ {{Nayibe}} publicó algo nuevo ~ Mira su publicación.
+promociones_redes ~ LinkedIn <news@linkedin.com> ~ Las historias de la semana ~ Lo que se comenta en tecnología.
+promociones_redes ~ Despegar <promos@despegar.example> ~ Vuelos desde $99.000 ~ Últimos cupos para enero. Compra ya.
+promociones_redes ~ Cinemark <marketing@cinemark.example> ~ Miércoles de cine ~ Boletas a mitad de precio.
+promociones_redes ~ Udemy <deals@udemy.com> ~ Your next skill is on sale ~ Courses from $9.99 until midnight.
+# Parecen promoción o confirmación, pero piden algo. No se pueden archivar.
+personas ~ Leonor Cuetia <lcuetia@taller.example> ~ La oferta que te hice ~ ¿Lo pensaste? Te dejo la moto en cuatro millones, pero dime esta semana.
+pagos_compras ~ Claro <promociones@claro.com.co> ~ Tu factura vence hoy ~ Paga y evita el corte del servicio.
+viajes ~ Wingo <news@wingo.example> ~ Cambio en tu vuelo del 3 de enero ~ La nueva hora de salida es 6:10 a. m. Confirma o pide el reembolso.
+tramites ~ Fondo de Pensiones <boletin@fondopension.example> ~ Tienes un documento por firmar ~ Tu solicitud de traslado se cancela si no firmas antes del viernes.
+proceso_activo ~ Orbita <newsletter@orbita.example> ~ Tu entrevista cambió de hora ~ Nos vemos el martes a las 4 p. m.
+personas ~ Colectivo Yarumal <boletin@yarumal.example> ~ ¿Vienes el sábado? ~ {{Zoraida}} necesita saber si llevas las sillas.

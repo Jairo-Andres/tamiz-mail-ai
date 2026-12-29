@@ -117,15 +117,20 @@ La mitad de los correos, **Desarrollo**, sirvió para ajustar las reglas. La otr
 
 {pie}
 
+## Reglas sin IA
+
+El 29/12/2026 se ampliaron las reglas: en la reserva pasaron de resolver 36 a 65 de 85 correos, 64 con la categoría correcta, sin archivar ninguno importante. Para ajustarlas se añadió un [lote de 86 correos](../datos/ajuste_reglas.txt).
+
 ## Privacidad
 
 Mide qué sale de Google, con correos inventados por Claude Sonnet sin ver las reglas: [130 correos](../datos/privacidad.txt), mitad para ajustar y mitad de reserva, y un [segundo lote de 112](../datos/privacidad_ajuste.txt), más difícil, solo para ajustar. De la reserva se miraron los totales varias veces durante el ajuste, nunca los correos.
 
 {privacidad}
 
-Antes de ampliar las reglas, en la reserva llegaban a la IA 17 de 30 correos de salud o seguridad, con 19 de 76 datos sin ocultar.
+En la reserva llegaban a la IA 17 de 30 correos de salud o seguridad con las primeras reglas y 5 de 30 con las del 24 de diciembre, con 19 de 76 y 5 de 50 datos sin ocultar. La medida del 29 de diciembre se hizo una sola vez, con las reglas ya cerradas.
 
-- Los correos de salud que no se detectan son sobre todo mensajes personales que no usan palabras médicas. Si vienen de un correo gratuito se quedan en Google igual; desde un correo de empresa pueden llegar a la IA.
+- Lo que una persona cuenta en confianza se queda en Google aunque no use palabras médicas, también desde un correo de empresa. Sigue siendo una lista de frases: alguna se puede escapar.
+- El costo es que se retienen más correos corrientes: 7 de 35 en la reserva, antes 5. Se quedan en la bandeja, no se pierden.
 - Entre los corrientes tratados como sensibles están los boletines de bancos, que nunca salen de Google.
 
 ## Repetirla
